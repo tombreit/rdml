@@ -31,9 +31,9 @@
   "author": "Thomas Breitner",
   "license": "ISC",
   "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
-    "lmdb@2.8.5": true,
-    "msgpackr-extract@3.0.4": true,
-    "@swc/core": false
+    "@parcel/watcher": false,
+    "@swc/core": false,
+    "lmdb": false,
+    "msgpackr-extract": false
   }
 }
