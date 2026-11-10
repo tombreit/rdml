@@ -13,7 +13,11 @@
     "bootstrap": "^5.3.7",
     "htmx.org": "^2.0.6",
     "parcel": "^2.15.4",
-    "sass": "1.77.6"
+    "sass": "^1.108.1"
+  },
+  "sass": {
+    "quietDeps": true,
+    "silenceDeprecations": ["import"]
   },
   "scripts": {
     "parcel:js": "parcel build $npm_package_config_srcdir/js/app.js --dist-dir $npm_package_config_distdir/",
