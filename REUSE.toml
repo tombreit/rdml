@@ -22,3 +22,14 @@ SPDX-License-Identifier = "EUPL-1.2"
 path = [
     "rdml/templates/***/*.html",
 ]
+
+
+# DataCite Metadata Schema files, vendored unchanged from
+# https://schema.datacite.org/ ("This work is licensed under CC BY 4.0",
+# https://datacite-metadata-schema.readthedocs.io/).
+[[annotations]]
+SPDX-FileCopyrightText = "DataCite Metadata Working Group, DataCite e.V."
+SPDX-License-Identifier = "CC-BY-4.0"
+path = [
+    "rdml/doimanager/datacite/schema/**",
+]

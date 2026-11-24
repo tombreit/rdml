@@ -12,104 +12,21 @@ from django.db import models
 from django.db.models import Q
 
 from ..core.models import TimeStampedBaseModel, UUIDBaseModel
+from .datacite import vocabularies
 from .datacite.rest_client import DataCiteRESTClient
 
 logger = logging.getLogger(__name__)
 
 
+# Model choices whose labels are the DataCite terms, e.g. "BookChapter".
 DataCiteResourceTypeGeneral = models.TextChoices(
     "DataCiteResourceTypeGeneral",
-    """
-    Audiovisual
-    Award
-    Book
-    BookChapter
-    Collection
-    ComputationalNotebook
-    ConferencePaper
-    ConferenceProceeding
-    DataPaper
-    Dataset
-    Dissertation
-    Event
-    Image
-    Instrument
-    InteractiveResource
-    Journal
-    JournalArticle
-    Model
-    Other
-    OutputManagementPlan
-    PeerReview
-    PhysicalObject
-    Preprint
-    Project
-    Report
-    Service
-    Software
-    Sound
-    Standard
-    StudyRegistration
-    Text
-    Workflow
-    """,
+    [(value, (value, value)) for value in vocabularies.RESOURCE_TYPES_GENERAL],
 )
-
-# AUDIOVISUAL = 'AUDIOVISUAL', _("Audiovisual")
-# BOOK = "BOOK", _("Book")
-# BOOKCHAPTER = "BOOKCHAPTER", _("BookChapter")
-# COLLECTION = "COLLECTION", _("Collection")
-# COMPUTATIONALNOTEBOOK = "COMPUTATIONALNOTEBOOK", _("ComputationalNotebook")
-# CONFERENCEPAPER = "CONFERENCEPAPER", _("ConferencePaper")
-# CONFERENCEPROCEEDING = "CONFERENCEPROCEEDING", _("ConferenceProceeding")
-# DATAPAPER = "DATAPAPER", _("DataPaper")
-# DATASET = "DATASET", _("Dataset")
-# DISSERTATION = "DISSERTATION", _("Dissertation")
-# EVENT = "EVENT", _("Event")
-# IMAGE = "IMAGE", _("Image")
-# INTERACTIVERESOURCE = "INTERACTIVERESOURCE", _("InteractiveResource")
-# JOURNAL = "JOURNAL", _("Journal")
-# JOURNALARTICLE = "JOURNALARTICLE", _("JournalArticle")
-# MODEL = "MODEL", _("Model")
-# OUTPUTMANAGEMENTPLAN = "OUTPUTMANAGEMENTPLAN", _("OutputManagementPlan")
-# PEERREVIEW = "PEERREVIEW", _("PeerReview")
-# PHYSICALOBJECT = "PHYSICALOBJECT", _("PhysicalObject")
-# PREPRINT = "PREPRINT", _("Preprint")
-# REPORT = "REPORT", _("Report")
-# SERVICE = "SERVICE", _("Service")
-# SOFTWARE = "SOFTWARE", _("Software")
-# SOUND = "SOUND", _("Sound")
-# STANDARD = "STANDARD", _("Standard")
-# TEXT = "TEXT", _("Text")
-# WORKFLOW = "WORKFLOW", _("Workflow")
-# OTHER = "OTHER", _("Other")
-
 
 DataCiteContributorType = models.TextChoices(
     "ContributorType",
-    """
-    ContactPerson
-    DataCollector
-    DataCurator
-    DataManager
-    Distributor
-    Editor
-    HostingInstitution
-    Producer
-    ProjectLeader
-    ProjectManager
-    ProjectMember
-    RegistrationAgency
-    RegistrationAuthority
-    RelatedPerson
-    Researcher
-    ResearchGroup
-    RightsHolder
-    Sponsor
-    Supervisor
-    WorkPackageLeader
-    Other
-    """,
+    [(value, (value, value)) for value in vocabularies.CONTRIBUTOR_TYPES],
 )
 
 

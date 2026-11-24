@@ -29,6 +29,33 @@ def validate_orcid(value):
         raise ValidationError('ORCID does not match format "https://orcid.org/xxxx-xxxx-xxxx-xxxx"')
 
 
+# A leading 0, six Crockford base32 characters (no i, l, o, u), a 2-digit checksum.
+# Ref: https://ror.readme.io/docs/identifier
+ROR_ID_REGEX = re.compile(r"^https://ror\.org/0[0-9a-hjkmnp-tv-z]{6}[0-9]{2}$")
+ROR_ID_LOOSE_REGEX = re.compile(
+    r"^(?:(?:https?://)?(?:www\.)?ror\.org/)?(0[0-9a-hjkmnp-tv-z]{6}[0-9]{2})/?$", re.IGNORECASE
+)
+
+
+def normalize_ror_id(value):
+    """Return the canonical ROR URL for a ROR ID in any common notation, else the value unchanged.
+
+    "04a8rd767", "ror.org/04a8rd767" and "http://ror.org/04A8RD767" all
+    become "https://ror.org/04a8rd767".
+    """
+    match = ROR_ID_LOOSE_REGEX.match(value.strip())
+    if not match:
+        return value
+    return f"https://ror.org/{match.group(1).lower()}"
+
+
+def validate_ror_id(value):
+    if not ROR_ID_REGEX.match(value):
+        raise ValidationError(
+            'ROR ID does not match format "https://ror.org/0xxxxxx00", e.g. "https://ror.org/04a8rd767"'
+        )
+
+
 class OrganizationBaseModel(TimeStampedBaseModel, UUIDBaseModel):
     class Meta:
         abstract = True
@@ -59,6 +86,8 @@ class Organization(OrganizationBaseModel):
         max_length=255,
         blank=True,
         verbose_name="ROR ID",
+        help_text="Full ROR URL, e.g. https://ror.org/04a8rd767. Sent to DataCite as publisher and affiliation identifier.",
+        validators=[validate_ror_id],
     )
 
     def __str__(self):
