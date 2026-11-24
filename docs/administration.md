@@ -171,7 +171,7 @@ systemctl enable --now rdml-tasks
 journalctl -u rdml-tasks -f
 ```
 
-Restart it after every RDML update, like the web application. Development without a consumer: `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
+Restart it after every RDML update, like the web application. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one. Development without a consumer: `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
 
 ## Add a research resource
 

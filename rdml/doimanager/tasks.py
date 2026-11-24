@@ -2,18 +2,28 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-"""Huey tasks; executed by the consumer started with ``./manage.py run_huey``."""
+"""Huey tasks; executed by the consumer started with ``./manage.py run_huey``.
 
-from huey.contrib.djhuey import db_task, lock_task
+The consumer runs a single worker (``HUEY["consumer"]["workers"]``), so batch
+runs never overlap; :py:func:`services.check_can_start` refuses to queue a
+second one while one is active.
+"""
+
+from huey.contrib.djhuey import db_task, on_startup
 
 from . import services
 
 
 @db_task()
-@lock_task("datacite-batch-run")
 def run_datacite_batch(run_id):
     """Re-send the metadata of every DOI, see :py:func:`services.run_batch`."""
     services.run_batch(run_id)
+
+
+@on_startup()
+def fail_interrupted_runs():
+    """A run still marked running when the consumer starts was cut off by its stop."""
+    services.fail_interrupted_runs()
 
 
 def enqueue_batch(run):

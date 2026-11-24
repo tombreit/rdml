@@ -119,9 +119,11 @@ def datacite_transition(request, resource_id, transition_to):
             datacite.publication_year = publication_year
         datacite.save()
 
-        if transition_to == "findable":
-            # Only findable DOIs have a citation snippet.
-            datacite.citation_snippet = get_citation_snippet(datacite.doi)
+        # Only findable DOIs have a citation snippet. Keep the stored one if
+        # the citation service cannot be reached (empty result).
+        citation_snippet = get_citation_snippet(datacite.doi) if transition_to == "findable" else ""
+        if citation_snippet:
+            datacite.citation_snippet = citation_snippet
             datacite.save(update_fields=["citation_snippet", "updated"])
         messages.success(request, f"DOI {datacite.doi} is now {transition_to}.")
 

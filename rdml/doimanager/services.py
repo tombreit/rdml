@@ -176,9 +176,12 @@ def push_resource(datacite_resource, *, client, actor=None, run=None, dry_run=Fa
         update_fields += ["last_pushed_at", "last_push_run"]
 
         if remote_attributes.get("state") == "findable" and _is_production():
-            # The citation changes with publisher or creators.
-            datacite_resource.citation_snippet = get_citation_snippet(doi)
-            update_fields.append("citation_snippet")
+            # The citation changes with publisher or creators. Keep the stored
+            # one if the citation service cannot be reached (empty result).
+            citation_snippet = get_citation_snippet(doi)
+            if citation_snippet:
+                datacite_resource.citation_snippet = citation_snippet
+                update_fields.append("citation_snippet")
 
         run_note = f" (batch run {run.pk})" if run is not None else ""
         _log_admin_change(
@@ -269,7 +272,8 @@ def run_batch(run_id):
         run.status = DataCiteBatchRun.Status.RUNNING
         run.started_at = timezone.now()
         _append(run, f"{run.started_at:%Y-%m-%dT%H:%M:%SZ}  START        {mode}")
-        run.save()
+        # Only the fields set here: enqueue_batch() may store task_id meanwhile.
+        run.save(update_fields=["status", "started_at", "log", "updated"])
 
         try:
             client = DataCiteRESTClient()
@@ -308,8 +312,28 @@ def run_batch(run_id):
         finally:
             run.finished_at = timezone.now()
             _append(run, f"{run.finished_at:%Y-%m-%dT%H:%M:%SZ}  END          {run.get_status_display()}")
-            run.save()
+            run.save(update_fields=["status", "finished_at", "log", "updated"])
     return run
+
+
+def fail_interrupted_runs():
+    """Mark runs that a stopped task consumer left running as failed.
+
+    Called when the consumer starts. It runs a single worker, so no batch can be
+    running at that moment. Queued runs stay queued: their tasks are still in
+    the queue and run next.
+
+    :return: The number of runs marked as failed.
+    """
+    interrupted = DataCiteBatchRun.objects.filter(status=DataCiteBatchRun.Status.RUNNING)
+    for run in interrupted:
+        run.status = DataCiteBatchRun.Status.FAILED
+        run.finished_at = timezone.now()
+        _append(run, f"{run.finished_at:%Y-%m-%dT%H:%M:%SZ}  ABORTED      Interrupted: the task consumer was stopped.")
+        _append(run, f"{run.finished_at:%Y-%m-%dT%H:%M:%SZ}  END          {run.get_status_display()}")
+        run.save(update_fields=["status", "finished_at", "log", "updated"])
+        logger.warning("Batch run %s was interrupted: the task consumer was stopped", run.pk)
+    return len(interrupted)
 
 
 def render_log(run):

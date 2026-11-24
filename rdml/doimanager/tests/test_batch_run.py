@@ -16,7 +16,7 @@ from django.urls import reverse
 from huey.contrib.djhuey import HUEY
 
 from rdml.core import middleware
-from rdml.doimanager import services
+from rdml.doimanager import services, tasks
 from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
 from rdml.doimanager.metadata import build_datacite_attributes
 from rdml.doimanager.models import DataCiteBatchRun, DataCiteConfiguration, DataCiteResource
@@ -171,6 +171,30 @@ def test_changed_doi_is_sent_and_recorded_everywhere(fake_datacite, datacite_res
     assert str(run.pk) in admin_entry.change_message
 
 
+@pytest.fixture
+def production(datacite_configuration):
+    datacite_configuration.datacite_instance = DataCiteConfiguration.DataCiteInstance.PRODUCTION
+    datacite_configuration.save()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("fetched", "expected"), [("New citation.", "New citation."), ("", "Old citation.")])
+def test_citation_is_refreshed_unless_the_service_fails(
+    monkeypatch, fake_datacite, production, datacite_resource, fetched, expected
+):
+    datacite_resource.citation_snippet = "Old citation."
+    datacite_resource.save()
+    monkeypatch.setattr(services, "get_citation_snippet", lambda doi: fetched)
+    fake_datacite.queue(200, _remote(datacite_resource, publisher={"name": "csl.mpg.de"}))
+    fake_datacite.queue(200, {"data": {"attributes": {}}})
+
+    result = services.push_resource(datacite_resource, client=DataCiteRESTClient())
+
+    assert result.status == services.UPDATED
+    datacite_resource.refresh_from_db()
+    assert datacite_resource.citation_snippet == expected
+
+
 @pytest.mark.django_db
 def test_rejected_credentials_abort(fake_datacite, datacite_resource):
     fake_datacite.queue(401, {"errors": [{"status": "401", "title": "Bad credentials"}]})
@@ -227,6 +251,25 @@ def test_rejected_credentials_fail_the_run(fake_datacite, datacite_resource, ope
 
 
 # Guards
+
+
+@pytest.mark.django_db
+def test_consumer_start_fails_interrupted_runs(operator):
+    statuses = DataCiteBatchRun.Status
+    interrupted = DataCiteBatchRun.objects.create(started_by=operator, status=statuses.RUNNING)
+    queued = DataCiteBatchRun.objects.create(started_by=operator, status=statuses.QUEUED)
+    finished = DataCiteBatchRun.objects.create(started_by=operator, status=statuses.SUCCEEDED)
+
+    tasks.fail_interrupted_runs()
+
+    interrupted.refresh_from_db()
+    assert interrupted.status == statuses.FAILED
+    assert interrupted.finished_at is not None
+    assert "Interrupted: the task consumer was stopped." in interrupted.log
+    assert not DataCiteBatchRun.objects.filter(pk=interrupted.pk).active().exists()
+    # Queued runs are still in the task queue and run next.
+    assert DataCiteBatchRun.objects.get(pk=queued.pk).status == statuses.QUEUED
+    assert DataCiteBatchRun.objects.get(pk=finished.pk).status == statuses.SUCCEEDED
 
 
 @pytest.mark.django_db
