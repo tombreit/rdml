@@ -273,6 +273,16 @@ def test_start_page_requires_the_permission(client, django_user_model, datacite_
 
 
 @pytest.mark.django_db
+def test_log_download_requires_the_permission(client, django_user_model, operator):
+    run = DataCiteBatchRun.objects.create(started_by=operator, status=DataCiteBatchRun.Status.SUCCEEDED)
+    client.force_login(_staff(django_user_model, "staff@example.org"))
+
+    response = client.get(reverse("admin:doimanager_datacitebatchrun_log", args=[run.pk]))
+
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
 def test_start_page_shows_what_the_run_will_use(client, operator, datacite_resource, datacite_configuration):
     client.force_login(operator)
 
