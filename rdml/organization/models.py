@@ -4,12 +4,12 @@
 
 import re
 
-from django.db import models
-from django.db.models.functions import Lower
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
+from django.db import models
+from django.db.models.functions import Lower
 
-from ..core.models import TimeStampedBaseModel, UUIDBaseModel, SingletonBaseModel
+from ..core.models import SingletonBaseModel, TimeStampedBaseModel, UUIDBaseModel
 
 
 def validate_coneid(value):
@@ -184,32 +184,6 @@ class Person(OrganizationBaseModel):
                 name="unique_orcid",
             ),
         ]
-
-
-class Publisher(OrganizationBaseModel):
-    name_en = models.CharField(
-        max_length=255,
-        blank=False,
-        help_text="The name of the entity that holds, archives, publishes prints, distributes, releases, issues, or produces the resource.",
-    )
-    abbr_en = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name="Abbreviation (EN)",
-        help_text="Abbreviation for this publisher",
-    )
-    url = models.URLField(
-        blank=True,
-        verbose_name="URL",
-    )
-    ror_id = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name="ROR ID",
-    )
-
-    def __str__(self):
-        return f"{self.name_en}"
 
 
 class Branding(SingletonBaseModel):

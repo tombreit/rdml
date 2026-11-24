@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 from django.contrib import admin
-from .models import Organization, OrganizationalUnit, Person, Branding
+
+from .models import Branding, Organization, OrganizationalUnit, Person
 
 
 @admin.register(Organization)
@@ -49,14 +50,6 @@ class PersonAdmin(admin.ModelAdmin):
     ]
 
     prepopulated_fields = {"name_slug": ("last_name", "first_name")}
-
-
-# @admin.register(Publisher)
-# class PublisherAdmin(admin.ModelAdmin):
-#     list_display = [
-#         "name_en",
-#         "abbr_en",
-#     ]
 
 
 @admin.register(Branding)
