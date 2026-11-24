@@ -294,25 +294,38 @@ Each commit leaves the test suite green.
 - [x] Follow-up fixes on the branch (see §7.2): ORCID `X` checksum (`5eddcfd`), ADMINS as plain addresses
       (`4ab9634`), email via Django 6.1 `MAILERS` (`43b2ede`, `e4d7cff`: SMTP, console with DEBUG=True;
       `EMAIL_BACKEND` removed, `EMAIL_PORT` optional, default 25)
+- [x] Merge review against `main` (2026-11-24), fixes: batch runs survive a consumer restart, failing citation
+      service keeps the stored citation (`6bdb5ba`); landing pages show a stored DOI state, synced nightly, no
+      DataCite request on public pages (`bc078e2`); missing DataCite configuration and empty DOI handled in the DOI
+      manager (`7e509d6`); unused `normalize_ror_id` removed (`5b67f67`). Verified with a real consumer on a copy
+      of the dev DB: an interrupted run is marked failed at startup, the queued dry run completes and fills the DOI
+      states, `sync_states()` against TEST, a landing page renders with the network blocked
+- [x] Affiliation gap (the reason for this branch) verified on the code side: for `10.57801/17fr-za05` the payload
+      carries the MPI-CSL ROR in all 4 creator affiliations and in the publisher. On DataCite TEST
+      `GET /dois?affiliation-id=ror.org/04a8rd767` finds the updated `10.82490/gkkm-cp09`, i.e. DataCite's index
+      links it to the institute. On PROD the same query for prefix `10.57801` returns 0 until the PROD live run
 - [ ] Deploy: `pip install -r requirements.txt`, `./manage.py migrate`, start the Huey consumer service, grant
       `run_datacite_batch` to `rdml-admins`
 - [ ] `.env` (local and production): `ADMINS` as plain addresses (`ADMINS=a@example.org,b@example.org`), remove
       `EMAIL_BACKEND`, keep `EMAIL_PORT` only if it is not 25. With DEBUG=False mail now always goes via SMTP to
-      `EMAIL_HOST`
-- [ ] Phase 0 — manual data cleanup in prod (before the PROD dry run)
+      `EMAIL_HOST`. Then `./manage.py sendtestemail --admins`: a wrong `ADMINS` value fails silently for error mails
+- [ ] Phase 0 — manual data cleanup in prod (before the PROD dry run): 4 DOIs of the dev copy still have the
+      publisher "csl.mpg.de" (no ROR); their creators already get the MPI-CSL affiliation
 - [x] TEST instance live run (2026-11-24, copy of the dev DB, run `fb9af0f7`): DataCite accepted both PUTs.
       Read back with `?affiliation=true&publisher=true`: publisher and MPI-CSL creator affiliations carry
       `https://ror.org/04a8rd767`, GND IDs accepted, states unchanged (findable, draft), findable DOI kept
       publicationYear 2020. A second dry run reports both DOIs *unchanged*. All four audit trails recorded the
       run with the user.
-- [ ] PROD dry run → review log → PROD live run
+- [ ] PROD dry run → review log → PROD live run (the dry run also fills the stored DOI states)
 
 ### 7.1 Deviations from the plan
 
 - **ruff config** (`375ce26`): the pre-commit ruff flags RUF012 on every Django `Meta`/`ModelAdmin` list
   (52 in the repo), which blocked commits touching those files. RUF012 is ignored project-wide; other
   pre-existing findings are fixed only in files touched here.
-- **Huey 3.5.4** (current major version); API as planned (`SqliteHuey`, `db_task`, `lock_task`, `run_huey`).
+- **Huey 3.5.4** (current major version): `SqliteHuey`, `db_task`, `run_huey`. No `lock_task` (merge review): a
+  lock left by a killed consumer blocked every later run. The single worker runs tasks one after another,
+  `check_can_start()` refuses a second active run, and a startup hook marks runs left *running* as failed.
 - **Only changed DOIs are sent**: each DOI is compared with its DataCite record first (`services.changed_keys`,
   errs on the side of "changed"); the counter is called `sent` (`updated` is the timestamp of the base model).
 - **CLI** is `datacite_push_metadata [--live] [--queue] [--user EMAIL]`, dry run by default. No `--doi` filter:
@@ -329,6 +342,9 @@ Each commit leaves the test suite green.
   deferred F4 fields.
 - The optional **"local vs. DataCite" diff panel** (Phase 4) was not built: the batch log and
   `services.changed_keys` show what differs.
+- **DOI state stored locally** (merge review, not planned): `DataCiteResource.state`, refreshed by transitions,
+  the DOI manager page, batch runs (dry runs included) and a nightly Huey periodic task (03:00 UTC). Landing
+  pages render it and make no DataCite request; before, every landing page view asked DataCite live.
 
 ### 7.2 Found during implementation, not fixed (candidates for later)
 
@@ -342,6 +358,9 @@ Each commit leaves the test suite green.
 - 8 creators on DOI resources belong to organizations without ROR ID (e.g. Universität Göttingen, University of
   Portsmouth): add ROR IDs to these organizations before the PROD run, the batch log lists them as warnings.
 - `core/helpers.py`: `humanized_flatten`, `diff_json_to_html`, `json_html_highlighter` are unused.
+- Merge review, accepted as is: an error after a successful PUT (e.g. a locked SQLite DB) logs the DOI as failed
+  without `last_pushed_at`; the next run reports it *unchanged*. The stricter ORCID validation would block
+  saving a person with a non-canonical stored ORCID; all 10 ORCIDs in the dev copy are valid.
 
 ## 8. Changelog
 - 2026-11-24 — Initial draft: review findings, user decisions D2–D4 recorded.
@@ -349,3 +368,4 @@ Each commit leaves the test suite green.
 - 2026-11-24 — Implemented commits 1–8, TEST dry run verified; progress, deviations and new findings recorded.
 - 2026-11-24 — TEST live run verified.
 - 2026-11-24 — ORCID, ADMINS and email (MAILERS) fixes; deviations and rollout status brought up to date.
+- 2026-11-24 — Merge review against `main`: fixes committed, affiliation gap verified on code and DataCite TEST.
