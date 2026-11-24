@@ -2,8 +2,12 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+import logging
 import re
+
 import requests
+
+logger = logging.getLogger(__name__)
 
 
 def normalize_doi(doi):
@@ -12,7 +16,7 @@ def normalize_doi(doi):
     """
     if not doi:
         raise ValueError("DOI must be given")
-    doi_regexp = re.compile(r"(doi:\s*|(?:https?://)?(?:dx\.)?doi\.org/)?(10\.\d+(\.\d+)*/.+)$", flags=re.I)
+    doi_regexp = re.compile(r"(doi:\s*|(?:https?://)?(?:dx\.)?doi\.org/)?(10\.\d+(\.\d+)*/.+)$", flags=re.IGNORECASE)
     m = doi_regexp.match(doi)
     if not m:
         raise ValueError(f"Invalid DOI format: {doi}")
@@ -28,37 +32,25 @@ def get_citation_snippet(doi):
     Further info:
     * 3rd party service: https://citation.crosscite.org/docs.html
     * https://blog.datacite.org/citation-formatting-service-upgrade/
+
+    Returns an empty string if no snippet can be fetched.
     """
 
     from .models import DataCiteConfiguration
-    from .datacite.rest_client import DataCiteRESTClient
 
     try:
-        print(f"get_citation_snippet {doi=}")
         datacite_configuration = DataCiteConfiguration.objects.get(is_active=True)
+    except DataCiteConfiguration.DoesNotExist:
+        logger.warning("get_citation_snippet: no active DataCiteConfiguration found")
+        return ""
 
-        # Possible values:"findable", "registered", and "draft"
-        # TODO: find out for which values a citation snippet is available
-        doi_state = DataCiteRESTClient().get_metadata(doi)
-        print(f"{doi_state['state']=}")
-
-        env = datacite_configuration.get_datacite_env()
-        url = f"{env.doi_base_url}{doi}"
-        print(f"{url=}")
-
-        headers = {"Accept": "text/x-bibliography", "style": "apa"}
+    env = datacite_configuration.get_datacite_env()
+    url = f"{env.doi_base_url}{doi}"
+    headers = {"Accept": "text/x-bibliography", "style": "apa"}
+    try:
         response = requests.get(url, headers=headers, timeout=10)
         response.raise_for_status()
-        http_status_code = response.status_code
-        print(f"{http_status_code=}")
-        response_as_utf8 = response.content.decode("utf-8")
-        return response_as_utf8
-    except DataCiteConfiguration.DoesNotExist:
-        print("get_citation_snippet: no active DataCiteConfiguration found")
+    except requests.exceptions.RequestException:
+        logger.warning("get_citation_snippet: could not fetch %s", url, exc_info=True)
         return ""
-    except requests.exceptions.HTTPError as httperror:
-        print(f"get_citation_snippet error for {url}: {httperror}")
-        return ""
-    except BaseException as base_exception:
-        print(f"get_citation_snippet error for {url}: {base_exception}")
-        return ""
+    return response.content.decode("utf-8")

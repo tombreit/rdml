@@ -2,18 +2,23 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-from django.views.decorators.http import require_GET
+import logging
+
 from django.contrib.auth.decorators import login_required, permission_required
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
+from django.views.decorators.http import require_GET
 
 from rdml.core.decorators import restrict_to_ip_range
+
 from ..research.models import Resource
+from .datacite.errors import DataCiteError, HttpError
 from .datacite.rest_client import DataCiteRESTClient
-from .datacite import errors as datacite_errors
-from .models import DataCiteResource
 from .metadata import get_rdml_metadata
+from .models import DataCiteResource
 from .utils import get_citation_snippet
+
+logger = logging.getLogger(__name__)
 
 
 @restrict_to_ip_range
@@ -21,41 +26,30 @@ from .utils import get_citation_snippet
 @permission_required("doimanager.register_or_update_dois", raise_exception=True)
 @require_GET
 def datacite_manager(request, resource_id, transition_to=None):
-    print(80 * "-")
-    print(f"datacite_manager: {transition_to=}")
     errors = []
     sync_citation_snippet = False
     transition_result = None
 
-    project = Resource.objects.get(id=resource_id)
-    print(f"{project=}")
+    project = get_object_or_404(Resource, id=resource_id)
+    datacite, _created = DataCiteResource.objects.get_or_create(resource=project)
 
-    datacite, _created = DataCiteResource.objects.get_or_create(
-        resource=project,
-        # defaults={'resource': project.id,},
-    )
+    # We do not set our DOI suffix manually, we are ok with the randomly
+    # assigned DOI suffix from our registrar (here: datacite)
+    doi = datacite.doi or None
 
-    if datacite.doi:
-        doi = datacite.doi
-    else:
-        # We do not set our DOI suffix manually, we are ok with the randomly
-        # assigned DOI suffix from our registrar (here: datacite)
-        # Setting DOI to a new proposed DOI
-        doi = None
-
-    datacite_doi_state, datacite_found = DataCiteRESTClient().get_datacite_doi_state(
-        doi=doi, datacite_resource=datacite
-    )
-    print(f"{datacite_doi_state=}; {transition_to=}")
-
-    if datacite_found:
-        # We found a datacite record for this doi, ensure this is
-        # saved in our datacite object:
-        datacite.doi = doi
-        datacite.save()
+    client = DataCiteRESTClient()
+    try:
+        datacite_doi_state, _found = client.get_datacite_doi_state(doi=doi, datacite_resource=datacite)
+    except (DataCiteError, HttpError) as e:
+        # Never offer or run a transition on an unknown state: an outage
+        # must not look like an unregistered DOI.
+        logger.warning("Could not fetch the DataCite state of %s: %s", doi, e)
+        errors.append(f"Could not fetch the DOI state from DataCite: {e}")
+        datacite_doi_state = None
+        transition_to = None
 
     if transition_to and transition_to != datacite_doi_state:
-        print(f"Transition DOI for '{project}' from '{datacite_doi_state}' to state '{transition_to}'")
+        logger.info("Transition DOI for '%s' from '%s' to '%s'", project, datacite_doi_state, transition_to)
         # https://support.datacite.org/docs/api-create-dois
         # Possible actions:
         # publish - Triggers a state move from draft or registered to findable
@@ -66,13 +60,22 @@ def datacite_manager(request, resource_id, transition_to=None):
         # DOI state transition.
 
         try:
+            if transition_to not in DataCiteResource.DOI_TRANSITIONS.get(datacite_doi_state, []):
+                raise ValueError(f"A transition from '{datacite_doi_state}' to '{transition_to}' is not supported.")
+            if transition_to == "draft" and datacite.doi:
+                # DataCite does not know the stored DOI, e.g. because it was
+                # registered with another DataCite instance or prefix.
+                # Creating a new draft would silently replace it.
+                raise ValueError(
+                    f"This resource already has the DOI {datacite.doi}, but the active DataCite "
+                    f"instance does not know it. Check the DataCite configuration."
+                )
+
             rdml_metadata = get_rdml_metadata(project.id, as_json=False)
 
             if transition_to == "draft":
-                print("Transition to draft now")
-                # to_draft is only possible for objects which do not yet have any DOI.
                 # Create an identifier in Draft state -> event: None
-                transition_result = DataCiteRESTClient().draft_doi(
+                transition_result = client.draft_doi(
                     metadata=rdml_metadata,
                     datacite_resource=datacite,
                 )
@@ -81,7 +84,7 @@ def datacite_manager(request, resource_id, transition_to=None):
 
             elif datacite_doi_state == "draft" and transition_to == "registered":
                 # Create a Findable DOI -> event: register
-                transition_result = DataCiteRESTClient().change_doi_state(
+                transition_result = client.change_doi_state(
                     doi=doi,
                     state="register",
                     metadata=rdml_metadata,
@@ -89,13 +92,13 @@ def datacite_manager(request, resource_id, transition_to=None):
                 )
             elif datacite_doi_state == "findable" and transition_to == "registered":
                 # Hide a previously findable DOI (state: registered; event: hide):
-                transition_result = DataCiteRESTClient().hide_doi(
+                transition_result = client.hide_doi(
                     doi=doi,
                     datacite_resource=datacite,
                 )
             elif transition_to == "findable":
                 # Create a Findable DOI -> event: publish
-                transition_result = DataCiteRESTClient().change_doi_state(
+                transition_result = client.change_doi_state(
                     doi=doi,
                     state="publish",
                     metadata=rdml_metadata,
@@ -107,22 +110,13 @@ def datacite_manager(request, resource_id, transition_to=None):
             else:
                 raise NotImplementedError
 
-        except datacite_errors.DataCiteServerError as e:
-            errors.append(e)
         except Exception as e:
+            logger.exception("DOI transition to '%s' failed for '%s'", transition_to, project)
             errors.append(e)
 
         else:
             # If no exceptions are raised, execute this try-else block:
-            print(f"{transition_result=}")
             datacite.save()
-
-            # datacite_after_transition = DataCiteResource.objects.get(resource__id=resource_id)
-            datacite.refresh_from_db()
-            datacite_doi_state, datacite_found = DataCiteRESTClient().get_datacite_doi_state(
-                doi=doi, datacite_resource=datacite
-            )
-            print(f"doi state after transition: {datacite_doi_state}")
 
             if sync_citation_snippet and datacite.doi:
                 datacite.citation_snippet = get_citation_snippet(doi)
@@ -130,9 +124,6 @@ def datacite_manager(request, resource_id, transition_to=None):
 
             # Redirect to main view without transition url part
             return redirect("doimanager:datacite_manager", resource_id=project.id)
-
-    print(f"{errors=}")
-    print(f"{transition_result=}")
 
     context = {
         "errors": errors,

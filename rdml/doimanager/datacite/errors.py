@@ -63,27 +63,59 @@ class DataCiteError(Exception):
     * 403 Forbidden
     * 404 Not Found
     * 410 Gone (deleted)
+    * 422 Unprocessable Entity (metadata failed validation)
+    * 429 Too Many Requests
     """
+
+    status_code = None
 
     @staticmethod
     def factory(err_code, *args):
         """Create exceptions through a Factory based on the HTTP error code."""
         if err_code == 204:
-            return DataCiteNoContentError(*args)
+            error = DataCiteNoContentError(*args)
         elif err_code == 400:
-            return DataCiteBadRequestError(*args)
+            error = DataCiteBadRequestError(*args)
         elif err_code == 401:
-            return DataCiteUnauthorizedError(*args)
+            error = DataCiteUnauthorizedError(*args)
         elif err_code == 403:
-            return DataCiteForbiddenError(*args)
+            error = DataCiteForbiddenError(*args)
         elif err_code == 404:
-            return DataCiteNotFoundError(*args)
+            error = DataCiteNotFoundError(*args)
         elif err_code == 410:
-            return DataCiteGoneError(*args)
+            error = DataCiteGoneError(*args)
         elif err_code == 412:
-            return DataCitePreconditionError(*args)
+            error = DataCitePreconditionError(*args)
+        elif err_code == 422:
+            error = DataCiteUnprocessableError(*args)
+        elif err_code == 429:
+            error = DataCiteRateLimitError(*args)
+        elif 400 <= err_code < 500:
+            error = DataCiteRequestError(*args)
         else:
-            return DataCiteServerError(*args)
+            error = DataCiteServerError(*args)
+        error.status_code = err_code
+        return error
+
+    @staticmethod
+    def from_response(response):
+        """Create the matching exception with a readable message for a response."""
+        return DataCiteError.factory(response.status_code, error_message(response))
+
+
+def error_message(response):
+    """Turn a DataCite error response into a readable message.
+
+    The REST API answers with JSON:API errors, e.g.
+    ``{"errors": [{"source": "creators", "title": "Is invalid"}]}``.
+    Falls back to the raw body for anything else.
+    """
+    try:
+        errors = response.json()["errors"]
+        parts = [f"{error['source']}: {error['title']}" if error.get("source") else error["title"] for error in errors]
+    except (ValueError, KeyError, TypeError):
+        return f"HTTP {response.status_code}: {response.text}"
+    return f"HTTP {response.status_code}: {'; '.join(parts)}"
 
 
 class DataCiteServerError(DataCiteError):
@@ -135,3 +167,11 @@ class DataCiteGoneError(DataCiteRequestError):
 
 class DataCitePreconditionError(DataCiteRequestError):
     """Metadata must be uploaded first."""
+
+
+class DataCiteUnprocessableError(DataCiteRequestError):
+    """The metadata failed DataCite's schema validation."""
+
+
+class DataCiteRateLimitError(DataCiteRequestError):
+    """Too many requests, even after retrying."""

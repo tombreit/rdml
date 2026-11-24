@@ -3,14 +3,13 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import pytest
-
 from django.contrib.auth.models import Permission
-from django.urls import reverse
 from django.http import HttpResponseForbidden
+from django.urls import reverse
 
-from rdml.research.models import Resource
-from rdml.doimanager.models import DataCiteResource, DataCiteConfiguration
 from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
+from rdml.doimanager.models import DataCiteConfiguration, DataCiteResource
+from rdml.research.models import Resource
 
 
 @pytest.fixture
@@ -62,16 +61,74 @@ def test_datacite_manager_with_permission_basic_access(client, resource, datacit
     assert response.status_code == 200
 
 
+def _manager_url(resource, transition_to=None):
+    args = [resource.id] if transition_to is None else [resource.id, transition_to]
+    return reverse("doimanager:datacite_manager", args=args)
+
+
+@pytest.fixture
+def draft_calls(monkeypatch):
+    """Replace the draft DOI creation, record its calls."""
+    calls = []
+
+    def draft_doi(self, metadata=None, **kwargs):
+        calls.append(metadata)
+        return "10.12345/67890"
+
+    monkeypatch.setattr(DataCiteRESTClient, "draft_doi", draft_doi)
+    return calls
+
+
 @pytest.mark.django_db
-def test_datacite_manager_draft_transition(
-    client, resource, datacite_resource, datacite_configuration, user_with_permission, monkeypatch
-):
-    """Test the DOI draft transition specifically"""
+def test_draft_transition_creates_a_doi(client, registrable_resource, user_with_permission, fake_datacite, draft_calls):
     client.force_login(user_with_permission)
 
-    # Mock only the external API call
-    monkeypatch.setattr(DataCiteRESTClient, "draft_doi", lambda self, metadata, **kwargs: "10.12345/67890")
+    response = client.get(_manager_url(registrable_resource, "draft"))
 
-    url = reverse("doimanager:datacite_manager", args=[resource.id])
-    response = client.get(url, {"transition_to": "draft"})
+    assert response.status_code == 302
+    assert len(draft_calls) == 1
+    assert DataCiteResource.objects.get(resource=registrable_resource).doi == "10.12345/67890"
+
+
+@pytest.mark.django_db
+def test_draft_is_refused_when_a_doi_is_stored(
+    client, registrable_resource, user_with_permission, fake_datacite, draft_calls
+):
+    """A DOI unknown to the active instance (e.g. a PROD DOI on TEST) must not be replaced."""
+    DataCiteResource.objects.create(resource=registrable_resource, doi="10.57801/prod-doi")
+    fake_datacite.queue(404, {"errors": [{"status": "404", "title": "Not found"}]})
+    client.force_login(user_with_permission)
+
+    response = client.get(_manager_url(registrable_resource, "draft"))
+
     assert response.status_code == 200
+    assert "does not know it" in str(response.context["errors"][0])
+    assert draft_calls == []
+    assert DataCiteResource.objects.get(resource=registrable_resource).doi == "10.57801/prod-doi"
+
+
+@pytest.mark.django_db
+def test_unknown_state_runs_no_transition(
+    client, registrable_resource, user_with_permission, fake_datacite, draft_calls
+):
+    DataCiteResource.objects.create(resource=registrable_resource, doi="10.12345/abc")
+    fake_datacite.queue(503, text="Service Unavailable")
+    client.force_login(user_with_permission)
+
+    response = client.get(_manager_url(registrable_resource, "draft"))
+
+    assert response.status_code == 200
+    assert response.context["datacite_doi_state"] is None
+    assert "Could not fetch the DOI state" in response.context["errors"][0]
+    assert draft_calls == []
+
+
+@pytest.mark.django_db
+def test_unsupported_transition_is_refused(client, registrable_resource, user_with_permission, fake_datacite):
+    client.force_login(user_with_permission)
+
+    response = client.get(_manager_url(registrable_resource, "findable"))
+
+    assert response.status_code == 200
+    assert "not supported" in str(response.context["errors"][0])
+    assert fake_datacite.calls == []

@@ -44,13 +44,21 @@
 import ssl
 
 import requests
+from requests.adapters import HTTPAdapter
 from requests.auth import HTTPBasicAuth
 from requests.exceptions import RequestException
+from urllib3.util.retry import Retry
 
 from .errors import HttpError
 
+# Rate limits and transient server errors are retried with exponential backoff,
+# honouring a Retry-After header. POST is deliberately not retried: creating a
+# DOI twice would register two records.
+RETRY_STATUS_CODES = (429, 500, 502, 503, 504)
+RETRY_METHODS = frozenset({"GET", "HEAD", "PUT", "DELETE"})
 
-class DataCiteRequest(object):
+
+class DataCiteRequest:
     """Helper class for making requests.
 
     :param base_url: Base URL for all requests.
@@ -60,6 +68,7 @@ class DataCiteRequest(object):
         query string on all requests.
     :param timeout: Connect and read timeout in seconds. Specify a tuple
         (connect, read) to specify each timeout individually.
+    :param retries: How often a failed idempotent request is retried.
     """
 
     def __init__(
@@ -69,6 +78,7 @@ class DataCiteRequest(object):
         password=None,
         default_params=None,
         timeout=None,
+        retries=3,
     ):
         """Initialize request object."""
         self.base_url = base_url
@@ -77,23 +87,29 @@ class DataCiteRequest(object):
         self.default_params = default_params or {}
         self.timeout = timeout
 
-    def request(self, url, method="GET", body=None, params=None, headers=None):
-        """Make a request.
+        retry = Retry(
+            total=retries,
+            backoff_factor=1,
+            status_forcelist=RETRY_STATUS_CODES,
+            allowed_methods=RETRY_METHODS,
+            respect_retry_after_header=True,
+            raise_on_status=False,
+        )
+        self.session = requests.Session()
+        self.session.auth = HTTPBasicAuth(self.username, self.password)
+        self.session.mount("https://", HTTPAdapter(max_retries=retry))
 
-        If the request was successful (i.e no exceptions), you can find the
-        HTTP response code in self.code and the response body in self.value.
+    def request(self, url, method="GET", body=None, params=None, headers=None):
+        """Make a request and return the response.
 
         :param url: Request URL (relative to base_url if set)
-        :param method: Request method (GET, POST, DELETE) supported
+        :param method: Request method (GET, POST, PUT, DELETE) supported
         :param body: Request body
         :param params: Request parameters
         :param headers: Request headers
         """
         params = params or {}
         headers = headers or {}
-
-        self.data = None
-        self.code = None
 
         if self.default_params:
             params.update(self.default_params)
@@ -104,26 +120,16 @@ class DataCiteRequest(object):
         if body and isinstance(body, str):
             body = body.encode("utf-8")
 
-        request_func = getattr(requests, method.lower())
-        kwargs = dict(
-            auth=HTTPBasicAuth(self.username, self.password),
-            params=params,
-            headers=headers,
-        )
-
-        if method == "POST":
-            kwargs["data"] = body
-        if method == "PUT":
+        kwargs = {"params": params, "headers": headers}
+        if method in ("POST", "PUT"):
             kwargs["data"] = body
         if self.timeout is not None:
             kwargs["timeout"] = self.timeout
 
         try:
-            return request_func(url, **kwargs)
-        except RequestException as e:
-            raise HttpError(e)
-        except ssl.SSLError as e:
-            raise HttpError(e)
+            return self.session.request(method, url, **kwargs)
+        except (RequestException, ssl.SSLError) as e:
+            raise HttpError(e) from e
 
     def get(self, url, params=None, headers=None):
         """Make a GET request."""

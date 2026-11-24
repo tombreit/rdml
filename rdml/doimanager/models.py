@@ -2,17 +2,19 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+import logging
 import urllib.parse
 from typing import NamedTuple
 
+from auditlog.models import AuditlogHistoryField
+from auditlog.registry import auditlog
 from django.db import models
 from django.db.models import Q
 
-from auditlog.registry import auditlog
-from auditlog.models import AuditlogHistoryField
-
-from ..core.models import UUIDBaseModel, TimeStampedBaseModel
+from ..core.models import TimeStampedBaseModel, UUIDBaseModel
 from .datacite.rest_client import DataCiteRESTClient
+
+logger = logging.getLogger(__name__)
 
 
 DataCiteResourceTypeGeneral = models.TextChoices(
@@ -166,10 +168,19 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
 
     @property
     def get_datacite_doi_state(self):
+        """Live DOI state from DataCite, or None if DataCite can't be asked.
+
+        Used on public pages, so a DataCite outage or missing configuration
+        must not break the page.
+        """
         if self.doi:
-            datacite_doi_state, datacite_found = DataCiteRESTClient().get_datacite_doi_state(
-                doi=self.doi, datacite_resource=self
-            )
+            try:
+                datacite_doi_state, _found = DataCiteRESTClient().get_datacite_doi_state(
+                    doi=self.doi, datacite_resource=self
+                )
+            except Exception:
+                logger.warning("Could not fetch the DataCite state of %s", self.doi, exc_info=True)
+                return None
             return datacite_doi_state
 
     def draft_doi_with_logging(self, metadata=None, doi=None):

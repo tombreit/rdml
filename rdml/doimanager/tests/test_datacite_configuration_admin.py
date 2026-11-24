@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import pytest
-
 from auditlog.models import LogEntry
 
 from rdml.doimanager.admin import DataCiteConfigurationForm

@@ -46,33 +46,53 @@ https://support.datacite.org/reference/introduction.
 """
 
 import json
+from datetime import UTC, datetime
+
 import requests
-from datetime import datetime
 
 from ..utils import normalize_doi
-from .errors import DataCiteError
+from .errors import DataCiteError, HttpError
 from .request import DataCiteRequest
-
 
 HTTP_OK = requests.codes["ok"]
 HTTP_CREATED = requests.codes["created"]
+HTTP_NO_CONTENT = requests.codes["no_content"]
+HTTP_NOT_FOUND = requests.codes["not_found"]
+
+UNSET_STATE = "unset"
+
+API_HEADERS = {
+    "accept": "application/vnd.api+json",
+    "content-type": "application/vnd.api+json",
+}
+
+# Without these parameters DataCite returns publisher and affiliations as
+# plain names and drops their identifiers (e.g. ROR) from the response.
+DETAIL_PARAMS = {"affiliation": "true", "publisher": "true"}
+
+# Attributes that must not be part of a metadata-only update: they would
+# create a DOI, move it to another prefix or change its state.
+NON_METADATA_ATTRIBUTES = frozenset({"doi", "prefix", "event"})
 
 
-class DataCiteRESTClient(object):
+class DataCiteRESTClient:
     """DataCite REST API client wrapper."""
 
-    def __init__(self):
-        from ..models import DataCiteConfiguration
+    def __init__(self, timeout=15):
         from django.core.exceptions import ImproperlyConfigured
+
+        from ..models import DataCiteConfiguration
 
         try:
             datacite_configuration = DataCiteConfiguration.objects.get(is_active=True)
         except DataCiteConfiguration.DoesNotExist:
-            raise ImproperlyConfigured("No active DataCiteConfiguration found. Create one via the admin interface.")
+            raise ImproperlyConfigured(
+                "No active DataCiteConfiguration found. Create one via the admin interface."
+            ) from None
         except DataCiteConfiguration.MultipleObjectsReturned:
             raise ImproperlyConfigured(
                 "Multiple active DataCiteConfiguration instances found; ensure only one is active."
-            )
+            ) from None
 
         datacite_env = datacite_configuration.get_datacite_env()
 
@@ -81,41 +101,45 @@ class DataCiteRESTClient(object):
         self.prefix = datacite_configuration.doi_prefix
         self.url = datacite_env.backend_url
         self.api_url = datacite_env.api_url
-        self.timeout = 15
+        self.timeout = timeout
+        self._request = None
 
     def __repr__(self):
         """Create string representation of object."""
-        return "<DataCiteRESTClient: {0}>".format(self.username)
+        return f"<DataCiteRESTClient: {self.username}>"
 
     def _create_request(self):
-        """Create a new Request object."""
-        datacite_request = DataCiteRequest(
-            base_url=self.api_url,
-            username=self.username,
-            password=self.password,
-            timeout=self.timeout,
-        )
-        return datacite_request
+        """Return the Request object, shared by all calls of this client."""
+        if self._request is None:
+            self._request = DataCiteRequest(
+                base_url=self.api_url,
+                username=self.username,
+                password=self.password,
+                timeout=self.timeout,
+            )
+        return self._request
 
-    def _log_history(self, datacite_resource, method, url, request_data=None, response=None, error=None):
+    def _log_history(self, datacite_resource, method, url, request_data=None, response=None, error=None, context=None):
         """Log API communication to datacite_history field of DataCiteResource, but skip GET requests."""
         if datacite_resource is None:
             return
         if method.upper() == "GET":
             return  # Skip logging for GET requests
         entry = {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "method": method,
             "url": url,
         }
+        if context:
+            entry.update(context)
         if request_data is not None:
             entry["request_data"] = request_data
         if response is not None:
+            entry["response_status"] = response.status_code
             try:
-                entry["response_status"] = response.status_code
                 entry["response_body"] = response.json()
-            except Exception:
-                entry["response_body"] = getattr(response, "text", str(response))
+            except ValueError:
+                entry["response_body"] = response.text
         if error is not None:
             entry["error"] = str(error)
         # Append to history
@@ -124,23 +148,31 @@ class DataCiteRESTClient(object):
         datacite_resource.datacite_history = history
         datacite_resource.save(update_fields=["datacite_history"])
 
+    def _send(self, method, url, body=None, params=None, datacite_resource=None, context=None):
+        """Send a request, log it to the DataCiteResource and return the response.
+
+        Connection problems raise :py:exc:`HttpError`; HTTP error statuses are
+        returned for the caller to interpret.
+        """
+        request = self._create_request()
+        body_json = json.dumps(body) if body is not None else None
+        try:
+            resp = request.request(url, method=method, body=body_json, params=params, headers=dict(API_HEADERS))
+        except HttpError as e:
+            self._log_history(datacite_resource, method, url, request_data=body, error=e, context=context)
+            raise
+        self._log_history(datacite_resource, method, url, request_data=body, response=resp, context=context)
+        return resp
+
     def get_doi(self, doi, datacite_resource=None):
         """Get the URL where the resource pointed by the DOI is located.
 
         :param doi: DOI name of the resource.
         """
-        request = self._create_request()
-        url = "dois/" + doi
-        try:
-            resp = request.get(url)
-            self._log_history(datacite_resource, "GET", url, response=resp)
-            if resp.status_code == HTTP_OK:
-                return resp.json()["data"]["attributes"]["url"]
-            else:
-                raise DataCiteError.factory(resp.status_code, resp.text)
-        except Exception as e:
-            self._log_history(datacite_resource, "GET", url, error=e)
-            raise
+        resp = self._send("GET", "dois/" + doi, datacite_resource=datacite_resource)
+        if resp.status_code == HTTP_OK:
+            return resp.json()["data"]["attributes"]["url"]
+        raise DataCiteError.from_response(resp)
 
     def check_doi(self, doi):
         """Check doi structure.
@@ -150,60 +182,33 @@ class DataCiteRESTClient(object):
         """
         # If prefix is in doi
         if "/" in doi:
-            split = doi.split("/")
-            prefix = split[0]
+            prefix = doi.split("/")[0]
             if prefix != self.prefix:
                 # Provided a DOI with the wrong prefix
                 raise ValueError(
-                    "Wrong DOI {0} prefix provided, it should be {1} as defined in the rest client".format(
-                        prefix, self.prefix
-                    )
+                    f"Wrong DOI {prefix} prefix provided, it should be {self.prefix} as defined in the rest client"
                 )
         else:
-            doi = "{prefix}/{doi}".format(prefix=self.prefix, doi=doi)
+            doi = f"{self.prefix}/{doi}"
         return normalize_doi(doi)
 
-    def post_doi(self, data, datacite_resource=None):
+    def post_doi(self, data, datacite_resource=None, context=None):
         """Post a new JSON payload to DataCite."""
-        headers = {
-            "accept": "application/vnd.api+json",
-            "content-type": "application/json",
-        }
-
         data["type"] = "dois"
-        body = {"data": data}
-        body_json = json.dumps(body)
-        url = "dois"
-        request = self._create_request()
-        try:
-            resp = request.post(url, body=body_json, headers=headers)
-            self._log_history(datacite_resource, "POST", url, request_data=body, response=resp)
-            if resp.status_code == HTTP_CREATED:
-                return resp.json()["data"]["id"]
-            else:
-                raise DataCiteError.factory(resp.status_code, resp.text)
-        except Exception as e:
-            self._log_history(datacite_resource, "POST", url, request_data=body, error=e)
-            raise
+        resp = self._send("POST", "dois", body={"data": data}, datacite_resource=datacite_resource, context=context)
+        if resp.status_code == HTTP_CREATED:
+            return resp.json()["data"]["id"]
+        raise DataCiteError.from_response(resp)
 
-    def put_doi(self, doi, data, datacite_resource=None):
+    def put_doi(self, doi, data, datacite_resource=None, context=None):
         """Put a JSON payload to DataCite for an existing DOI."""
-        headers = {"content-type": "application/vnd.api+json"}
         data["type"] = "dois"
-        body = {"data": data}
-        body_json = json.dumps(body)
-        url = "dois/" + doi
-        request = self._create_request()
-        try:
-            resp = request.put(url, body=body_json, headers=headers)
-            self._log_history(datacite_resource, "PUT", url, request_data=body, response=resp)
-            if resp.status_code == HTTP_OK:
-                return resp.json()["data"]["attributes"]
-            else:
-                raise DataCiteError.factory(resp.status_code, resp.text)
-        except Exception as e:
-            self._log_history(datacite_resource, "PUT", url, request_data=body, error=e)
-            raise
+        resp = self._send(
+            "PUT", "dois/" + doi, body={"data": data}, datacite_resource=datacite_resource, context=context
+        )
+        if resp.status_code == HTTP_OK:
+            return resp.json()["data"]["attributes"]
+        raise DataCiteError.from_response(resp)
 
     def draft_doi(self, metadata=None, doi=None, datacite_resource=None):
         """Create a draft doi.
@@ -251,16 +256,9 @@ class DataCiteRESTClient(object):
         :param doi: DOI (e.g. 10.123/456)
         :return:
         """
-        request = self._create_request()
-        url = "dois/" + doi
-        try:
-            resp = request.delete(url)
-            self._log_history(datacite_resource, "DELETE", url, response=resp)
-            if resp.status_code != 204:
-                raise DataCiteError.factory(resp.status_code, resp.text)
-        except Exception as e:
-            self._log_history(datacite_resource, "DELETE", url, error=e)
-            raise
+        resp = self._send("DELETE", "dois/" + doi, datacite_resource=datacite_resource)
+        if resp.status_code != HTTP_NO_CONTENT:
+            raise DataCiteError.from_response(resp)
 
     def public_doi(self, metadata, url, doi=None, datacite_resource=None):
         """Create a public doi.
@@ -307,6 +305,23 @@ class DataCiteRESTClient(object):
             data["attributes"]["url"] = url
 
         return self.put_doi(doi, data, datacite_resource)
+
+    def update_metadata(self, doi, attributes, datacite_resource=None, context=None):
+        """Replace the metadata of an existing DOI without changing its state.
+
+        ``doi``, ``prefix`` and ``event`` are stripped from ``attributes``.
+        DataCite replaces every list attribute that is sent (e.g. creators)
+        as a whole, so always send complete lists.
+
+        :param doi: DOI (e.g. 10.123/456)
+        :param attributes: DataCite JSON attributes, e.g. from
+            :py:func:`rdml.doimanager.metadata.get_rdml_metadata`.
+        :param context: Extra keys stored with the datacite_history entry.
+        :return: The attributes DataCite stored.
+        """
+        doi = self.check_doi(doi)
+        attributes = {key: value for key, value in attributes.items() if key not in NON_METADATA_ATTRIBUTES}
+        return self.put_doi(doi, {"attributes": attributes}, datacite_resource, context=context)
 
     def private_doi(self, metadata, url, doi=None, datacite_resource=None):
         """Publish a doi in a registered state.
@@ -380,64 +395,28 @@ class DataCiteRESTClient(object):
     def get_metadata(self, doi, datacite_resource=None):
         """Get the JSON metadata associated to a DOI name.
 
-        :param doi: DOI name of the resource.
-        """
-        """Put a JSON payload to DataCite for an existing DOI."""
-        headers = {"content-type": "application/vnd.api+json"}
-        request = self._create_request()
-        url = "dois/" + doi
-        try:
-            resp = request.get(url, headers=headers)
-            self._log_history(datacite_resource, "GET", url, response=resp)
-            if resp.status_code == HTTP_OK:
-                return resp.json()["data"]["attributes"]
-            else:
-                raise DataCiteError.factory(resp.status_code, resp.text)
-        except Exception as e:
-            self._log_history(datacite_resource, "GET", url, error=e)
-            raise
-
-    def get_media(self, doi, datacite_resource=None):
-        """Get list of pairs of media type and URLs associated with a DOI.
+        Publisher and affiliation identifiers (e.g. ROR) are included.
 
         :param doi: DOI name of the resource.
         """
-        headers = {"content-type": "application/vnd.api+json"}
-        request = self._create_request()
-        url = "dois/" + doi
-        try:
-            resp = request.get(url, headers=headers)
-            self._log_history(datacite_resource, "GET", url, response=resp)
-            if resp.status_code == HTTP_OK:
-                return resp.json()["relationships"]["media"]
-            else:
-                raise DataCiteError.factory(resp.status_code, resp.text)
-        except Exception as e:
-            self._log_history(datacite_resource, "GET", url, error=e)
-            raise
+        resp = self._send("GET", "dois/" + doi, params=dict(DETAIL_PARAMS), datacite_resource=datacite_resource)
+        if resp.status_code == HTTP_OK:
+            return resp.json()["data"]["attributes"]
+        raise DataCiteError.from_response(resp)
 
     def get_datacite_doi_state(self, doi=None, datacite_resource=None):
-        UNSET_STATE = "unset"
-        found = False
+        """Return ``(state, found)`` for a DOI.
 
+        ``("unset", False)`` means DataCite does not know the DOI. Any other
+        failure (connection problems, server errors, wrong credentials)
+        raises, so an outage is never mistaken for an unregistered DOI.
+        """
         if not doi:
-            return (UNSET_STATE, found)
+            return (UNSET_STATE, False)
 
-        headers = {"content-type": "application/vnd.api+json"}
-        request = self._create_request()
-        url = "dois/" + doi
-        try:
-            resp = request.get(url, headers=headers)
-            self._log_history(datacite_resource, "GET", url, response=resp)
-            if resp.status_code == HTTP_OK:
-                state = resp.json()["data"]["attributes"]["state"]
-                found = True
-            else:
-                state = UNSET_STATE
-                found = False
-        except Exception as e:
-            self._log_history(datacite_resource, "GET", url, error=e)
-            state = UNSET_STATE
-            found = False
-
-        return (state, found)
+        resp = self._send("GET", "dois/" + doi, datacite_resource=datacite_resource)
+        if resp.status_code == HTTP_OK:
+            return (resp.json()["data"]["attributes"]["state"], True)
+        if resp.status_code == HTTP_NOT_FOUND:
+            return (UNSET_STATE, False)
+        raise DataCiteError.from_response(resp)
