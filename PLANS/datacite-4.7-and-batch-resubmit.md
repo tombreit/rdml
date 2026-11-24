@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
 >
 > | | |
 > |---|---|
-> | Status | REVIEWED: open questions resolved 2026-11-24, ready for implementation |
+> | Status | IMPLEMENTED on `datacite-doi-fixes` (2026-11-24); rollout open: Phase 0 cleanup, TEST live run, PROD dry/live run |
 > | Scope | Narrow: publisher ROR, creator affiliations, publicationYear, 4.7 vocabularies, client hardening, batch run. Extra DataCite fields (F4) deferred. |
 > | Branch | `datacite-doi-fixes` |
 > | Created / last updated | 2026-11-24 / 2026-11-24 |
@@ -280,17 +280,48 @@ Each commit leaves the test suite green.
 ## 7. Progress
 
 - [x] Plan reviewed together (review questions §5 resolved)
-- [ ] Commit 1 — remove `organization.Publisher`
-- [ ] Commit 2 — client hardening (Phase 1)
-- [ ] Commit 3 — 4.7 vocabularies, XSD drift test, ROR validator (Phase 2a)
-- [ ] Commit 4 — builder core: publisher ROR, affiliations, publicationYear, preflight (Phase 2b)
-- [ ] Commit 5 — small corrections: nameType + GND, titleType, contributors (Phase 2c)
-- [ ] Commit 6 — Huey + batch run + audit + admin + CLI (Phase 3)
-- [ ] Commit 7 — single-resource fixes: POST/CSRF, push action, cleanup (Phase 4)
-- [ ] Commit 8 — docs
+- [x] Commit 1 — remove `organization.Publisher` (`75ed086`; preceded by `375ce26`, see §7.1)
+- [x] Commit 2 — client hardening, Phase 1 (`fa7ba12`)
+- [x] Commit 3 — 4.7 vocabularies, XSD drift test, ROR validator, Phase 2a (`1f9a7b7`)
+- [x] Commit 4 — builder core: publisher ROR, affiliations, publicationYear, preflight, Phase 2b (`13918f0`)
+- [x] Commit 5 — small corrections: nameType + GND, titleType, contributors, Phase 2c (`4b4b227`)
+- [x] Commit 6 — Huey + batch run + audit + admin + CLI, Phase 3 (`90a746e`)
+- [x] Commit 7 — single-resource fixes: POST/CSRF, push action, cleanup, Phase 4 (`af602da`)
+- [x] Commit 8 — docs (`794052d`)
+- [x] TEST instance dry run (2026-11-24, copy of the dev DB): 11 PROD-prefix DOIs skipped; both TEST DOIs report
+      `creators` and `publisher` changed (no ROR at DataCite yet), nothing else; the draft additionally reports
+      `publicationYear` (draft: current year by design), the findable DOI keeps its frozen 2020
+- [ ] Deploy: `pip install -r requirements.txt`, `./manage.py migrate`, start the Huey consumer service, grant
+      `run_datacite_batch` to `rdml-admins`
 - [ ] Phase 0 — manual data cleanup in prod (before the PROD dry run)
-- [ ] TEST instance verification → PROD dry run → PROD live run
+- [ ] TEST instance live run, check `https://api.test.datacite.org/dois/<doi>?affiliation=true&publisher=true`
+- [ ] PROD dry run → review log → PROD live run
+
+### 7.1 Deviations from the plan
+
+- **ruff config** (`375ce26`): the pre-commit ruff flags RUF012 on every Django `Meta`/`ModelAdmin` list
+  (52 in the repo), which blocked commits touching those files. RUF012 is ignored project-wide; other
+  pre-existing findings are fixed only in files touched here.
+- **Huey 3.5.4** (current major version); API as planned (`SqliteHuey`, `db_task`, `lock_task`, `run_huey`).
+- **Only changed DOIs are sent**: each DOI is compared with its DataCite record first (`services.changed_keys`,
+  errs on the side of "changed"); the counter is called `sent` (`updated` is the timestamp of the base model).
+- **CLI** is `datacite_push_metadata [--live] [--queue] [--user EMAIL]`, dry run by default. No `--doi` filter:
+  single DOIs use the new *Update metadata at DataCite* button.
+- **auditlog for runs** tracks identity, status and timing only; the counters change with every DOI and would
+  write one entry per DOI.
+- **publisher `lang`** is not sent: organization names are not necessarily English.
+- **Vendored XSDs** are CC-BY-4.0: `LICENSES/CC-BY-4.0.txt` and a REUSE annotation were added.
+- The unreachable "hide" transition code (findable → registered) was removed with the view split.
+
+### 7.2 Found during implementation, not fixed (candidates for later)
+
+- `validate_orcid` rejects valid ORCID iDs whose checksum character is `X` (e.g. `0000-0002-1694-233X`).
+- `ADMINS` uses (name, address) pairs, deprecated in Django 6 (warning when the new `rdml` logger mails admins).
+- 8 creators on DOI resources belong to organizations without ROR ID (e.g. Universität Göttingen, University of
+  Portsmouth): add ROR IDs to these organizations before the PROD run, the batch log lists them as warnings.
+- `core/helpers.py`: `humanized_flatten`, `diff_json_to_html`, `json_html_highlighter` are unused.
 
 ## 8. Changelog
 - 2026-11-24 — Initial draft: review findings, user decisions D2–D4 recorded.
 - 2026-11-24 — Joint review: D6–D12 recorded, F4 deferred, commit plan added.
+- 2026-11-24 — Implemented commits 1–8, TEST dry run verified; progress, deviations and new findings recorded.
