@@ -77,6 +77,12 @@ details[open] summary::marker {
     </a>
 </h1>
 
+{% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %}">
+        {{ message }}
+    </div>
+{% endfor %}
+
 {% if errors %}
     <div class="alert alert-danger">
         <p><b>Unable to register or update DOI. Errors found:</b></p>
@@ -103,7 +109,7 @@ details[open] summary::marker {
     {% for state, transitions in datacite.DOI_TRANSITIONS.items %}
 
         <div class="p-0 col doi-info">
-            <p>
+            <div class="my-3">
             {% if datacite_doi_state == state %}
                 {% if datacite_doi_state == 'unset' %}
                     <span class="text-monospace">{{ doi }}</span>
@@ -118,16 +124,25 @@ details[open] summary::marker {
                         {{ datacite.doi }}
                     </a>
                     {% include 'doimanager/includes/transitions.html' %}
+                    <form method="post" action="{% url 'doimanager:datacite_push' resource_id=project.id %}">
+                        {% csrf_token %}
+                        <button
+                            type="submit"
+                            class="btn btn-outline-primary"
+                            title="Send the current metadata to DataCite. The DOI state does not change."
+                        >
+                            <i class="fa-solid fa-rotate"></i>
+                            Update metadata at DataCite
+                        </button>
+                    </form>
                 {% endif %}
             {% endif %}
-            </p>
+            </div>
         </div>
     {% endfor %}
 </div>
 
 {% include 'doimanager/includes/doi_states_descriptions.html' %}
 
-{# include 'doimanager/includes/metadata_compare.html' #}
-{# include 'doimanager/includes/doi_manage.html' with action=datacite.action #}
 {% endif %}
 {% endblock content %}

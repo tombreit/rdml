@@ -2,7 +2,8 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-# import json
+import json
+
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.sites.models import Site
@@ -18,34 +19,25 @@ from . import services
 from .metadata import landing_page_url
 from .models import DataCiteBatchRun, DataCiteConfiguration, DataCiteResource
 
-# from ..core.helpers import json_html_highlighter
-
 BATCH_PERMISSION = "doimanager.run_datacite_batch"
 
 
 @admin.register(DataCiteResource)
 class DataCiteResourceAdmin(admin.ModelAdmin):
     save_on_top = False
-    # change_form_template = "doimanager/admin/change_form.html"
     change_list_template = "doimanager/admin/dataciteresource_change_list.html"
 
+    # The API history is a log: shown, never edited.
+    exclude = ["datacite_history"]
     readonly_fields = [
         "citation_snippet",
-        # 'doi',
         "publication_year",
         "last_pushed_at",
         "last_push_run",
         "created",
         "updated",
+        "datacite_history_formatted",
     ]
-
-    # def get_list_display(self, request):
-    #     """
-    #     Return a sequence containing the fields to be displayed on the
-    #     changelist.
-    #     """
-    #     res = self.list_display
-    #     return res
 
     list_display = [
         "__str__",
@@ -54,34 +46,19 @@ class DataCiteResourceAdmin(admin.ModelAdmin):
         "created",
         "updated",
     ]
-    # fieldsets = (
-    #     ('READONLY', {
-    #         'classes': ('collapse',),
-    #         'fields': (
-    #             'citation_snippet',
-    #             'datacite_history_formatted',
-    #         ),
-    #     }),
-    # )
 
-    # @admin.display(description="DataCite Response History")
-    # def datacite_history_formatted(self, instance):
-    #     """Function to display pretty version of our data"""
-    #     json_data = json.dumps(instance.datacite_history, sort_keys=True, indent=2)
-    #     return json_html_highlighter(json_data)
+    @admin.display(description="DataCite API history")
+    def datacite_history_formatted(self, instance):
+        """Requests to and responses from DataCite, newest first."""
+        history = list(reversed(instance.datacite_history or []))
+        return format_html(
+            '<pre style="white-space: pre-wrap; max-height: 40em; overflow: auto;">{}</pre>',
+            json.dumps(history, indent=2, ensure_ascii=False),
+        )
 
     def changelist_view(self, request, extra_context=None):
         extra_context = {**(extra_context or {}), "can_run_batch": request.user.has_perm(BATCH_PERMISSION)}
         return super().changelist_view(request, extra_context)
-
-    def response_change(self, request, obj):
-        # if "_datacite_handler" in request.POST:
-        #     res = DataCite(obj.id, obj.doi)
-        #     res = res.manage_doi()
-        #     obj.save()
-        #     self.message_user(request, f"Successfully registered DOI ")
-        #     return HttpResponseRedirect(".")
-        return super().response_change(request, obj)
 
 
 class DataCiteConfigurationForm(forms.ModelForm):

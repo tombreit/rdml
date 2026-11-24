@@ -4,6 +4,7 @@
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.contrib.messages import get_messages
 from django.http import HttpResponseForbidden
 from django.urls import reverse
 
@@ -61,9 +62,12 @@ def test_datacite_manager_with_permission_basic_access(client, resource, datacit
     assert response.status_code == 200
 
 
-def _manager_url(resource, transition_to=None):
-    args = [resource.id] if transition_to is None else [resource.id, transition_to]
-    return reverse("doimanager:datacite_manager", args=args)
+def _transition_url(resource, transition_to):
+    return reverse("doimanager:datacite_transition", args=[resource.id, transition_to])
+
+
+def _messages(response):
+    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 @pytest.fixture
@@ -83,11 +87,24 @@ def draft_calls(monkeypatch):
 def test_draft_transition_creates_a_doi(client, registrable_resource, user_with_permission, fake_datacite, draft_calls):
     client.force_login(user_with_permission)
 
-    response = client.get(_manager_url(registrable_resource, "draft"))
+    response = client.post(_transition_url(registrable_resource, "draft"))
 
     assert response.status_code == 302
+    assert response.url == reverse("doimanager:datacite_manager", args=[registrable_resource.id])
     assert len(draft_calls) == 1
     assert DataCiteResource.objects.get(resource=registrable_resource).doi == "10.12345/67890"
+    assert _messages(response) == ["DOI 10.12345/67890 is now draft."]
+
+
+@pytest.mark.django_db
+def test_transitions_require_post(client, registrable_resource, user_with_permission, fake_datacite, draft_calls):
+    """Publishing cannot be undone; a link (GET) must never trigger it."""
+    client.force_login(user_with_permission)
+
+    response = client.get(_transition_url(registrable_resource, "draft"))
+
+    assert response.status_code == 405
+    assert draft_calls == []
 
 
 @pytest.mark.django_db
@@ -99,10 +116,10 @@ def test_draft_is_refused_when_a_doi_is_stored(
     fake_datacite.queue(404, {"errors": [{"status": "404", "title": "Not found"}]})
     client.force_login(user_with_permission)
 
-    response = client.get(_manager_url(registrable_resource, "draft"))
+    response = client.post(_transition_url(registrable_resource, "draft"))
 
-    assert response.status_code == 200
-    assert "does not know it" in str(response.context["errors"][0])
+    assert response.status_code == 302
+    assert "does not know it" in _messages(response)[0]
     assert draft_calls == []
     assert DataCiteResource.objects.get(resource=registrable_resource).doi == "10.57801/prod-doi"
 
@@ -115,11 +132,9 @@ def test_unknown_state_runs_no_transition(
     fake_datacite.queue(503, text="Service Unavailable")
     client.force_login(user_with_permission)
 
-    response = client.get(_manager_url(registrable_resource, "draft"))
+    response = client.post(_transition_url(registrable_resource, "draft"))
 
-    assert response.status_code == 200
-    assert response.context["datacite_doi_state"] is None
-    assert "Could not fetch the DOI state" in response.context["errors"][0]
+    assert "could not be moved" in _messages(response)[0]
     assert draft_calls == []
 
 
@@ -127,8 +142,61 @@ def test_unknown_state_runs_no_transition(
 def test_unsupported_transition_is_refused(client, registrable_resource, user_with_permission, fake_datacite):
     client.force_login(user_with_permission)
 
-    response = client.get(_manager_url(registrable_resource, "findable"))
+    response = client.post(_transition_url(registrable_resource, "findable"))
+
+    assert "not supported" in _messages(response)[0]
+    assert fake_datacite.calls == []
+
+
+@pytest.mark.django_db
+def test_manager_page_offers_nothing_on_an_unknown_state(
+    client, registrable_resource, user_with_permission, fake_datacite
+):
+    DataCiteResource.objects.create(resource=registrable_resource, doi="10.12345/abc")
+    fake_datacite.queue(503, text="Service Unavailable")
+    client.force_login(user_with_permission)
+
+    response = client.get(reverse("doimanager:datacite_manager", args=[registrable_resource.id]))
 
     assert response.status_code == 200
-    assert "not supported" in str(response.context["errors"][0])
-    assert fake_datacite.calls == []
+    assert response.context["datacite_doi_state"] is None
+    assert "Could not fetch the DOI state" in response.context["errors"][0]
+    assert b"/transition/" not in response.content
+    assert reverse("doimanager:datacite_push", args=[registrable_resource.id]).encode() not in response.content
+
+
+@pytest.mark.django_db
+def test_findable_doi_offers_a_metadata_update(client, registrable_resource, user_with_permission, fake_datacite):
+    DataCiteResource.objects.create(resource=registrable_resource, doi="10.12345/abc")
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "findable"}}})
+    client.force_login(user_with_permission)
+
+    response = client.get(reverse("doimanager:datacite_manager", args=[registrable_resource.id]))
+
+    assert reverse("doimanager:datacite_push", args=[registrable_resource.id]).encode() in response.content
+
+
+@pytest.mark.django_db
+def test_push_sends_the_metadata_and_keeps_the_state(client, registrable_resource, user_with_permission, fake_datacite):
+    DataCiteResource.objects.create(resource=registrable_resource, doi="10.12345/abc")
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "findable", "publicationYear": 2020}}})
+    fake_datacite.queue(200, {"data": {"attributes": {}}})
+    client.force_login(user_with_permission)
+
+    response = client.post(reverse("doimanager:datacite_push", args=[registrable_resource.id]))
+
+    assert response.status_code == 302
+    put = fake_datacite.calls[1]
+    assert put["method"] == "PUT"
+    assert "event" not in put["body"]["data"]["attributes"]
+    assert put["body"]["data"]["attributes"]["publicationYear"] == 2020
+    assert _messages(response)[0].startswith("Metadata sent to DataCite; changed: ")
+
+
+@pytest.mark.django_db
+def test_push_needs_a_doi(client, registrable_resource, user_with_permission, fake_datacite):
+    client.force_login(user_with_permission)
+
+    response = client.post(reverse("doimanager:datacite_push", args=[registrable_resource.id]))
+
+    assert response.status_code == 404

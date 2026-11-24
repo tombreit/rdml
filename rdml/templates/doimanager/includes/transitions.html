@@ -1,29 +1,12 @@
 <br>
 {% for transition in transitions %}
-    <p>
-        {% comment %}
-        <button 
-            class="btn btn-primary" 
-            hx-trigger="click"
-            hx-target="#datacite_transition_response"
-            hx-swap="innerHTML"
-            hx-get="{% url 'doimanager:doi_transition' project_id=project.id transition_to=transition %}"
-        >
-
-            <span class="text-monospace">{{ transition }}</span>
-        </button>
-        {% endcomment %}
-
-        <a 
-            title="Move this DOI to state {{ transition }}"
-            class="btn btn-primary" 
-            href="{% url 'doimanager:datacite_manager' resource_id=project.id transition_to=transition %}"
-        >
+    {# POST with CSRF token: a transition sends metadata to DataCite, publishing cannot be undone. #}
+    <form method="post" action="{% url 'doimanager:datacite_transition' resource_id=project.id transition_to=transition %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary mb-2" title="Move this DOI to state {{ transition }}">
             <i class="fa-solid fa-gears"></i>
             <i class="fa-solid fa-arrow-right"></i>
             {{ transition }}
-        </a>
-    </p>
+        </button>
+    </form>
 {% endfor %}
-
-<div id="datacite_transition_response"></div>

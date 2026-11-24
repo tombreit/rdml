@@ -210,7 +210,9 @@ def test_registering_a_draft_freezes_its_year(client, datacite_resource, fake_da
         lambda self, doi, state, metadata, **kwargs: sent.append(metadata) or {},
     )
 
-    response = client.get(reverse("doimanager:datacite_manager", args=[datacite_resource.resource.id, "registered"]))
+    response = client.post(
+        reverse("doimanager:datacite_transition", args=[datacite_resource.resource.id, "registered"])
+    )
 
     assert response.status_code == 302
     this_year = timezone.localdate().year
