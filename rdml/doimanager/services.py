@@ -275,7 +275,7 @@ def run_batch(run_id):
         run.status = DataCiteBatchRun.Status.RUNNING
         run.started_at = timezone.now()
         _append(run, f"{run.started_at:%Y-%m-%dT%H:%M:%SZ}  START        {mode}")
-        # Only the fields set here: enqueue_batch() may store task_id meanwhile.
+        # Only the fields set here, never overwrite what others store (e.g. task_id).
         run.save(update_fields=["status", "started_at", "log", "updated"])
 
         try:

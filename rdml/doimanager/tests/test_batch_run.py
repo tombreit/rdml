@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+import contextlib
 import io
 
 import pytest
@@ -271,6 +272,42 @@ def test_consumer_start_fails_interrupted_runs(operator):
     # Queued runs are still in the task queue and run next.
     assert DataCiteBatchRun.objects.get(pk=queued.pk).status == statuses.QUEUED
     assert DataCiteBatchRun.objects.get(pk=finished.pk).status == statuses.SUCCEEDED
+
+
+@pytest.mark.django_db
+def test_task_id_is_stored_before_the_task_runs(monkeypatch, operator, datacite_configuration):
+    run = services.create_run(actor=operator, dry_run=True)
+    seen = []
+    monkeypatch.setattr(
+        services, "run_batch", lambda run_id: seen.append(DataCiteBatchRun.objects.get(pk=run_id).task_id)
+    )
+
+    tasks.enqueue_batch(run)
+
+    run.refresh_from_db()
+    assert run.task_id
+    assert seen == [run.task_id]
+
+
+@pytest.mark.django_db
+def test_run_keeps_what_others_store_meanwhile(monkeypatch, fake_datacite, operator):
+    run = services.create_run(actor=operator, dry_run=True)
+    real_set_actor = services.set_actor
+
+    @contextlib.contextmanager
+    def set_actor_while_task_id_is_stored(actor):
+        # Another process stores the task ID after run_batch() loaded the run.
+        DataCiteBatchRun.objects.filter(pk=run.pk).update(task_id="task-123")
+        with real_set_actor(actor):
+            yield
+
+    monkeypatch.setattr(services, "set_actor", set_actor_while_task_id_is_stored)
+
+    services.run_batch(run.pk)
+
+    run.refresh_from_db()
+    assert run.status == DataCiteBatchRun.Status.SUCCEEDED
+    assert run.task_id == "task-123"
 
 
 @pytest.mark.django_db

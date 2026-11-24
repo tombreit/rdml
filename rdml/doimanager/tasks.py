@@ -10,7 +10,7 @@ second one while one is active.
 """
 
 from huey import crontab
-from huey.contrib.djhuey import db_periodic_task, db_task, on_startup
+from huey.contrib.djhuey import HUEY, db_periodic_task, db_task, on_startup
 
 from . import services
 
@@ -34,8 +34,12 @@ def fail_interrupted_runs():
 
 
 def enqueue_batch(run):
-    """Queue ``run`` for the consumer and remember the task ID."""
-    task = run_datacite_batch(str(run.pk))
-    run.task_id = str(getattr(task, "id", "") or "")
+    """Remember the task ID, then queue ``run`` for the consumer.
+
+    The ID is stored first, so the run never shows an empty task ID while the
+    consumer already works on it.
+    """
+    task = run_datacite_batch.s(str(run.pk))
+    run.task_id = task.id
     run.save(update_fields=["task_id", "updated"])
-    return task
+    return HUEY.enqueue(task)
