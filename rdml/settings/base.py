@@ -234,21 +234,21 @@ MEDIA_ROOT = DATA_DIR / "media"
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/
-# EMAIL_HOST and EMAIL_PORT (.env) are only used by the SMTP backend; other
-# backends, e.g. console for development, reject these options.
-_email_backend = env.str("EMAIL_BACKEND")
-_smtp_options = (
-    {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT")}
-    if _email_backend == "django.core.mail.backends.smtp.EmailBackend"
-    else {}
-)
+# Sent via SMTP; with DEBUG=True printed to the console instead (end of this file).
 MAILERS = {
-    "default": {"BACKEND": _email_backend, "OPTIONS": _smtp_options},
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT", default=25)},
+    },
     # Error mails to ADMINS (LOGGING handler "mail_admins"): a mail server
     # outage must not turn a logged error into an exception.
     "admin-logging": {
-        "BACKEND": _email_backend,
-        "OPTIONS": {**_smtp_options, "fail_silently": True} if _smtp_options else {},
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": env.str("EMAIL_HOST"),
+            "port": env.int("EMAIL_PORT", default=25),
+            "fail_silently": True,
+        },
     },
 }
 EMAIL_SUBJECT_PREFIX = env("EMAIL_SUBJECT_PREFIX")
@@ -346,3 +346,12 @@ if DEBUG:
         "127.0.0.1",
         # ...
     ]
+
+    # Print mails to the console instead of sending them. The console backend
+    # takes no options. It is development-only (mail.E001), so keep
+    # `./manage.py check --deploy` usable locally.
+    MAILERS = {
+        "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
+        "admin-logging": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
+    }
+    SILENCED_SYSTEM_CHECKS = ["mail.E001"]
