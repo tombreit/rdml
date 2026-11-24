@@ -14,7 +14,7 @@ from rdml.core.decorators import restrict_to_ip_range
 from ..research.models import Resource
 from .datacite.errors import DataCiteError, HttpError
 from .datacite.rest_client import DataCiteRESTClient
-from .metadata import get_rdml_metadata
+from .metadata import PUBLIC_STATES, get_rdml_metadata, resolve_publication_year
 from .models import DataCiteResource
 from .utils import get_citation_snippet
 
@@ -38,8 +38,10 @@ def datacite_manager(request, resource_id, transition_to=None):
     doi = datacite.doi or None
 
     client = DataCiteRESTClient()
+    remote_attributes = None
     try:
-        datacite_doi_state, _found = client.get_datacite_doi_state(doi=doi, datacite_resource=datacite)
+        remote_attributes = client.get_doi_record(doi, datacite_resource=datacite) if doi else None
+        datacite_doi_state = remote_attributes["state"] if remote_attributes else "unset"
     except (DataCiteError, HttpError) as e:
         # Never offer or run a transition on an unknown state: an outage
         # must not look like an unregistered DOI.
@@ -71,7 +73,8 @@ def datacite_manager(request, resource_id, transition_to=None):
                     f"instance does not know it. Check the DataCite configuration."
                 )
 
-            rdml_metadata = get_rdml_metadata(project.id, as_json=False)
+            publication_year = resolve_publication_year(datacite, remote_attributes)
+            rdml_metadata = get_rdml_metadata(project, publication_year=publication_year)
 
             if transition_to == "draft":
                 # Create an identifier in Draft state -> event: None
@@ -116,6 +119,9 @@ def datacite_manager(request, resource_id, transition_to=None):
 
         else:
             # If no exceptions are raised, execute this try-else block:
+            if transition_to in PUBLIC_STATES and datacite.publication_year is None:
+                # From now on the DOI is citable: fix its publicationYear.
+                datacite.publication_year = publication_year
             datacite.save()
 
             if sync_citation_snippet and datacite.doi:

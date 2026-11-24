@@ -53,6 +53,13 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
         verbose_name="DOI",
     )
 
+    publication_year = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        help_text="DataCite publicationYear, fixed once the DOI is registered or findable. "
+        "Taken from DataCite for DOIs registered before RDML stored it.",
+    )
+
     # DataCite fields
     citation_snippet = models.TextField(
         blank=True,

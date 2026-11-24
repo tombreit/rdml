@@ -399,24 +399,33 @@ class DataCiteRESTClient:
 
         :param doi: DOI name of the resource.
         """
+        record = self.get_doi_record(doi, datacite_resource=datacite_resource)
+        if record is None:
+            raise DataCiteError.factory(HTTP_NOT_FOUND, f"HTTP 404: DOI {doi} not found")
+        return record
+
+    def get_doi_record(self, doi, datacite_resource=None):
+        """Return the DataCite attributes of a DOI, or None if DataCite does not know it.
+
+        Publisher and affiliation identifiers (e.g. ROR) are included. Any
+        other failure (connection problems, server errors, wrong credentials)
+        raises, so an outage is never mistaken for an unregistered DOI.
+        """
         resp = self._send("GET", "dois/" + doi, params=dict(DETAIL_PARAMS), datacite_resource=datacite_resource)
         if resp.status_code == HTTP_OK:
             return resp.json()["data"]["attributes"]
+        if resp.status_code == HTTP_NOT_FOUND:
+            return None
         raise DataCiteError.from_response(resp)
 
     def get_datacite_doi_state(self, doi=None, datacite_resource=None):
-        """Return ``(state, found)`` for a DOI.
+        """Return ``(state, found)`` for a DOI; ``("unset", False)`` if DataCite does not know it.
 
-        ``("unset", False)`` means DataCite does not know the DOI. Any other
-        failure (connection problems, server errors, wrong credentials)
-        raises, so an outage is never mistaken for an unregistered DOI.
+        Raises on any other failure, see :py:meth:`get_doi_record`.
         """
         if not doi:
             return (UNSET_STATE, False)
-
-        resp = self._send("GET", "dois/" + doi, datacite_resource=datacite_resource)
-        if resp.status_code == HTTP_OK:
-            return (resp.json()["data"]["attributes"]["state"], True)
-        if resp.status_code == HTTP_NOT_FOUND:
+        record = self.get_doi_record(doi, datacite_resource=datacite_resource)
+        if record is None:
             return (UNSET_STATE, False)
-        raise DataCiteError.from_response(resp)
+        return (record["state"], True)
