@@ -61,5 +61,10 @@ line-length = 120
 target-version = "py311"
 extend-exclude = ["migrations"]
 
+[tool.ruff.lint]
+# Django's declarative class attributes (Meta.ordering, ModelAdmin.list_display,
+# ...) are read-only configuration, not shared mutable state.
+ignore = ["RUF012"]
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "rdml.settings"
