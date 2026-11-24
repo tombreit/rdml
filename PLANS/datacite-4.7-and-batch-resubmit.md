@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
 >
 > | | |
 > |---|---|
-> | Status | IMPLEMENTED on `datacite-doi-fixes` (2026-11-24); rollout open: Phase 0 cleanup, TEST live run, PROD dry/live run |
+> | Status | IMPLEMENTED on `datacite-doi-fixes` and verified on DataCite TEST (2026-11-24); rollout open: deploy, Phase 0 cleanup, PROD dry/live run |
 > | Scope | Narrow: publisher ROR, creator affiliations, publicationYear, 4.7 vocabularies, client hardening, batch run. Extra DataCite fields (F4) deferred. |
 > | Branch | `datacite-doi-fixes` |
 > | Created / last updated | 2026-11-24 / 2026-11-24 |
@@ -291,8 +291,14 @@ Each commit leaves the test suite green.
 - [x] TEST instance dry run (2026-11-24, copy of the dev DB): 11 PROD-prefix DOIs skipped; both TEST DOIs report
       `creators` and `publisher` changed (no ROR at DataCite yet), nothing else; the draft additionally reports
       `publicationYear` (draft: current year by design), the findable DOI keeps its frozen 2020
+- [x] Follow-up fixes on the branch (see §7.2): ORCID `X` checksum (`5eddcfd`), ADMINS as plain addresses
+      (`4ab9634`), email via Django 6.1 `MAILERS` (`43b2ede`, `e4d7cff`: SMTP, console with DEBUG=True;
+      `EMAIL_BACKEND` removed, `EMAIL_PORT` optional, default 25)
 - [ ] Deploy: `pip install -r requirements.txt`, `./manage.py migrate`, start the Huey consumer service, grant
       `run_datacite_batch` to `rdml-admins`
+- [ ] `.env` (local and production): `ADMINS` as plain addresses (`ADMINS=a@example.org,b@example.org`), remove
+      `EMAIL_BACKEND`, keep `EMAIL_PORT` only if it is not 25. With DEBUG=False mail now always goes via SMTP to
+      `EMAIL_HOST`
 - [ ] Phase 0 — manual data cleanup in prod (before the PROD dry run)
 - [x] TEST instance live run (2026-11-24, copy of the dev DB, run `fb9af0f7`): DataCite accepted both PUTs.
       Read back with `?affiliation=true&publisher=true`: publisher and MPI-CSL creator affiliations carry
@@ -316,13 +322,23 @@ Each commit leaves the test suite green.
 - **publisher `lang`** is not sent: organization names are not necessarily English.
 - **Vendored XSDs** are CC-BY-4.0: `LICENSES/CC-BY-4.0.txt` and a REUSE annotation were added.
 - The unreachable "hide" transition code (findable → registered) was removed with the view split.
+- **Run detail page** refreshes with `<meta http-equiv="refresh">` every 5 s while a run is active, no htmx
+  polling.
+- **`vocabularies.py`** holds only the lists in use (ResourceTypeGeneral, ContributorType, RelationType,
+  NameType, TitleType, DescriptionType). RelatedIdentifierType, DateType and FunderIdentifierType come with the
+  deferred F4 fields.
+- The optional **"local vs. DataCite" diff panel** (Phase 4) was not built: the batch log and
+  `services.changed_keys` show what differs.
 
 ### 7.2 Found during implementation, not fixed (candidates for later)
 
 - ~~`validate_orcid` rejects valid ORCID iDs whose checksum character is `X` (e.g. `0000-0002-1694-233X`).~~
-  Fixed: `X` accepted, the checksum is validated.
+  Fixed (`5eddcfd`): `X` accepted, the checksum is validated.
 - ~~`ADMINS` uses (name, address) pairs, deprecated in Django 6 (warning when the new `rdml` logger mails admins).~~
-  Fixed: plain email addresses (`ADMINS=a@example.org,b@example.org`); existing `.env` files need updating.
+  Fixed (`4ab9634`): plain email addresses (`ADMINS=a@example.org,b@example.org`); existing `.env` files need updating.
+- ~~`EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT` are deprecated by Django 6.1 `MAILERS`.~~ Fixed (`43b2ede`,
+  `e4d7cff`): SMTP in the main settings, console in the `if DEBUG:` block (mail.E001 silenced there); error mails
+  to ADMINS use their own mailer with `fail_silently`.
 - 8 creators on DOI resources belong to organizations without ROR ID (e.g. Universität Göttingen, University of
   Portsmouth): add ROR IDs to these organizations before the PROD run, the batch log lists them as warnings.
 - `core/helpers.py`: `humanized_flatten`, `diff_json_to_html`, `json_html_highlighter` are unused.
@@ -332,3 +348,4 @@ Each commit leaves the test suite green.
 - 2026-11-24 — Joint review: D6–D12 recorded, F4 deferred, commit plan added.
 - 2026-11-24 — Implemented commits 1–8, TEST dry run verified; progress, deviations and new findings recorded.
 - 2026-11-24 — TEST live run verified.
+- 2026-11-24 — ORCID, ADMINS and email (MAILERS) fixes; deviations and rollout status brought up to date.
