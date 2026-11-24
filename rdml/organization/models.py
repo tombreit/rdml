@@ -49,21 +49,6 @@ def validate_orcid(value):
 # A leading 0, six Crockford base32 characters (no i, l, o, u), a 2-digit checksum.
 # Ref: https://ror.readme.io/docs/identifier
 ROR_ID_REGEX = re.compile(r"^https://ror\.org/0[0-9a-hjkmnp-tv-z]{6}[0-9]{2}$")
-ROR_ID_LOOSE_REGEX = re.compile(
-    r"^(?:(?:https?://)?(?:www\.)?ror\.org/)?(0[0-9a-hjkmnp-tv-z]{6}[0-9]{2})/?$", re.IGNORECASE
-)
-
-
-def normalize_ror_id(value):
-    """Return the canonical ROR URL for a ROR ID in any common notation, else the value unchanged.
-
-    "04a8rd767", "ror.org/04a8rd767" and "http://ror.org/04A8RD767" all
-    become "https://ror.org/04a8rd767".
-    """
-    match = ROR_ID_LOOSE_REGEX.match(value.strip())
-    if not match:
-        return value
-    return f"https://ror.org/{match.group(1).lower()}"
 
 
 def validate_ror_id(value):

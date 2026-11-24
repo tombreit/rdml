@@ -5,7 +5,7 @@ import re
 import rdml.organization.models
 from django.db import migrations, models
 
-# Frozen copy of rdml.organization.models.normalize_ror_id.
+# A ROR ID in any common notation: bare, ror.org/…, http(s), upper case.
 ROR_ID_LOOSE_REGEX = re.compile(
     r"^(?:(?:https?://)?(?:www\.)?ror\.org/)?(0[0-9a-hjkmnp-tv-z]{6}[0-9]{2})/?$", re.IGNORECASE
 )

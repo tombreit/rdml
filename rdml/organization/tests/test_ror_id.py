@@ -5,7 +5,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from rdml.organization.models import normalize_ror_id, validate_ror_id
+from rdml.organization.models import validate_ror_id
 
 
 @pytest.mark.parametrize("value", ["https://ror.org/04a8rd767", "https://ror.org/027bh9e22"])
@@ -28,17 +28,3 @@ def test_valid_ror_ids(value):
 def test_invalid_ror_ids(value):
     with pytest.raises(ValidationError):
         validate_ror_id(value)
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        ("04a8rd767", "https://ror.org/04a8rd767"),
-        (" ror.org/04a8rd767 ", "https://ror.org/04a8rd767"),
-        ("http://www.ror.org/04A8RD767/", "https://ror.org/04a8rd767"),
-        ("https://ror.org/04a8rd767", "https://ror.org/04a8rd767"),
-        ("not a ror id", "not a ror id"),
-    ],
-)
-def test_normalize_ror_id(value, expected):
-    assert normalize_ror_id(value) == expected
