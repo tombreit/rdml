@@ -19,7 +19,7 @@ from rdml.doimanager.metadata import (
 )
 from rdml.doimanager.models import DataCiteResource
 from rdml.organization.models import Organization, Person
-from rdml.research.models import CreatorPerson
+from rdml.research.models import ContributorPerson, CreatorPerson
 
 MPI_CSL_ROR = "https://ror.org/04a8rd767"
 MPI_CSL = "Max Planck Institute for the Study of Crime, Security and Law"
@@ -53,6 +53,48 @@ def test_creator_affiliation_carries_the_ror_id(registrable_resource):
         }
     ]
     assert creator["nameIdentifiers"][0]["nameIdentifier"] == "https://orcid.org/0000-0002-1825-0097"
+
+
+@pytest.mark.django_db
+def test_creators_are_typed_persons_with_all_identifiers(registrable_resource):
+    (creator,) = _build(registrable_resource)["creators"]
+
+    assert creator["nameType"] == "Personal"
+    assert [identifier["nameIdentifierScheme"] for identifier in creator["nameIdentifiers"]] == [
+        "ORCID",
+        "PuRe CoNE ID",
+        "GND",
+    ]
+    assert creator["nameIdentifiers"][2] == {
+        "schemeUri": "https://d-nb.info/gnd/",
+        "nameIdentifier": "https://d-nb.info/gnd/13015461X",
+        "nameIdentifierScheme": "GND",
+    }
+
+
+@pytest.mark.django_db
+def test_german_title_is_the_translated_title(registrable_resource):
+    assert _build(registrable_resource)["titles"] == [
+        {"lang": "en", "title": "Crime in Context"},
+        {"lang": "de", "title": "Kriminalität im Kontext", "titleType": "TranslatedTitle"},
+    ]
+
+
+@pytest.mark.django_db
+def test_contributors_carry_their_type_and_affiliation(registrable_resource, mpi_csl):
+    assert _build(registrable_resource)["contributors"] == []
+
+    person = Person.objects.create(first_name="Cy", last_name="Curator", name_slug="curator-cy", organization=mpi_csl)
+    ContributorPerson.objects.create(
+        person=person, resource=registrable_resource, datacite_contributor_type="DataCurator"
+    )
+
+    (contributor,) = _build(registrable_resource)["contributors"]
+
+    assert contributor["name"] == "Curator, Cy"
+    assert contributor["nameType"] == "Personal"
+    assert contributor["contributorType"] == "DataCurator"
+    assert contributor["affiliation"][0]["affiliationIdentifier"] == MPI_CSL_ROR
 
 
 @pytest.mark.django_db

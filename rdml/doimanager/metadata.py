@@ -76,6 +76,14 @@ def get_name_identifiers(person):
                 "nameIdentifierScheme": "PuRe CoNE ID",
             }
         )
+    if person.gnd_id:
+        name_identifiers.append(
+            {
+                "schemeUri": "https://d-nb.info/gnd/",
+                "nameIdentifier": f"https://d-nb.info/gnd/{person.gnd_id}",
+                "nameIdentifierScheme": "GND",
+            }
+        )
     return name_identifiers
 
 
@@ -83,6 +91,7 @@ def get_person(person, organization=None):
     """A creator or contributor entry for a person, affiliated with ``organization``."""
     data = {
         "name": person.get_full_name,
+        "nameType": "Personal",
         "givenName": person.first_name,
         "familyName": person.last_name,
     }
@@ -103,6 +112,18 @@ def get_creators(resource):
     creators = resource.creatorperson_set.select_related("person__organization", "person_organization")
     return [
         get_person(creator.person, creator.person_organization or creator.person.organization) for creator in creators
+    ]
+
+
+def get_contributors(resource):
+    """Contributors (property 7) with their DataCite contributorType."""
+    contributors = resource.contributorperson_set.select_related("person__organization", "person_organization")
+    return [
+        {
+            **get_person(contributor.person, contributor.person_organization or contributor.person.organization),
+            "contributorType": contributor.datacite_contributor_type,
+        }
+        for contributor in contributors
     ]
 
 
@@ -151,6 +172,9 @@ def build_datacite_attributes(resource, *, publication_year):
         "language": resource.language,
         "publicationYear": publication_year,
         "creators": get_creators(resource),
+        # Always sent, also empty: DataCite replaces lists as a whole, so
+        # contributors removed in RDML disappear at DataCite as well.
+        "contributors": get_contributors(resource),
         "types": {
             "resourceType": resource.datacite_resource_type,
             "resourceTypeGeneral": resource.datacite_resource_type_general,
@@ -165,7 +189,8 @@ def build_datacite_attributes(resource, *, publication_year):
     if resource.title_en:
         attributes["titles"].append({"lang": "en", "title": resource.title_en})
     if resource.title_de:
-        attributes["titles"].append({"lang": "de", "title": resource.title_de})
+        # title_en is the main title, the German one its translation.
+        attributes["titles"].append({"lang": "de", "title": resource.title_de, "titleType": "TranslatedTitle"})
 
     if resource.abstract_en:
         attributes["descriptions"].append(
