@@ -86,6 +86,6 @@ RDML provides two interfaces:
     - *draft*: reserved, can be deleted
     - *registered*: resolvable, not indexed
     - *findable*: resolvable and indexed (DataCite Commons)
-1. After changing the metadata of a research resource with a DOI: *Update DOI*.
+1. After changing the metadata of a research resource with a DOI: *Update DOI* › *Update metadata at DataCite*. The DOI state does not change.
 
 ![DOI backend](./_static/rdml-backend-doi.png){.bg-warning w=500px align=left}

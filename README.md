@@ -111,27 +111,30 @@ Backend DOI manager
 ```mermaid
 stateDiagram-v2
     Unset --> Draft
-    Draft --> Unset
     Draft --> Registered
     Draft --> Findable
     Registered --> Findable
-    Findable --> Registered
 ```
+
+Every transition sends the current metadata along. In the draft, registered and findable states the metadata can be updated without changing the state: one DOI on its DOI manager page, all DOIs with a [DataCite batch update](docs/administration.md#datacite-batch-update).
 
 ### DataCite
 
-**Table 1: DataCite Mandatory Properties**
+RDML sends metadata following the [DataCite Metadata Schema 4.7](https://datacite-metadata-schema.readthedocs.io/en/4.7/) via the DataCite REST API (`rdml/doimanager/metadata.py`):
 
-| ID | Property | Obligation | Implemented? |
+| ID | Property | Obligation | RDML source |
 |---|---|---|---|
-| 1 | Identifier (with mandatory type sub-property) | M | [✓ (DOI)] |
-| 2 | Creator (with optional given name, family name, name identifier and affiliation sub-properties) | M | |
-| 3 | Title (with optional type sub-properties) | M | |
-| 4 | Publisher | M | [✓] |
-| 5 | PublicationYear (YYYY) | M | [✓] |
-| 10 | ResourceType (with mandatory general type description sub-property) | M | [✓] |
-| 17 | Description (It is a best practice to supply a description.) | | [✓]|
-| 17.a | descriptionType (The type of the Description. If Description is used, descriptionType is mandatory. Controlled List Values: Abstract, Methods, SeriesInformation, TableOfContents, TechnicalInfo, Other | |[✓] (descriptionType = ”Abstract”)|
+| 1 | Identifier | M | DOI, suffix assigned by DataCite |
+| 2 | Creator | M | Creators: name, ORCID, PuRe CoNE ID, GND ID; affiliation with ROR ID |
+| 3 | Title | M | Title (EN); Title (DE) as `TranslatedTitle` |
+| 4 | Publisher | M | Publisher organization, with ROR ID |
+| 5 | PublicationYear | M | Year the DOI became registered/findable (embargo end if later); fixed afterwards |
+| 7 | Contributor | R | Contributors with their contributor type and affiliation |
+| 9 | Language | O | Language |
+| 10 | ResourceType | M | DataCite ResourceType / ResourceTypeGeneral |
+| 17 | Description | R | Abstract (EN, DE) as `Abstract` |
+
+The controlled vocabularies live in `rdml/doimanager/datacite/vocabularies.py`; its docstring describes the upgrade to a new schema version.
 
 ## Project IDs
 
@@ -181,6 +184,12 @@ Run RDML:
 
 ```bash
 ./manage.py runserver
+```
+
+Run the task consumer (DataCite batch updates), in production as a service, see [docs/administration.md](docs/administration.md#task-consumer):
+
+```bash
+./manage.py run_huey
 ```
 
 ### Configuration
@@ -318,7 +327,7 @@ Some classification models could be populated via a CSV/JSON import:
 The backup of the following paths results in a complete backup:
 
 ```bash
-├── data/   ← sqlite database and user uploaded content
+├── data/   ← sqlite database, task queue and user uploaded content
 └── .env    ← your environment variables
 ```
 

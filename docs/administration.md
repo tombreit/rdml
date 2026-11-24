@@ -92,6 +92,7 @@ One-time setup per installation: *Backend › Accounts › Groups*
     - classification | all models | Can add, change
     - doimanager | datacite resource | Can view, change
     - doimanager | datacite resource | Can register and update DOI records
+    - doimanager | datacite batch run | Can run DataCite batch metadata updates, see [DataCite batch update](#datacite-batch-update)
 
 ## Onboard a new person
 
@@ -111,6 +112,66 @@ One-time setup per installation: *Backend › Accounts › Groups*
 
 1. Ask IT to remove the person from the LDAP groups. The account is deactivated at the next login attempt.
 1. Remove the user from *Curators* of their research resources: *Backend › Research resources › filter by curators*.
+
+## DataCite batch update
+
+Sends the metadata RDML holds now to DataCite, for every DOI of the active DataCite configuration (draft, registered, findable). DOI states never change. Use it after an RDML update that changes the DataCite metadata (e.g. a new schema version), or after fixing data many DOIs share, e.g. the ROR ID of the publisher.
+
+1. Requirements:
+    - permission `doimanager | datacite batch run | Can run DataCite batch metadata updates`
+    - the [task consumer](#task-consumer) is running
+    - *Backend › Sites*: the domain of this installation. The landing page URLs of all DOIs are built from it; for the PROD instance a development domain (e.g. `example.com`) is refused.
+1. *Backend › Doimanager › DataCite batch runs › Start DataCite batch update*
+1. Check the DataCite instance (TEST/PROD), DOI prefix and the sample landing page URL.
+1. Start with *Dry run* checked (default). Nothing is sent to DataCite.
+1. The run page refreshes until the run has finished. *Download log*: per DOI *would update* (with the changed fields), *unchanged*, *skipped* or *failed*, and warnings, e.g. a publisher without ROR ID.
+1. Fix what the log reports, then start again without *Dry run*.
+
+Per DOI the run fetches the DataCite record, compares it with RDML's metadata and sends only changed records. DOIs with another prefix (e.g. PROD DOIs in a TEST setup) are skipped. Failures do not stop the run; rejected DataCite credentials do.
+
+Every run is recorded:
+
+- *DataCite batch runs*: status, counters, log
+- *Auditlog*: the run, and each updated DOI record (*datacite resource*), with the user who started the run
+- *History* of each updated research resource
+- *DataCite API history* of each updated DOI (*Backend › Doimanager › Datacite resources*), with the run ID
+
+The same from the command line, dry run unless `--live` is given:
+
+```bash
+./manage.py datacite_push_metadata --user admin@example.org          # dry run
+./manage.py datacite_push_metadata --user admin@example.org --live   # send changes
+```
+
+## Task consumer
+
+Long running jobs (the DataCite batch update) run in a separate process, the [Huey](https://huey.readthedocs.io/) consumer. Its queue is the SQLite file `data/huey.sqlite3`.
+
+Run it as a service with the same user as the web application, both write to `data/`. Example `/etc/systemd/system/rdml-tasks.service`:
+
+```ini
+[Unit]
+Description=RDML task consumer (Huey)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/rdml
+ExecStart=/srv/rdml/.venv/bin/python manage.py run_huey
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+systemctl daemon-reload
+systemctl enable --now rdml-tasks
+journalctl -u rdml-tasks -f
+```
+
+Restart it after every RDML update, like the web application. Development without a consumer: `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
 
 ## Add a research resource
 
