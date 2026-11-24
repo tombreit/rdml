@@ -6,6 +6,7 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.core.exceptions import ImproperlyConfigured
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_GET, require_POST
@@ -23,8 +24,9 @@ from .utils import get_citation_snippet
 logger = logging.getLogger(__name__)
 
 # Expected failures: incomplete metadata, refused transitions, DataCite
-# rejections, connection problems. Logged as warnings, not mailed to ADMINS.
-EXPECTED_ERRORS = (ValueError, DataCiteError, HttpError, services.BatchAborted)
+# rejections, connection problems, no active DataCite configuration. Logged as
+# warnings, not mailed to ADMINS.
+EXPECTED_ERRORS = (ValueError, DataCiteError, HttpError, services.BatchAborted, ImproperlyConfigured)
 
 
 def _fetch_remote(client, datacite):
@@ -50,7 +52,7 @@ def datacite_manager(request, resource_id):
     try:
         _remote_attributes, datacite_doi_state = _fetch_remote(DataCiteRESTClient(), datacite)
         datacite.record_state(datacite_doi_state)
-    except (DataCiteError, HttpError) as e:
+    except (DataCiteError, HttpError, ImproperlyConfigured) as e:
         # Never offer a transition on an unknown state: an outage must not
         # look like an unregistered DOI.
         logger.warning("Could not fetch the DataCite state of %s: %s", datacite.doi, e)
@@ -73,9 +75,9 @@ def datacite_transition(request, resource_id, transition_to):
     """Move the DOI to another state, sending the current metadata along."""
     project = get_object_or_404(Resource, id=resource_id)
     datacite, _created = DataCiteResource.objects.get_or_create(resource=project)
-    client = DataCiteRESTClient()
 
     try:
+        client = DataCiteRESTClient()
         remote_attributes, datacite_doi_state = _fetch_remote(client, datacite)
         logger.info("Transition DOI for '%s' from '%s' to '%s'", project, datacite_doi_state, transition_to)
 
@@ -137,7 +139,7 @@ def datacite_transition(request, resource_id, transition_to):
 def datacite_push(request, resource_id):
     """Send the current metadata of an existing DOI to DataCite, keeping its state."""
     project = get_object_or_404(Resource, id=resource_id)
-    datacite = get_object_or_404(DataCiteResource, resource=project, doi__isnull=False)
+    datacite = get_object_or_404(DataCiteResource.objects.exclude(doi=""), resource=project, doi__isnull=False)
 
     try:
         result = services.push_resource(datacite, client=DataCiteRESTClient(), actor=request.user)

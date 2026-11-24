@@ -204,3 +204,39 @@ def test_push_needs_a_doi(client, registrable_resource, user_with_permission, fa
     response = client.post(reverse("doimanager:datacite_push", args=[registrable_resource.id]))
 
     assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_push_refuses_an_empty_doi(client, registrable_resource, user_with_permission, fake_datacite):
+    DataCiteResource.objects.create(resource=registrable_resource, doi="")
+    client.force_login(user_with_permission)
+
+    response = client.post(reverse("doimanager:datacite_push", args=[registrable_resource.id]))
+
+    assert response.status_code == 404
+    assert fake_datacite.calls == []
+
+
+# Without an active DataCite configuration: a message, no server error.
+
+
+@pytest.mark.django_db
+def test_manager_page_without_configuration(client, registrable_resource, user_with_permission):
+    DataCiteResource.objects.create(resource=registrable_resource, doi="10.12345/abc")
+    client.force_login(user_with_permission)
+
+    response = client.get(reverse("doimanager:datacite_manager", args=[registrable_resource.id]))
+
+    assert response.status_code == 200
+    assert b"No active DataCiteConfiguration found" in response.content
+
+
+@pytest.mark.django_db
+def test_transition_without_configuration(client, registrable_resource, user_with_permission):
+    client.force_login(user_with_permission)
+
+    response = client.post(_transition_url(registrable_resource, "draft"))
+
+    assert response.status_code == 302
+    assert "No active DataCiteConfiguration found" in _messages(response)[0]
+    assert not DataCiteResource.objects.filter(resource=registrable_resource).exclude(doi=None).exists()
