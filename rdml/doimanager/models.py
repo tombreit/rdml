@@ -2,14 +2,17 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+import datetime
 import logging
 import urllib.parse
 from typing import NamedTuple
 
 from auditlog.models import AuditlogHistoryField
 from auditlog.registry import auditlog
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from ..core.models import TimeStampedBaseModel, UUIDBaseModel
 from .datacite import vocabularies
@@ -58,6 +61,19 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
         null=True,
         help_text="DataCite publicationYear, fixed once the DOI is registered or findable. "
         "Taken from DataCite for DOIs registered before RDML stored it.",
+    )
+    last_pushed_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text="When RDML last sent this DOI's metadata to DataCite in a batch run.",
+    )
+    last_push_run = models.ForeignKey(
+        "doimanager.DataCiteBatchRun",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The batch run that last sent this DOI's metadata to DataCite.",
     )
 
     # DataCite fields
@@ -198,3 +214,101 @@ class DataCiteConfiguration(TimeStampedBaseModel, UUIDBaseModel):
 # `backend_password` is excluded so the DataCite credential is never written to
 # the audit log in cleartext. Changes to the object are still recorded.
 auditlog.register(DataCiteConfiguration, exclude_fields=["backend_password"])
+
+
+class DataCiteBatchRunQuerySet(models.QuerySet):
+    # A run that has not reported progress for this long is considered dead
+    # (e.g. the consumer was restarted) and no longer blocks new runs.
+    STALE_AFTER = datetime.timedelta(hours=2)
+
+    def active(self):
+        return self.filter(
+            status__in=DataCiteBatchRun.ACTIVE_STATUSES,
+            updated__gte=timezone.now() - self.STALE_AFTER,
+        )
+
+
+class DataCiteBatchRun(TimeStampedBaseModel, UUIDBaseModel):
+    """Re-sends the current metadata of every DOI to DataCite, see services.run_batch()."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        COMPLETED_WITH_ERRORS = "completed_with_errors", "Completed with errors"
+        FAILED = "failed", "Failed"
+
+    ACTIVE_STATUSES = (Status.QUEUED, Status.RUNNING)
+
+    objects = DataCiteBatchRunQuerySet.as_manager()
+
+    started_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.QUEUED)
+    dry_run = models.BooleanField(
+        default=True,
+        help_text="Only compare: report which DOIs would change, send nothing to DataCite.",
+    )
+
+    # Snapshot of the configuration the run was started with.
+    datacite_instance = models.CharField(max_length=10, blank=True)
+    doi_prefix = models.CharField(max_length=100, blank=True, verbose_name="DOI prefix")
+    site_domain = models.CharField(max_length=255, blank=True)
+
+    started_at = models.DateTimeField(blank=True, null=True)
+    finished_at = models.DateTimeField(blank=True, null=True)
+
+    total = models.PositiveIntegerField(default=0)
+    sent = models.PositiveIntegerField(default=0, help_text="Sent to DataCite (dry run: would be sent).")
+    unchanged = models.PositiveIntegerField(default=0)
+    skipped = models.PositiveIntegerField(default=0)
+    failed = models.PositiveIntegerField(default=0)
+
+    log = models.TextField(blank=True)
+    results = models.JSONField(blank=True, default=list, help_text="One entry per DOI.")
+    task_id = models.CharField(max_length=64, blank=True)
+
+    @property
+    def processed(self):
+        return self.sent + self.unchanged + self.skipped + self.failed
+
+    @property
+    def is_active(self):
+        return self.status in self.ACTIVE_STATUSES
+
+    def __str__(self):
+        mode = "dry run" if self.dry_run else "live run"
+        return f"DataCite batch {mode} {timezone.localtime(self.created):%Y-%m-%d %H:%M} ({self.get_status_display()})"
+
+    class Meta:
+        ordering = ["-created"]
+        verbose_name = "DataCite batch run"
+        verbose_name_plural = "DataCite batch runs"
+        permissions = [
+            ("run_datacite_batch", "Can run DataCite batch metadata updates"),
+        ]
+
+
+# Audit trail for DOI records. The API history is excluded: it is a log of
+# its own and would bloat every entry.
+auditlog.register(DataCiteResource, exclude_fields=["datacite_history"])
+# Who started which batch run and how it ended. Counters, log and results
+# change with every DOI and are kept on the run itself (log download).
+auditlog.register(
+    DataCiteBatchRun,
+    include_fields=[
+        "started_by",
+        "status",
+        "dry_run",
+        "datacite_instance",
+        "doi_prefix",
+        "site_domain",
+        "started_at",
+        "finished_at",
+    ],
+)

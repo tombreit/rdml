@@ -1,0 +1,86 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+    &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <p>
+        Sends the metadata RDML holds now to DataCite, for every DOI of the active DataCite configuration:
+        drafts, registered and findable DOIs. The state of a DOI never changes.
+        Use it after a metadata schema update, or after fixing data such as a publisher's ROR ID.
+        Every DOI is compared first; only DOIs whose DataCite metadata differs are sent.
+    </p>
+
+    {% if errors %}
+        <ul class="messagelist">
+            {% for error in errors %}<li class="error">{{ error }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+    {% if warnings %}
+        <ul class="messagelist">
+            {% for warning in warnings %}<li class="warning">{{ warning }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+
+    <fieldset class="module aligned">
+        <h2>What this run will use</h2>
+        <div class="form-row">
+            <label>DataCite instance</label>
+            {% if configuration %}
+                <strong {% if is_production %}style="color: var(--error-fg);"{% endif %}>
+                    {{ configuration.get_datacite_instance_display }}
+                </strong>
+                {% if is_production %}(production: changes are public){% endif %}
+            {% else %}
+                &ndash;
+            {% endif %}
+        </div>
+        <div class="form-row">
+            <label>DOI prefix</label>
+            {% if configuration %}{{ configuration.doi_prefix }}{% else %}&ndash;{% endif %}
+        </div>
+        <div class="form-row">
+            <label>DOIs</label>
+            {{ matching_count }} with this prefix will be compared{% if doi_count != matching_count %};
+            {{ doi_count }} DOIs in total, the others belong to another DataCite instance and are skipped{% endif %}.
+        </div>
+        <div class="form-row">
+            <label>Landing pages</label>
+            Site domain <code>{{ site_domain }}</code>{% if sample_url %}, e.g. <code>{{ sample_url }}</code>{% endif %}
+        </div>
+    </fieldset>
+
+    <form method="post">
+        {% csrf_token %}
+        <fieldset class="module aligned">
+            <div class="form-row">
+                <div class="checkbox-row">
+                    {{ form.dry_run }}
+                    <label for="{{ form.dry_run.id_for_label }}" class="vCheckboxLabel">{{ form.dry_run.label }}</label>
+                </div>
+                <div class="help">{{ form.dry_run.help_text }}</div>
+            </div>
+        </fieldset>
+        <div class="submit-row">
+            <input type="submit" value="Start batch update" {% if errors %}disabled{% endif %}>
+        </div>
+    </form>
+
+    {% if recent_runs %}
+        <h2>Recent runs</h2>
+        <ul>
+            {% for run in recent_runs %}
+                <li><a href="{% url 'admin:doimanager_datacitebatchrun_change' run.pk %}">{{ run }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endblock %}

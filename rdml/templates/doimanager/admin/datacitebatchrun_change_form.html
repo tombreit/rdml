@@ -1,0 +1,30 @@
+{% extends "admin/change_form.html" %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {% if original.is_active %}
+        {# Follow the progress until the run has finished. #}
+        <meta http-equiv="refresh" content="5">
+    {% endif %}
+{% endblock %}
+
+{% block object-tools-items %}
+    {% if can_run_batch and log_url %}
+        <li><a class="btn-primary" href="{{ log_url }}">&darr; Download log</a></li>
+    {% endif %}
+    <li>
+        <a href="{% url 'admin:auditlog_logentry_changelist' %}?object_pk={{ original.pk }}">Audit</a>
+    </li>
+    {{ block.super }}
+{% endblock %}
+
+{% block form_top %}
+    {% if original.status == "queued" %}
+        <p class="errornote">
+            Queued, waiting for the task consumer. If this does not change within a minute,
+            make sure the consumer is running: <code>./manage.py run_huey</code>.
+        </p>
+    {% elif original.status == "running" %}
+        <p>Running: {{ original.processed }} of {{ original.total }} DOIs processed. This page refreshes every 5 seconds.</p>
+    {% endif %}
+{% endblock %}

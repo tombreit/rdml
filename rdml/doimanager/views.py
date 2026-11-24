@@ -113,6 +113,10 @@ def datacite_manager(request, resource_id, transition_to=None):
             else:
                 raise NotImplementedError
 
+        except (ValueError, DataCiteError, HttpError) as e:
+            # Incomplete metadata, refused transitions, DataCite rejections.
+            logger.warning("DOI transition to '%s' failed for '%s': %s", transition_to, project, e)
+            errors.append(e)
         except Exception as e:
             logger.exception("DOI transition to '%s' failed for '%s'", transition_to, project)
             errors.append(e)

@@ -23,6 +23,7 @@ dependencies = [
     "django-auth-ldap",
     "django-auditlog",
     "django-htmx",
+    "huey",
     "whitenoise",
     "requests",
     "pygments",

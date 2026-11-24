@@ -17,10 +17,10 @@ See https://docs.djangoproject.com/en/4.0/howto/deployment/checklist/
 """
 
 from pathlib import Path
+
 import environ
 from django.utils.csp import CSP
 from django.utils.log import DEFAULT_LOGGING as LOGGING
-
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -101,6 +101,7 @@ THIRD_PARTY_APPS = [
     "crispy_bootstrap5",
     "django_htmx",
     "auditlog",
+    "huey.contrib.djhuey",
 ]
 LOCAL_APPS = [
     "rdml.apps.RDAdminConfig",  # replaces 'django.contrib.admin'
@@ -249,6 +250,8 @@ SITE_ID = 1
 # Logging
 # https://docs.djangoproject.com/en/4.1/howto/logging/
 LOGGING["handlers"]["mail_admins"]["include_html"] = True
+# RDML's own loggers: console in DEBUG, errors mailed to ADMINS otherwise.
+LOGGING["loggers"]["rdml"] = {"handlers": ["console", "mail_admins"], "level": "INFO"}
 
 # Message Framework
 MESSAGE_STORAGE = "rdml.core.messages.DedupSessionStorage"
@@ -265,6 +268,18 @@ WHITENOISE_INDEX_FILE = True
 
 # django-auditlog
 AUDITLOG_INCLUDE_ALL_MODELS = False
+
+# Huey task queue, runs e.g. DataCite batch updates outside the request.
+# The consumer runs as its own process: `./manage.py run_huey`.
+# HUEY_IMMEDIATE=True runs tasks synchronously in the web process instead
+# (development without a consumer; long batches then hit request timeouts).
+HUEY = {
+    "huey_class": "huey.SqliteHuey",
+    "name": "rdml",
+    "filename": str(DATA_DIR / "huey.sqlite3"),
+    "immediate": env.bool("HUEY_IMMEDIATE", default=False),
+    "consumer": {"workers": 1, "worker_type": "thread"},
+}
 
 #######################################################################
 ### General dev settings
