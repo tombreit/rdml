@@ -241,7 +241,8 @@ EMAIL_SUBJECT_PREFIX = env("EMAIL_SUBJECT_PREFIX")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-ADMINS = [x.split(":") for x in env.list("ADMINS")]
+# Comma-separated plain email addresses, e.g. ADMINS=it@example.org,doe@example.org
+ADMINS = env.list("ADMINS")
 MANAGERS = ADMINS
 
 # https://docs.djangoproject.com/en/5.1/ref/contrib/sites/#enabling-the-sites-framework
