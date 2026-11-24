@@ -319,7 +319,8 @@ Each commit leaves the test suite green.
 
 ### 7.2 Found during implementation, not fixed (candidates for later)
 
-- `validate_orcid` rejects valid ORCID iDs whose checksum character is `X` (e.g. `0000-0002-1694-233X`).
+- ~~`validate_orcid` rejects valid ORCID iDs whose checksum character is `X` (e.g. `0000-0002-1694-233X`).~~
+  Fixed: `X` accepted, the checksum is validated.
 - `ADMINS` uses (name, address) pairs, deprecated in Django 6 (warning when the new `rdml` logger mails admins).
 - 8 creators on DOI resources belong to organizations without ROR ID (e.g. Universität Göttingen, University of
   Portsmouth): add ROR IDs to these organizations before the PROD run, the batch log lists them as warnings.

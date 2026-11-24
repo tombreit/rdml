@@ -19,14 +19,31 @@ def validate_coneid(value):
         raise ValidationError('PuRe person CoNE ID does not match format "persons123456"')
 
 
+# 16 characters; the last one is a checksum digit or "X".
+ORCID_REGEX = re.compile(r"^https://orcid\.org/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$")
+
+
+def orcid_checksum(base_digits):
+    """The check character (ISO 7064 MOD 11-2) for the first 15 digits of an ORCID iD."""
+    total = 0
+    for digit in base_digits:
+        total = (total + int(digit)) * 2
+    result = (12 - total % 11) % 11
+    return "X" if result == 10 else str(result)
+
+
 def validate_orcid(value):
     """
     Ref: https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier
     """
-    ORCID_REGEX = r"^https://orcid.org/\d{4}-\d{4}-\d{4}-\d{4}$"
-    regex = re.compile(ORCID_REGEX, re.IGNORECASE)
-    if not regex.match(value):
-        raise ValidationError('ORCID does not match format "https://orcid.org/xxxx-xxxx-xxxx-xxxx"')
+    match = ORCID_REGEX.match(value)
+    if not match:
+        raise ValidationError(
+            'ORCID does not match format "https://orcid.org/xxxx-xxxx-xxxx-xxxx"; the last character may be X'
+        )
+    digits = match.group(1).replace("-", "")
+    if orcid_checksum(digits[:-1]) != digits[-1]:
+        raise ValidationError(f"{value} is not a valid ORCID iD: the checksum (last character) does not match")
 
 
 # A leading 0, six Crockford base32 characters (no i, l, o, u), a 2-digit checksum.
@@ -174,7 +191,7 @@ class Person(OrganizationBaseModel):
         blank=True,
         null=True,
         verbose_name="ORCID ID",
-        help_text="Format: full https URI: https://orcid.org/xxxx-xxxx-xxxx-xxxx, complete with the protocol (https://), and with hyphens in the identifier (xxxx-xxxx-xxxx-xxxx).",
+        help_text="Format: full https URI: https://orcid.org/xxxx-xxxx-xxxx-xxxx, complete with the protocol (https://), and with hyphens in the identifier (xxxx-xxxx-xxxx-xxxx). The last character may be X.",
         validators=[validate_orcid],
     )
     gnd_id = models.CharField(
