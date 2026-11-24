@@ -294,7 +294,11 @@ Each commit leaves the test suite green.
 - [ ] Deploy: `pip install -r requirements.txt`, `./manage.py migrate`, start the Huey consumer service, grant
       `run_datacite_batch` to `rdml-admins`
 - [ ] Phase 0 — manual data cleanup in prod (before the PROD dry run)
-- [ ] TEST instance live run, check `https://api.test.datacite.org/dois/<doi>?affiliation=true&publisher=true`
+- [x] TEST instance live run (2026-11-24, copy of the dev DB, run `fb9af0f7`): DataCite accepted both PUTs.
+      Read back with `?affiliation=true&publisher=true`: publisher and MPI-CSL creator affiliations carry
+      `https://ror.org/04a8rd767`, GND IDs accepted, states unchanged (findable, draft), findable DOI kept
+      publicationYear 2020. A second dry run reports both DOIs *unchanged*. All four audit trails recorded the
+      run with the user.
 - [ ] PROD dry run → review log → PROD live run
 
 ### 7.1 Deviations from the plan
@@ -325,3 +329,4 @@ Each commit leaves the test suite green.
 - 2026-11-24 — Initial draft: review findings, user decisions D2–D4 recorded.
 - 2026-11-24 — Joint review: D6–D12 recorded, F4 deferred, commit plan added.
 - 2026-11-24 — Implemented commits 1–8, TEST dry run verified; progress, deviations and new findings recorded.
+- 2026-11-24 — TEST live run verified.
