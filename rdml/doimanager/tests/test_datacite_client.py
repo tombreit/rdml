@@ -123,11 +123,3 @@ def test_update_metadata_rejects_a_foreign_prefix(fake_datacite):
     with pytest.raises(ValueError, match="prefix"):
         DataCiteRESTClient().update_metadata("10.57801/abc", {"titles": []})
     assert fake_datacite.calls == []
-
-
-def test_state_property_survives_an_outage(fake_datacite, registrable_resource):
-    """The public landing page shows this state; DataCite being down must not break it."""
-    datacite_resource = DataCiteResource.objects.create(resource=registrable_resource, doi="10.12345/abc")
-    fake_datacite.queue(503, text="Service Unavailable")
-
-    assert datacite_resource.get_datacite_doi_state is None

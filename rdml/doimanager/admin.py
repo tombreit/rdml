@@ -30,6 +30,7 @@ class DataCiteResourceAdmin(admin.ModelAdmin):
     # The API history is a log: shown, never edited.
     exclude = ["datacite_history"]
     readonly_fields = [
+        "state",
         "citation_snippet",
         "publication_year",
         "last_pushed_at",
@@ -41,6 +42,7 @@ class DataCiteResourceAdmin(admin.ModelAdmin):
 
     list_display = [
         "__str__",
+        "state",
         "publication_year",
         "last_pushed_at",
         "created",

@@ -49,6 +49,7 @@ def datacite_manager(request, resource_id):
 
     try:
         _remote_attributes, datacite_doi_state = _fetch_remote(DataCiteRESTClient(), datacite)
+        datacite.record_state(datacite_doi_state)
     except (DataCiteError, HttpError) as e:
         # Never offer a transition on an unknown state: an outage must not
         # look like an unregistered DOI.
@@ -117,6 +118,7 @@ def datacite_transition(request, resource_id, transition_to):
         if transition_to in PUBLIC_STATES and datacite.publication_year is None:
             # From now on the DOI is citable: fix its publicationYear.
             datacite.publication_year = publication_year
+        datacite.state = transition_to
         datacite.save()
 
         # Only findable DOIs have a citation snippet. Keep the stored one if

@@ -147,6 +147,8 @@ The same from the command line, dry run unless `--live` is given:
 
 Long running jobs (the DataCite batch update) run in a separate process, the [Huey](https://huey.readthedocs.io/) consumer. Its queue is the SQLite file `data/huey.sqlite3`.
 
+Every night (03:00 UTC) the consumer also stores the DataCite state (draft, registered, findable) of every DOI. Landing pages show this stored state and never ask DataCite themselves. The DOI manager and batch runs (dry runs included) refresh it as well, so after the first deployment a dry run fills it at once.
+
 Run it as a service with the same user as the web application, both write to `data/`. Example `/etc/systemd/system/rdml-tasks.service`:
 
 ```ini

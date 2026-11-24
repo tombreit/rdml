@@ -9,7 +9,8 @@ runs never overlap; :py:func:`services.check_can_start` refuses to queue a
 second one while one is active.
 """
 
-from huey.contrib.djhuey import db_task, on_startup
+from huey import crontab
+from huey.contrib.djhuey import db_periodic_task, db_task, on_startup
 
 from . import services
 
@@ -18,6 +19,12 @@ from . import services
 def run_datacite_batch(run_id):
     """Re-send the metadata of every DOI, see :py:func:`services.run_batch`."""
     services.run_batch(run_id)
+
+
+@db_periodic_task(crontab(hour="3", minute="0"))
+def sync_datacite_states():
+    """Nightly (03:00 UTC): store every DOI's DataCite state, see :py:func:`services.sync_states`."""
+    services.sync_states()
 
 
 @on_startup()

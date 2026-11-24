@@ -129,7 +129,7 @@ def test_unchanged_doi_is_not_sent_but_its_year_is_frozen(fake_datacite, datacit
 
 
 @pytest.mark.django_db
-def test_dry_run_sends_and_stores_nothing(fake_datacite, datacite_resource, operator):
+def test_dry_run_sends_nothing_and_stores_only_the_state(fake_datacite, datacite_resource, operator):
     fake_datacite.queue(200, _remote(datacite_resource, publisher={"name": "csl.mpg.de"}))
 
     result = services.push_resource(datacite_resource, client=DataCiteRESTClient(), actor=operator, dry_run=True)
@@ -138,6 +138,7 @@ def test_dry_run_sends_and_stores_nothing(fake_datacite, datacite_resource, oper
     assert result.changed == ["publisher"]
     assert [call["method"] for call in fake_datacite.calls] == ["GET"]
     datacite_resource.refresh_from_db()
+    assert datacite_resource.state == DataCiteResource.State.FINDABLE  # observed, not sent
     assert datacite_resource.publication_year is None
     assert datacite_resource.last_pushed_at is None
     assert not AdminLogEntry.objects.exists()

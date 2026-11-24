@@ -34,6 +34,11 @@ DataCiteContributorType = models.TextChoices(
 
 
 class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
+    class State(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        REGISTERED = "registered", "Registered"
+        FINDABLE = "findable", "Findable"
+
     DOI_TRANSITIONS = {
         "unset": ["draft"],
         "draft": ["registered", "findable"],
@@ -56,6 +61,14 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
         verbose_name="DOI",
     )
 
+    state = models.CharField(
+        max_length=16,
+        choices=State.choices,
+        blank=True,
+        verbose_name="DOI state",
+        help_text="Last known DOI state at DataCite (empty: unknown). Shown on the landing page; "
+        "updated whenever RDML talks to DataCite about this DOI, and every night.",
+    )
     publication_year = models.PositiveSmallIntegerField(
         blank=True,
         null=True,
@@ -101,27 +114,16 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
         if self.doi:
             return f"https://doi.org/{urllib.parse.quote_plus(self.doi)}"
 
-    @property
-    def get_datacite_metadata(self):
-        if self.doi:
-            return DataCiteRESTClient().get_metadata(self.doi, datacite_resource=self)
+    def record_state(self, state):
+        """Store the DOI state DataCite reported; saves only if it changed.
 
-    @property
-    def get_datacite_doi_state(self):
-        """Live DOI state from DataCite, or None if DataCite can't be asked.
-
-        Used on public pages, so a DataCite outage or missing configuration
-        must not break the page.
+        :return: True if the state changed.
         """
-        if self.doi:
-            try:
-                datacite_doi_state, _found = DataCiteRESTClient().get_datacite_doi_state(
-                    doi=self.doi, datacite_resource=self
-                )
-            except Exception:
-                logger.warning("Could not fetch the DataCite state of %s", self.doi, exc_info=True)
-                return None
-            return datacite_doi_state
+        if state not in self.State.values or state == self.state:
+            return False
+        self.state = state
+        self.save(update_fields=["state", "updated"])
+        return True
 
     def draft_doi_with_logging(self, metadata=None, doi=None):
         """Call draft_doi and ensure API communication is logged to this instance."""

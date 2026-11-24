@@ -130,7 +130,7 @@ document.getElementById('copy-doi').addEventListener('click', function() {
             <i class="fa-regular fa-copy"></i>
         </span>
         <span class="badge rounded-pill text-bg-warning mx-2" title="DOI state">
-            {{ resource.dataciteresource.get_datacite_doi_state|default_if_none:"unknown"|title }}
+            {{ resource.dataciteresource.get_state_display|default:"Unknown" }}
         </span>
         <span class="text-muted fade-out" id="copy-doi-status"></span>
         {% else %}

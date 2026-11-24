@@ -20,9 +20,10 @@ from dataclasses import asdict, dataclass, field
 from auditlog.context import set_actor
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.sites.models import Site
+from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
-from .datacite.errors import DataCiteForbiddenError, DataCiteUnauthorizedError
+from .datacite.errors import DataCiteError, DataCiteForbiddenError, DataCiteUnauthorizedError, HttpError
 from .datacite.rest_client import DataCiteRESTClient
 from .metadata import build_datacite_attributes, preflight, resolve_publication_year
 from .models import DataCiteBatchRun, DataCiteConfiguration, DataCiteResource
@@ -142,6 +143,8 @@ def push_resource(datacite_resource, *, client, actor=None, run=None, dry_run=Fa
         result.status = FAILED
         result.message = "The active DataCite instance does not know this DOI."
         return result
+    # Observed, not sent: stored in dry runs, too.
+    datacite_resource.record_state(remote_attributes.get("state"))
 
     stored_year = datacite_resource.publication_year
     publication_year = resolve_publication_year(datacite_resource, remote_attributes)
@@ -188,7 +191,7 @@ def push_resource(datacite_resource, *, client, actor=None, run=None, dry_run=Fa
             actor, resource, f"DataCite metadata of {doi} re-sent{run_note}; changed: {', '.join(result.changed)}."
         )
 
-    # In a dry run nothing is stored, not even a newly frozen publicationYear.
+    # In a dry run nothing else is stored, not even a newly frozen publicationYear.
     if update_fields and not dry_run:
         datacite_resource.save(update_fields=[*update_fields, "updated"])
     return result
@@ -314,6 +317,40 @@ def run_batch(run_id):
             _append(run, f"{run.finished_at:%Y-%m-%dT%H:%M:%SZ}  END          {run.get_status_display()}")
             run.save(update_fields=["status", "finished_at", "log", "updated"])
     return run
+
+
+def sync_states():
+    """Store the current DataCite state of every DOI of the active configuration.
+
+    Runs nightly in the task consumer, so landing pages show the state without
+    asking DataCite. A DOI unknown to DataCite keeps its stored state.
+
+    :return: ``(checked, changed, failed)``
+    """
+    try:
+        client = DataCiteRESTClient()
+    except ImproperlyConfigured as e:
+        logger.warning("DOI state sync skipped: %s", e)
+        return 0, 0, 0
+
+    checked = changed = failed = 0
+    for datacite_resource in dois_with_metadata().filter(doi__startswith=f"{client.prefix}/"):
+        try:
+            remote_attributes = client.get_doi_record(datacite_resource.doi)
+        except (DataCiteUnauthorizedError, DataCiteForbiddenError) as e:
+            logger.warning("DOI state sync stopped, DataCite rejected the credentials: %s", e)
+            failed += 1
+            break
+        except (DataCiteError, HttpError) as e:
+            logger.warning("DOI state sync: could not fetch %s: %s", datacite_resource.doi, e)
+            failed += 1
+            continue
+        checked += 1
+        if remote_attributes and datacite_resource.record_state(remote_attributes.get("state")):
+            changed += 1
+
+    logger.info("DOI state sync: %s checked, %s changed, %s failed", checked, changed, failed)
+    return checked, changed, failed
 
 
 def fail_interrupted_runs():

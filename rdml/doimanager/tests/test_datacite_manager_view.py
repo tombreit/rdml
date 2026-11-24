@@ -92,7 +92,9 @@ def test_draft_transition_creates_a_doi(client, registrable_resource, user_with_
     assert response.status_code == 302
     assert response.url == reverse("doimanager:datacite_manager", args=[registrable_resource.id])
     assert len(draft_calls) == 1
-    assert DataCiteResource.objects.get(resource=registrable_resource).doi == "10.12345/67890"
+    datacite_resource = DataCiteResource.objects.get(resource=registrable_resource)
+    assert datacite_resource.doi == "10.12345/67890"
+    assert datacite_resource.state == DataCiteResource.State.DRAFT
     assert _messages(response) == ["DOI 10.12345/67890 is now draft."]
 
 
@@ -174,6 +176,8 @@ def test_findable_doi_offers_a_metadata_update(client, registrable_resource, use
     response = client.get(reverse("doimanager:datacite_manager", args=[registrable_resource.id]))
 
     assert reverse("doimanager:datacite_push", args=[registrable_resource.id]).encode() in response.content
+    # The page refreshes the stored state the landing page shows.
+    assert DataCiteResource.objects.get(resource=registrable_resource).state == DataCiteResource.State.FINDABLE
 
 
 @pytest.mark.django_db
