@@ -232,11 +232,25 @@ STATIC_ROOT = BUILD_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = DATA_DIR / "media"
 
-# Email settings
-# https://docs.djangoproject.com/en/4.2/ref/settings/#email
-EMAIL_BACKEND = env.str("EMAIL_BACKEND")
-EMAIL_HOST = env("EMAIL_HOST")
-EMAIL_PORT = env("EMAIL_PORT")
+# Email
+# https://docs.djangoproject.com/en/6.1/topics/email/
+# EMAIL_HOST and EMAIL_PORT (.env) are only used by the SMTP backend; other
+# backends, e.g. console for development, reject these options.
+_email_backend = env.str("EMAIL_BACKEND")
+_smtp_options = (
+    {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT")}
+    if _email_backend == "django.core.mail.backends.smtp.EmailBackend"
+    else {}
+)
+MAILERS = {
+    "default": {"BACKEND": _email_backend, "OPTIONS": _smtp_options},
+    # Error mails to ADMINS (LOGGING handler "mail_admins"): a mail server
+    # outage must not turn a logged error into an exception.
+    "admin-logging": {
+        "BACKEND": _email_backend,
+        "OPTIONS": {**_smtp_options, "fail_silently": True} if _smtp_options else {},
+    },
+}
 EMAIL_SUBJECT_PREFIX = env("EMAIL_SUBJECT_PREFIX")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
@@ -251,6 +265,7 @@ SITE_ID = 1
 # Logging
 # https://docs.djangoproject.com/en/4.1/howto/logging/
 LOGGING["handlers"]["mail_admins"]["include_html"] = True
+LOGGING["handlers"]["mail_admins"]["using"] = "admin-logging"
 # RDML's own loggers: console in DEBUG, errors mailed to ADMINS otherwise.
 LOGGING["loggers"]["rdml"] = {"handlers": ["console", "mail_admins"], "level": "INFO"}
 

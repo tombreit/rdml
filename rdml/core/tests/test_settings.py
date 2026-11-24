@@ -17,3 +17,24 @@ def test_admins_are_plain_email_addresses(settings, mailoutbox):
 
     assert not [warning for warning in caught if "ADMINS" in str(warning.message)]
     assert mailoutbox[0].to == ["it@example.org", "doe@example.org"]
+
+
+def test_email_is_configured_with_mailers():
+    """Django 6.1 replaces EMAIL_BACKEND, EMAIL_HOST, ... with MAILERS."""
+    from django.conf import DEPRECATED_EMAIL_SETTINGS, settings
+
+    assert not [name for name in DEPRECATED_EMAIL_SETTINGS if settings.is_overridden(name)]
+    assert {"default", "admin-logging"} <= set(settings.MAILERS)
+    assert settings.LOGGING["handlers"]["mail_admins"]["using"] == "admin-logging"
+
+
+def test_logged_errors_are_mailed_to_admins(settings, mailoutbox):
+    import logging
+
+    settings.ADMINS = ["it@example.org"]
+
+    logging.getLogger("rdml.doimanager").error("Something went wrong")
+
+    (message,) = mailoutbox
+    assert message.to == ["it@example.org"]
+    assert "Something went wrong" in message.subject
