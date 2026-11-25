@@ -1,0 +1,30 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block body_class %}ui-page-body{% endblock %}
+
+{% block content %}
+<div class="ui-narrow ui-login">
+  <h1 class="ui-page-title">{% translate "Log in to RDML" %}</h1>
+  <p class="ui-lead">{% translate "Use your institute email address and password." %}</p>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+
+  <form method="post" class="ui-sheet ui-login__form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="ui-field">
+      <label class="form-label" for="{{ form.username.id_for_label }}">{% translate "Email address" %}</label>
+      <input class="form-control" type="email" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:'' }}" autocomplete="username" required autofocus>
+    </div>
+    <div class="ui-field">
+      <label class="form-label" for="{{ form.password.id_for_label }}">{% translate "Password" %}</label>
+      <input class="form-control" type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn btn-primary">{% translate "Log in" %}</button>
+  </form>
+</div>
+{% endblock %}

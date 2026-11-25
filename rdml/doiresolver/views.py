@@ -6,6 +6,7 @@ from django.http import Http404
 from django.template.response import TemplateResponse
 
 from ..research.models.base_models import Resource
+from ..workspace.views import editable_resources
 
 
 def landing_page_list(request):
@@ -40,6 +41,9 @@ def landing_page(request, identifier=None, pk_uuid=None):
         # listing of resolvable DOIs lives in that template.
         raise Http404("The requested resource does not exist.")
 
-    context = {"resource": resource}
+    context = {
+        "resource": resource,
+        "can_edit": request.user.is_authenticated and editable_resources(request.user).filter(pk=resource.pk).exists(),
+    }
 
     return TemplateResponse(request, "doiresolver/landing_page.html", context)

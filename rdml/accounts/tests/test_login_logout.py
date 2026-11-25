@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+import pytest
+from django.urls import reverse
+
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage")]
+
+LOGIN = "/accounts/login/"
+LOGOUT = "/accounts/logout/"
+
+
+@pytest.fixture(autouse=True)
+def without_ldap(settings):
+    """Passwords are checked against the database only: no directory in tests."""
+    settings.AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+
+
+def test_urls():
+    assert reverse("accounts:login") == LOGIN
+    assert reverse("accounts:logout") == LOGOUT
+
+
+def test_login_page_uses_its_own_template_and_enforces_the_csp(client):
+    response = client.get(LOGIN)
+
+    assert "accounts/login.html" in [template.name for template in response.templates]
+    assert "'nonce-" in response.headers["Content-Security-Policy"]
+
+
+def test_login_is_restricted_to_the_allowed_ips(client, deny_all_ips):
+    assert client.get(LOGIN).status_code == 403
+
+
+def test_login_leads_to_my_resources(client, curator):
+    response = client.post(LOGIN, {"username": curator.email, "password": "secret"})
+
+    assert response.status_code == 302
+    assert response.url == "/workspace/"
+
+
+def test_login_follows_a_safe_next_and_ignores_an_unsafe_one(client, curator):
+    credentials = {"username": curator.email, "password": "secret"}
+
+    safe = client.post(LOGIN, {**credentials, "next": "/workspace/resource/x/"})
+    client.logout()
+    unsafe = client.post(LOGIN, {**credentials, "next": "https://evil.example/"})
+
+    assert safe.url == "/workspace/resource/x/"
+    assert unsafe.url == "/workspace/"
+
+
+def test_wrong_password_shows_an_error(client, curator):
+    response = client.post(LOGIN, {"username": curator.email, "password": "wrong"})
+
+    assert response.status_code == 200
+    assert "Please enter a correct" in response.content.decode()
+
+
+def test_logged_in_users_skip_the_login_page(client, curator):
+    client.force_login(curator)
+
+    assert client.get(LOGIN).url == "/workspace/"
+
+
+def test_logout_is_post_only(client, curator):
+    client.force_login(curator)
+
+    assert client.get(LOGOUT).status_code == 405
+    assert client.post(LOGOUT).status_code == 302
+    assert "_auth_user_id" not in client.session

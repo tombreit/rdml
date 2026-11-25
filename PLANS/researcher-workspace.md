@@ -430,3 +430,11 @@ Questions that came up during the implementation, decided on the way (question â
 - Finding: curators cannot add new keywords in the workspace (the admin allowed it with the *add keyword* permission); the help text says to ask the administrators. Opportunity: Tom Select's `create` option plus a small endpoint, if curators should add keywords.
 - Finding: the DOI warning "Creator â€¦ has no affiliation" can't occur today: `Person.organization` is required and the builder falls back to it. Only "no affiliation with a ROR ID" shows up.
 - The history lists the resource and its creator and file rows. DOI record changes (`DataCiteResource`) stay in the admin's DOI manager.
+
+### Step 7: login, logout, links
+
+- Consequence of the planned header (noted, not changed): users without `research.change_researchresource` (today's `rdml-editors`) no longer see *Dashboard* and *Backend* in the header. Both still work by URL for them.
+- The landing page's *Edit resource* button now shows only to users who may edit the resource (curators, admins) and leads to the workspace. Before, every logged-in user saw it, pointing to the admin. `doiresolver` uses `workspace.views.editable_resources` for that, so the rule lives in one place.
+- `includes/logout_link.html`: a POST form to `accounts:logout`; its inline `<style>` block moved to `_style.scss` (CSP), and its HTML-comment SPDX header went (it was rendered into every page; `REUSE.toml` covers the templates).
+- Login tests use `ModelBackend` only: LDAP is the first backend and would reach for the directory.
+- The admin keeps its own login page (`/admin/login/`); the header links `accounts:login`.

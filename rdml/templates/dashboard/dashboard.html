@@ -40,7 +40,7 @@
 
             {% if navitem.title == "Research resources" %}
                 <a
-                 href="{{ navitem.url }}?curators__id__exact={{ request.user.id }}"
+                 href="{% url 'workspace:home' %}"
                  class="badge rounded-pill text-bg-info"
                 >
                     {{ research_resources_yours }} yours

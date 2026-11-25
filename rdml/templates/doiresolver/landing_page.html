@@ -80,10 +80,10 @@ document.getElementById('copy-doi').addEventListener('click', function() {
         <h1 class="h3">
             {# <span style="font-family: monospace; font-size: medium;">EN:</span> #}
             {{ resource.title_en }}
-            {% if request.user.is_authenticated %}
+            {% if can_edit %}
             <a
                 class="btn btn-sm btn-warning ms-2"
-                href="{{ resource.get_proxyadmin_change_url }}"
+                href="{% url 'workspace:resource_edit' resource.pk %}"
             >
                 <i class="fa-solid fa-pen-to-square"></i>
                 Edit resource
@@ -245,10 +245,8 @@ document.getElementById('copy-doi').addEventListener('click', function() {
 <div class="alert alert-warning mt-3">
     <p>
         Yellowish tinted information or function is displayed because you are logged in to the system.
-        <a href="{% url 'admin:logout' %}">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            Log out
-        </a> for the public view.
+        {% include "includes/logout_link.html" with button_class="btn btn-link p-0 align-baseline" %}
+        for the public view.
     </p>
 
 
