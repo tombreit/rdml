@@ -1,0 +1,48 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "My resources" %}{% endblock %}
+{% block body_class %}ui-page-body{% endblock %}
+
+{% block content %}
+<div class="ui-narrow">
+  <h1 class="ui-page-title">{% translate "My resources" %}</h1>
+  {% include "ui/messages.html" %}
+
+  {% if rows %}
+    <p class="ui-lead">{% blocktranslate count counter=rows|length %}You curate {{ counter }} research resource. Open it to complete or correct its record.{% plural %}You curate {{ counter }} research resources. Open one to complete or correct its record.{% endblocktranslate %}</p>
+
+    {% if rows|length > 8 %}
+      <search class="ui-filter" data-list-filter="resource-list" hidden>
+        <label class="form-label" for="resource-filter">{% translate "Filter by title" %}</label>
+        <input class="form-control" type="search" id="resource-filter" autocomplete="off">
+      </search>
+    {% endif %}
+
+    <ul class="ui-list" id="resource-list">
+      {% for row in rows %}
+        {% with resource=row.resource %}
+          <li class="ui-list__item" data-filter-text="{{ resource.title_en|lower }}">
+            <h2 class="ui-list__title"><a href="{% url 'workspace:resource_edit' resource.pk %}">{{ resource.title_en }}</a></h2>
+            <dl class="ui-list__facts">
+              <div><dt>{% translate "Unit" %}</dt><dd>{{ resource.organizational_unit|default:"–" }}</dd></div>
+              <div><dt>{% translate "Visibility" %}</dt><dd>{% if resource.is_public %}{% translate "Public" %}{% else %}{% translate "Not public" %}{% endif %}</dd></div>
+              <div><dt>{% translate "DOI" %}</dt><dd>{{ row.doi }}</dd></div>
+              <div><dt>{% translate "Completeness" %}</dt><dd>{% blocktranslate with filled=row.completeness.0 total=row.completeness.1 %}{{ filled }} of {{ total }}{% endblocktranslate %}</dd></div>
+              <div><dt>{% translate "Last updated" %}</dt><dd>{{ resource.updated|date:"j M Y" }}</dd></div>
+            </dl>
+            {% if resource.is_public %}
+              <a class="ui-list__secondary" href="{% url 'doiresolver:landing-page' resource.pk %}">{% translate "View public page" %}</a>
+            {% endif %}
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="ui-empty">
+      <p>{% translate "You are not a curator of any research resource yet." %}</p>
+      <p>{% translate "The RDML administrators add curators: tell them which resources you work on." %}</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

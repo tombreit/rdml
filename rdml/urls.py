@@ -17,6 +17,7 @@ urlpatterns = [
     path("resource/", include("rdml.doiresolver.urls")),
     path("doimanager/", include("rdml.doimanager.urls")),
     path("dashboard/", include("rdml.dashboard.urls")),
+    path("workspace/", include("rdml.workspace.urls")),
 ]
 
 if settings.DEBUG:

@@ -1,0 +1,89 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} – {% translate "My resources" %}{% endblock %}
+{% block body_class %}ui-page-body{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+  <div class="ui-page__main">
+    <nav class="ui-breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
+      <a href="{% url 'workspace:home' %}">{% translate "My resources" %}</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{{ title }}</span>
+    </nav>
+
+    <header class="ui-page__head">
+      <h1 class="ui-page-title">{{ title }}</h1>
+      {% if last_entry %}
+        <p class="ui-page__meta">{% blocktranslate with when=last_entry.timestamp|date:"j M Y, H:i" who=last_editor %}Last saved {{ when }} by {{ who }}{% endblocktranslate %}</p>
+      {% endif %}
+      <p class="ui-page__actions">
+        {% if resource.is_public %}<a class="btn btn-outline-primary btn-sm" href="{% url 'doiresolver:landing-page' resource.pk %}">{% translate "View public page" %}</a>{% endif %}
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'workspace:resource_history' resource.pk %}">{% translate "History" %}</a>
+      </p>
+    </header>
+
+    {% include "ui/messages.html" %}
+    {% if is_admin_view %}
+      <p class="alert alert-info">{% translate "You can edit this resource as an administrator. You are not one of its curators." %}</p>
+    {% endif %}
+    {% if form.is_bound and sections.error_count or sections.page_errors %}
+      <div class="alert alert-danger" role="alert">
+        <p class="mb-1"><strong>{% translate "Not saved." %}</strong>
+        {% blocktranslate count counter=sections.error_count %}{{ counter }} field needs a fix; its section is open. Fix it, then save again.{% plural %}{{ counter }} fields need a fix; their sections are open. Fix them, then save again.{% endblocktranslate %}</p>
+        {% if sections.page_errors %}<ul class="mb-0">{% for error in sections.page_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    {% endif %}
+    {% if sections.page_notices %}
+      <ul class="ui-notices">{% for notice in sections.page_notices %}<li class="ui-notice ui-notice--{{ notice.level }}">{{ notice.message }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <div class="ui-mobilebar">
+      <button type="button" class="btn btn-outline-primary btn-sm" commandfor="toc-dialog" command="show-modal">{% translate "Sections" %}</button>
+      <span class="ui-mobilebar__status">{{ status.0.value }}</span>
+      <span class="ui-mobilebar__status">{{ status.3.value }}</span>
+    </div>
+
+    <form method="post" class="ui-form" data-edit-form>
+      {% csrf_token %}
+      <input type="hidden" name="open" value="{{ open_ids }}" data-open-state>
+      <input type="hidden" name="anchor" value="" data-anchor-state>
+      <div class="ui-sheet">
+        {% for section in sections %}{% include "ui/section.html" %}{% endfor %}
+      </div>
+      <div class="ui-savebar" data-savebar>
+        <span class="ui-savebar__state" data-dirty-message aria-live="polite"></span>
+        <button type="submit" class="btn btn-primary">{% translate "Save changes" %}</button>
+      </div>
+    </form>
+  </div>
+
+  <aside class="ui-page__aside" aria-label="{% translate 'Status and sections' %}">
+    <div class="ui-aside__block">
+      <h2 class="ui-aside__title">{% translate "Status" %}</h2>
+      {% include "ui/status.html" with items=status %}
+      <p class="ui-legend">
+        <span class="ui-marker ui-marker--public"><i class="fa-solid fa-globe" aria-hidden="true"></i> {% translate "Public" %}</span> {% translate "shown on the public landing page;" %}
+        <span class="ui-marker ui-marker--doi"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> {% translate "DOI" %}</span> {% translate "sent to DataCite with the DOI." %}
+      </p>
+    </div>
+    <div class="ui-aside__block ui-aside__toc">
+      <h2 class="ui-aside__title">{% translate "Sections" %}</h2>
+      {% include "ui/toc.html" %}
+    </div>
+    <div class="ui-aside__block">
+      <h2 class="ui-aside__title">{% translate "Need help?" %}</h2>
+      <p>{% blocktranslate %}Read the <a href="/docs/onboarding.html">guide for curators</a>, or ask the RDML administrators.{% endblocktranslate %}</p>
+    </div>
+  </aside>
+</div>
+
+<dialog id="toc-dialog" class="ui-dialog" aria-label="{% translate 'Sections' %}">
+  <div class="ui-dialog__head">
+    <h2 class="ui-aside__title">{% translate "Sections" %}</h2>
+    <button type="button" class="btn-close" commandfor="toc-dialog" command="close" aria-label="{% translate 'Close' %}"></button>
+  </div>
+  {% include "ui/toc.html" %}
+</dialog>
+{% endblock %}

@@ -66,7 +66,7 @@ SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=True)
 #
 # `style-src` still needs 'unsafe-inline': inline `style="…"` attributes cannot
 # carry a nonce. Removing them from the templates is a follow-up.
-_CSP_DIRECTIVES = {
+CSP_DIRECTIVES = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF, CSP.NONCE],
     "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
@@ -80,10 +80,12 @@ _CSP_DIRECTIVES = {
 }
 
 # Report-only for now: violations show up in the browser console without
-# breaking anything. Rename to SECURE_CSP to enforce.
-SECURE_CSP_REPORT_ONLY = {} if DEBUG else _CSP_DIRECTIVES
+# breaking anything. Rename to SECURE_CSP to enforce. The workspace and the
+# login page already enforce CSP_DIRECTIVES (core.decorators.enforce_csp).
+SECURE_CSP_REPORT_ONLY = {} if DEBUG else CSP_DIRECTIVES
 
 AUTH_USER_MODEL = "accounts.CustomUser"
+LOGIN_REDIRECT_URL = "workspace:home"
 LOGOUT_REDIRECT_URL = "/"
 
 # Application definition
@@ -115,6 +117,7 @@ LOCAL_APPS = [
     "rdml.doiresolver",
     "rdml.dashboard",
     "rdml.ui",
+    "rdml.workspace",
 ]
 
 

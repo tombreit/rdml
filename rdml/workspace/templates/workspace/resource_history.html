@@ -1,0 +1,54 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "History" %} – {{ resource.title_en }}{% endblock %}
+{% block body_class %}ui-page-body{% endblock %}
+
+{% block content %}
+<div class="ui-narrow">
+  <nav class="ui-breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
+    <a href="{% url 'workspace:home' %}">{% translate "My resources" %}</a>
+    <span aria-hidden="true">›</span>
+    <a href="{% url 'workspace:resource_edit' resource.pk %}">{{ resource.title_en }}</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">{% translate "History" %}</span>
+  </nav>
+  <h1 class="ui-page-title">{% translate "History" %}</h1>
+  <p class="ui-lead">{% translate "Every saved change of this resource, its creators and its data files, newest first." %}</p>
+
+  {% if entries %}
+    <ol class="ui-history">
+      {% for item in entries %}
+        {% with entry=item.entry %}
+          <li class="ui-history__entry">
+            <p class="ui-history__head">
+              <time datetime="{{ entry.timestamp|date:'c' }}">{{ entry.timestamp|date:"j M Y, H:i" }}</time>
+              <span class="ui-history__who">{{ item.who }}</span>
+            </p>
+            <p class="ui-history__what">{{ item.what }}</p>
+            {% if item.changes %}
+              <table class="table table-sm ui-history__changes">
+                <thead><tr><th scope="col">{% translate "Field" %}</th><th scope="col">{% translate "Before" %}</th><th scope="col">{% translate "After" %}</th></tr></thead>
+                <tbody>
+                  {% for label, old, new in item.changes %}
+                    <tr><th scope="row">{{ label|capfirst }}</th><td>{{ old|default:"–" }}</td><td>{{ new|default:"–" }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ol>
+    {% if page.has_other_pages %}
+      <nav class="ui-pager" aria-label="{% translate 'Pages' %}">
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% translate "Newer" %}</a>{% endif %}
+        <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% translate "Older" %}</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <p class="ui-empty">{% translate "No changes recorded yet." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

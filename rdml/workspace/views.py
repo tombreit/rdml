@@ -1,0 +1,245 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+from functools import wraps
+from urllib.parse import urlencode
+
+from auditlog.models import LogEntry
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import FieldDoesNotExist
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q
+from django.forms import all_valid
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
+from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
+
+from rdml.core.decorators import enforce_csp, restrict_to_ip_range
+from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
+from rdml.ui.lookups import lookup_response
+from rdml.ui.sections import ReadOnlyField, bind_sections, parse_open_ids
+
+from .forms import CreatorFormSet, FileFormSet, ResourceEditForm
+from .resources import (
+    LOOKUPS,
+    RESOURCE_SECTIONS,
+    count_recommended,
+    doi_display,
+    field_markers,
+    get_doi_issues,
+    get_resource_notices,
+    readonly_values,
+    recommended_fields,
+)
+
+SECTION_IDS = {section.id for section in RESOURCE_SECTIONS}
+M2M_FIELDS = {field.name for field in ResearchResource._meta.many_to_many}
+
+
+def workspace_page(view_func):
+    """Logged in, from an allowed IP range, never cached, CSP enforced."""
+    return login_required(restrict_to_ip_range(never_cache(enforce_csp(view_func))))
+
+
+def editable_resources(user):
+    """The resources ``user`` may edit here: those they curate, or all with the admin's change permission."""
+    resources = ResearchResource.objects.all()
+    if user.has_perm("research.change_researchresource"):
+        return resources
+    return resources.filter(curators=user)
+
+
+def editable_resource(view_func):
+    """The only access check of resource views: ``view_func(request, resource, ...)``.
+
+    Unknown resources and resources the user may not edit are both a 404:
+    the response never tells whether a resource exists.
+    """
+
+    @wraps(view_func)
+    def wrapper(request, pk, *args, **kwargs):
+        resources = editable_resources(request.user).select_related(
+            "organizational_unit", "publisher", "dataciteresource"
+        )
+        resource = get_object_or_404(resources, pk=pk)
+        return view_func(request, resource, *args, **kwargs)
+
+    wrapper.checks_resource_access = True
+    return workspace_page(wrapper)
+
+
+def resource_log_entries(resource):
+    """Audit log entries of ``resource`` and of its creator and file rows, newest first."""
+    rows = ContentType.objects.get_for_models(CreatorPerson, FileInfo).values()
+    return (
+        LogEntry.objects.filter(
+            Q(content_type=ContentType.objects.get_for_model(ResearchResource), object_pk=str(resource.pk))
+            | Q(content_type__in=rows, additional_data__resource=str(resource.pk))
+        )
+        .select_related("actor", "content_type")
+        .order_by("-timestamp")
+    )
+
+
+def person_name(user):
+    if user is None:
+        return _("RDML (automatic)")
+    return user.get_full_name() or user.email
+
+
+@workspace_page
+def home(request):
+    """My resources: the resources the user curates (admins see only theirs as well)."""
+    resources = (
+        ResearchResource.objects.filter(curators=request.user)
+        .select_related("organizational_unit", "dataciteresource", "archiving_access_availability")
+        .prefetch_related(*(name for name in recommended_fields() if name in M2M_FIELDS))
+        .order_by("title_en")
+    )
+    rows = [
+        {"resource": resource, "doi": doi_display(resource), "completeness": count_recommended(resource)}
+        for resource in resources
+    ]
+    return TemplateResponse(request, "workspace/home.html", {"rows": rows})
+
+
+def edit_url(resource, open_ids=(), anchor=""):
+    url = reverse("workspace:resource_edit", args=[resource.pk])
+    if open_ids:
+        url += "?" + urlencode({"open": ",".join(open_ids)}, safe=",")
+    if anchor in SECTION_IDS:
+        url += f"#{anchor}"
+    return url
+
+
+@editable_resource
+def resource_edit(request, resource):
+    # Before binding: validation changes the instance in place.
+    title = resource.title_en
+    issues = get_doi_issues(resource)
+    notices = get_resource_notices(issues)
+    readonly = readonly_values(resource, issues)
+
+    data = request.POST if request.method == "POST" else None
+    open_ids = parse_open_ids((data or request.GET).get("open"), RESOURCE_SECTIONS)
+    lookup_urls = {name: reverse("workspace:resource_lookup", args=[resource.pk, name]) for name in LOOKUPS}
+    form = ResourceEditForm(data, instance=resource, lookup_urls=lookup_urls)
+    formsets = {
+        "creators": CreatorFormSet(data, instance=resource, prefix="creators"),
+        "files": FileFormSet(data, instance=resource, prefix="files"),
+    }
+
+    if data is not None:
+        form_valid = form.is_valid()
+        if all_valid(formsets.values()) and form_valid:
+            with transaction.atomic():
+                form.save()
+                for formset in formsets.values():
+                    formset.save()
+            messages.success(request, _("Changes saved."))
+            return redirect(edit_url(resource, open_ids, data.get("anchor", "")))
+
+    sections = bind_sections(
+        RESOURCE_SECTIONS,
+        form=form,
+        formsets=formsets,
+        readonly_values=readonly,
+        notices=notices,
+        open_ids=open_ids or [RESOURCE_SECTIONS[0].id],
+        markers=field_markers(resource),
+    )
+    curators = list(resource.curators.all())
+    last_entry = (
+        resource_log_entries(resource).filter(action__in=[LogEntry.Action.CREATE, LogEntry.Action.UPDATE]).first()
+    )
+    context = {
+        "resource": resource,
+        "title": title,
+        "form": form,
+        "sections": sections,
+        "open_ids": ",".join(section.id for section in sections if section.is_open),
+        "status": [
+            readonly["is_public"],
+            ReadOnlyField(_("DOI"), doi_display(resource)),
+            ReadOnlyField(_("Curators"), ", ".join(person_name(user) for user in curators)),
+            ReadOnlyField(
+                _("Completeness"),
+                _("%(filled)s of %(total)s recommended fields")
+                % {"filled": sections.recommended_filled, "total": sections.recommended_total},
+            ),
+        ],
+        "is_admin_view": request.user not in curators,
+        "last_entry": last_entry,
+        "last_editor": person_name(last_entry.actor) if last_entry else "",
+    }
+    return TemplateResponse(request, "workspace/resource_edit.html", context)
+
+
+@require_GET
+@editable_resource
+def resource_lookup(request, resource, name):
+    """JSON for a lookup widget: the field's own queryset, searched by the fields in LOOKUPS."""
+    if name not in LOOKUPS:
+        raise Http404
+    queryset = ResourceEditForm.base_fields[name].queryset
+    return lookup_response(request, queryset, LOOKUPS[name])
+
+
+@editable_resource
+def resource_history(request, resource):
+    page = Paginator(resource_log_entries(resource), 50).get_page(request.GET.get("page"))
+    entries = [
+        {
+            "entry": entry,
+            "who": person_name(entry.actor),
+            "what": describe_entry(entry),
+            "changes": describe_changes(entry),
+        }
+        for entry in page
+    ]
+    context = {
+        "resource": resource,
+        "page": page,
+        "entries": entries,
+    }
+    return TemplateResponse(request, "workspace/resource_history.html", context)
+
+
+def describe_entry(entry):
+    """What happened, e.g. "Changed the resource", "Added creator Example, Ada"."""
+    verb = {
+        LogEntry.Action.CREATE: _("Added"),
+        LogEntry.Action.DELETE: _("Removed"),
+    }.get(entry.action, _("Changed"))
+    model = entry.content_type.model_class()
+    if model is None or issubclass(model, ResearchResource._meta.concrete_model):
+        return f"{verb} {_('the resource')}"
+    return f"{verb} {model._meta.verbose_name.lower()} {entry.object_repr}"
+
+
+def describe_changes(entry):
+    """``[(field label, old, new)]``; for many-to-many changes old/new are the removed/added objects."""
+    model = entry.content_type.model_class()
+    changes = []
+    m2m = {name: change for name, change in entry.changes_dict.items() if isinstance(change, dict)}
+    for name, change in m2m.items():
+        try:
+            label = model._meta.get_field(name).verbose_name
+        except (AttributeError, FieldDoesNotExist):
+            label = name  # The model or field no longer exists.
+        objects = ", ".join(change.get("objects", []))
+        if change.get("operation") == "delete":
+            changes.append((label, objects, ""))
+        else:
+            changes.append((label, "", objects))
+    if not m2m:
+        changes = [(label, values[0], values[1]) for label, values in entry.changes_display_dict.items()]
+    return changes

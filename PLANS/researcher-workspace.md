@@ -415,3 +415,18 @@ Questions that came up during the implementation, decided on the way (question �
 - The import rule test skips `rdml/ui/tests/`: the tests use RDML models as examples.
 - Finding: `{{ bound_field }}` renders only the widget (Django ≥ 5); templates use `{{ field.as_field_group }}` for label, help, errors and markers.
 - Finding: new instances of RDML models have a pk before saving (`UUIDField(default=uuid4)`), so "is this row stored?" can't be `instance.pk`; the binder uses the formset's `initial_form_count()`.
+
+### Step 6: `rdml/workspace`
+
+- **Correction of *Field visibility***, measured with the sentinel drift test: the anonymous pages show `title_en`, `slug`, `abstract_en`, `date_start`, `date_completed`, `organizational_unit`, `publisher`, `website`, `keywords`, both resource type fields, and the creators' `person`, `person_organization`, `contribution_position`. **Not** public, contrary to the plan's table: `title_de` and `abstract_de` (commented out in `landing_page.html`) and `language`. They carry only the *DOI* marker. The slug is public (it is part of the landing page URL and shown as *ID*).
+- Q: Where does `enforce_csp` live? → `rdml/core/decorators.py`, next to `restrict_to_ip_range`, not in `workspace/views.py`: the login view (accounts) uses it too, and `accounts` should not import from the workspace's views. It also drops the report-only header on these pages, which would only repeat the enforced policy.
+- Q: Which queryset does a lookup search? → The form field's own queryset (`ResourceEditForm.base_fields[name].queryset`), so a lookup never offers what the form rejects. `LOOKUPS` maps a field name to its search fields only.
+- Q: Where does the open state of a POST come from? → Only the hidden `open` input; the query string counts on GET. The redirect after saving also takes a hidden `anchor` input (set by the JS to the section in view), whitelisted against the section ids.
+- Q: Section intros with HTML and translation? → `mark_safe(gettext_lazy(...))` stays lazy (Django's `mark_safe` is `keep_lazy`). The sentence for sections that stay off the public page is added once by `logged_in_only()`.
+- Q: The positions in the creator rows read "PI (weight: 500)" (`ContributionPosition.__str__`). → `CreatorForm` labels them by name; the model stays as the admin wants it.
+- Q: *My resources* completeness without binding a form per resource? → `count_recommended()` counts the stored values (many-to-many prefetched); on the edit page `bind_sections()` counts the bound values. Both agree on GET.
+- The test for "no CSP header in DEBUG" patches only the `settings` the decorator reads: a request with `DEBUG=True` needs the debug toolbar's URLs, which exist only when DEBUG is set at import time.
+- Finding: `CreatorPerson.__str__` (person, position with weight, resource) becomes the history's object name: "Added creator Example, Ada (PI (weight: 500)) → slug: title". Opportunity: a shorter `__str__` for the rows (affects the admin too, so not changed here).
+- Finding: curators cannot add new keywords in the workspace (the admin allowed it with the *add keyword* permission); the help text says to ask the administrators. Opportunity: Tom Select's `create` option plus a small endpoint, if curators should add keywords.
+- Finding: the DOI warning "Creator … has no affiliation" can't occur today: `Person.organization` is required and the builder falls back to it. Only "no affiliation with a ROR ID" shows up.
+- The history lists the resource and its creator and file rows. DOI record changes (`DataCiteResource`) stay in the admin's DOI manager.
