@@ -2,7 +2,7 @@
   "name": "rdml",
   "version": "0.2.0",
   "config": {
-    "srcdir": "assets",
+    "srcdir": "rdml/ui/static_src",
     "distdir": "rdml/static/dist"
   },
   "devDependencies": {

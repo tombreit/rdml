@@ -14,7 +14,7 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 # `ci`: the lockfile decides, image builds must be reproducible.
 RUN npm ci
-COPY assets ./assets
+COPY rdml/ui/static_src ./rdml/ui/static_src
 # Writes rdml/static/dist (package.json: config.distdir).
 RUN npm run build
 
