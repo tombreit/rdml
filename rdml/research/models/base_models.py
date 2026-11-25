@@ -4,17 +4,18 @@
 
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
-from django.core.exceptions import ValidationError
 
-from ...doimanager.models import DataCiteContributorType, DataCiteResourceTypeGeneral
 from ...classification.models import License
-from ...core.models import TimeStampedBaseModel, UUIDBaseModel
 from ...core.helpers import get_countries_as_choices
+from ...core.models import TimeStampedBaseModel, UUIDBaseModel
+from ...doimanager.metadata import PUBLIC_STATES
+from ...doimanager.models import DataCiteContributorType, DataCiteResourceTypeGeneral
 
 
 class ResourceBaseModel(TimeStampedBaseModel, UUIDBaseModel):
@@ -60,10 +61,10 @@ class ContributionBase(ResourceBaseModel):
 
     def clean(self):
         # Don't allow start dates before end dates
-        if self.contribution_start_date and self.contribution_end_date:
-            if self.contribution_start_date > self.contribution_end_date:
-                msg = _("The start date cannot be earlier than the end date.")
-                raise ValidationError({"contribution_start_date": msg, "contribution_end_date": msg})
+        start, end = self.contribution_start_date, self.contribution_end_date
+        if start and end and start > end:
+            msg = _("The start date cannot be earlier than the end date.")
+            raise ValidationError({"contribution_start_date": msg, "contribution_end_date": msg})
 
     class Meta:
         abstract = True
@@ -536,11 +537,23 @@ class Resource(ResourceBaseModel):
             return weeks
 
     def clean(self):
+        errors = {}
         # Don't allow start dates before end dates
-        if self.date_start and self.date_completed:
-            if self.date_start > self.date_completed:
-                msg = _("The start date cannot be earlier than the end date.")
-                raise ValidationError({"date_start": msg, "date_completed": msg})
+        if self.date_start and self.date_completed and self.date_start > self.date_completed:
+            msg = _("The start date cannot be earlier than the end date.")
+            errors.update({"date_start": msg, "date_completed": msg})
+
+        # A registered or findable DOI resolves to the landing page, which
+        # only exists for public resources. Uses the stored DOI state.
+        datacite = getattr(self, "dataciteresource", None)
+        if not self.is_public and datacite and datacite.state in PUBLIC_STATES:
+            errors["is_public"] = _(
+                "The DOI %(doi)s is %(state)s and resolves to this resource's landing page, "
+                "so the resource must stay public."
+            ) % {"doi": datacite.doi, "state": datacite.state}
+
+        if errors:
+            raise ValidationError(errors)
 
     def get_proxyadmin_change_url(self):
         """
@@ -554,7 +567,7 @@ class Resource(ResourceBaseModel):
         # if self.resource_type == Resource.ResourceType.PROJECT.value:
         #     label = "research_project"
 
-        return reverse("admin:{label}_change".format(label=label), args=[self.id])
+        return reverse(f"admin:{label}_change", args=[self.id])
 
     def __str__(self):
         return f"{self.slug}: {self.title_en}"

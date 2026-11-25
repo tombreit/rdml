@@ -202,6 +202,8 @@ def test_registering_a_draft_freezes_its_year(client, datacite_resource, fake_da
     user = django_user_model.objects.create_user(email="curator@example.org", password="secret")
     user.user_permissions.add(Permission.objects.get(codename="register_or_update_dois"))
     client.force_login(user)
+    datacite_resource.resource.is_public = True  # required to register a DOI
+    datacite_resource.resource.save()
     fake_datacite.queue(200, {"data": {"attributes": {"state": "draft", "publicationYear": 2020}}})
     sent = []
     monkeypatch.setattr(

@@ -88,6 +88,12 @@ def datacite_transition(request, resource_id, transition_to):
         # hide - Triggers a state move from findable to registered (not supported)
         if transition_to not in DataCiteResource.DOI_TRANSITIONS.get(datacite_doi_state, []):
             raise ValueError(f"A transition from '{datacite_doi_state}' to '{transition_to}' is not supported.")
+        if transition_to in PUBLIC_STATES and not project.is_public:
+            # The DOI would resolve to the landing page, which only exists for public resources.
+            raise ValueError(
+                f"'{project}' is not public: a {transition_to} DOI would resolve to a missing landing page. "
+                f"Make the research resource public first."
+            )
         if transition_to == "draft" and datacite.doi:
             # DataCite does not know the stored DOI, e.g. because it was
             # registered with another DataCite instance or prefix.

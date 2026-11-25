@@ -240,3 +240,41 @@ def test_transition_without_configuration(client, registrable_resource, user_wit
     assert response.status_code == 302
     assert "No active DataCiteConfiguration found" in _messages(response)[0]
     assert not DataCiteResource.objects.filter(resource=registrable_resource).exclude(doi=None).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("transition_to", ["registered", "findable"])
+def test_resolvable_doi_needs_a_public_resource(
+    client, registrable_resource, user_with_permission, fake_datacite, transition_to
+):
+    """A registered or findable DOI resolves to the landing page, which only exists for public resources."""
+    DataCiteResource.objects.create(
+        resource=registrable_resource, doi="10.12345/abc", state=DataCiteResource.State.DRAFT
+    )
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "draft"}}})
+    client.force_login(user_with_permission)
+
+    response = client.post(_transition_url(registrable_resource, transition_to))
+
+    assert response.status_code == 302
+    assert "is not public" in _messages(response)[0]
+    assert [call["method"] for call in fake_datacite.calls] == ["GET"]
+    assert DataCiteResource.objects.get(resource=registrable_resource).state == DataCiteResource.State.DRAFT
+
+
+@pytest.mark.django_db
+def test_public_resource_can_register_its_doi(client, registrable_resource, user_with_permission, fake_datacite):
+    registrable_resource.is_public = True
+    registrable_resource.save()
+    DataCiteResource.objects.create(
+        resource=registrable_resource, doi="10.12345/abc", state=DataCiteResource.State.DRAFT
+    )
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "draft"}}})
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "registered"}}})
+    client.force_login(user_with_permission)
+
+    response = client.post(_transition_url(registrable_resource, "registered"))
+
+    assert _messages(response) == ["DOI 10.12345/abc is now registered."]
+    assert fake_datacite.calls[1]["body"]["data"]["attributes"]["event"] == "register"
+    assert DataCiteResource.objects.get(resource=registrable_resource).state == DataCiteResource.State.REGISTERED

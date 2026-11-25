@@ -78,7 +78,7 @@ RDML provides two interfaces:
 ## DOIs
 
 1. Requirements:
-    - the research resource is public
+    - the research resource is public (to register a DOI or make it findable; afterwards the resource must stay public)
     - at least one creator
     - permission to register DOIs (RDML administrators)
 1. Research resource › *Register DOI* (or *Update DOI*).
