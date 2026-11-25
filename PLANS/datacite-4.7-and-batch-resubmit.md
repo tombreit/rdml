@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
 >
 > | | |
 > |---|---|
-> | Status | IMPLEMENTED on `datacite-doi-fixes` and verified on DataCite TEST (2026-11-24); rollout open: deploy, Phase 0 cleanup, PROD dry/live run |
+> | Status | IMPLEMENTED on `datacite-doi-fixes` and verified on DataCite TEST (2026-11-24); deployed, Phase 0 done; rollout open: cutover, then PROD dry and live run |
 > | Scope | Narrow: publisher ROR, creator affiliations, publicationYear, 4.7 vocabularies, client hardening, batch run. Extra DataCite fields (F4) deferred. |
 > | Branch | `datacite-doi-fixes` |
 > | Created / last updated | 2026-11-24 / 2026-11-24 |
@@ -304,20 +304,49 @@ Each commit leaves the test suite green.
       carries the MPI-CSL ROR in all 4 creator affiliations and in the publisher. On DataCite TEST
       `GET /dois?affiliation-id=ror.org/04a8rd767` finds the updated `10.82490/gkkm-cp09`, i.e. DataCite's index
       links it to the institute. On PROD the same query for prefix `10.57801` returns 0 until the PROD live run
-- [ ] Deploy with depp (README → "Deployment (depp)"): the pod migrates on start and runs the Huey consumer as
+- [x] Deploy with depp (README → "Deployment (depp)"): the pod migrates on start and runs the Huey consumer as
       its `worker` container; import the old production data (README → "Moving from the former mod_wsgi
       installation"); grant `run_datacite_batch` to `rdml-admins`
-- [ ] `.env` (local and production): `ADMINS` as plain addresses (`ADMINS=a@example.org,b@example.org`), remove
+- [x] `.env` (local and production): `ADMINS` as plain addresses (`ADMINS=a@example.org,b@example.org`), remove
       `EMAIL_BACKEND`, keep `EMAIL_PORT` only if it is not 25. With DEBUG=False mail now always goes via SMTP to
       `EMAIL_HOST`. Then `./manage.py sendtestemail --admins`: a wrong `ADMINS` value fails silently for error mails
-- [ ] Phase 0 — manual data cleanup in prod (before the PROD dry run): 4 DOIs of the dev copy still have the
+- [x] Phase 0 — manual data cleanup in prod (before the PROD dry run): 4 DOIs of the dev copy still have the
       publisher "csl.mpg.de" (no ROR); their creators already get the MPI-CSL affiliation
 - [x] TEST instance live run (2026-11-24, copy of the dev DB, run `fb9af0f7`): DataCite accepted both PUTs.
       Read back with `?affiliation=true&publisher=true`: publisher and MPI-CSL creator affiliations carry
       `https://ror.org/04a8rd767`, GND IDs accepted, states unchanged (findable, draft), findable DOI kept
       publicationYear 2020. A second dry run reports both DOIs *unchanged*. All four audit trails recorded the
       run with the user.
-- [ ] PROD dry run → review log → PROD live run (the dry run also fills the stored DOI states)
+- [ ] PROD rollout. DataCite PROD has 16 DOIs under `10.57801` (2026-11-25), **all findable**: a live run
+      changes public metadata at once. 15 point to `https://rd.csl.mpg.de/resource/<uuid>/`; `10.57801/8n5m-qt41`
+      points to `keeper.mpdl.mpg.de` (probably not created by RDML). A dry run only reads from DataCite; locally it
+      stores the run and the DOI states, nothing else. The cutover comes first, before any other change.
+    - [ ] Cutover (README → "Moving from the former mod_wsgi installation"): stop changes on the old installation,
+          final import, prx `rd.csl.mpg.de` → `rdml.apps.csl.mpg.de`, old vhost off. Check:
+        - `https://rd.csl.mpg.de/healthz/` returns 200 (404 while the old installation answers);
+        - a DOI resolves via doi.org to its landing page;
+        - an LDAP login works;
+        - `/admin/` works from an allowed IP.
+    - [ ] Redo what lived only in the new database (the final import replaces it):
+        - grant `run_datacite_batch` to `rdml-admins`; the old schema has no such permission, so the grant is
+          always lost;
+        - the organization "csl.mpg.de" is gone, else redo Phase 0 (it is lost if it was done on the new instance);
+        - *Backend › Sites* is exactly `rd.csl.mpg.de`. The batch refuses only development domains: e.g.
+          `rdml.apps.csl.mpg.de` would pass, and a live run would redirect every DOI there.
+    - [ ] Optional: ROR IDs for the organizations of the 8 creators without one (§7.2); otherwise a second run later.
+    - [ ] PROD dry run: admin *Doimanager › DataCite batch runs › Start DataCite batch update* (*Dry run* checked),
+          or `depp exec -- python3 manage.py datacite_push_metadata --user <email>` (runs without the worker). It
+          also fills the stored DOI states, which the import wiped.
+    - [ ] Review the log. Expected:
+        - PROD instance, prefix `10.57801`;
+        - every RDML DOI is *would update* with `creators`, `publisher`, possibly `titles` and `contributors`;
+        - `publicationYear` does **not** appear (findable DOIs keep their frozen year);
+        - `url` does **not** appear. If it does, check the Site domain, and whether `10.57801/8n5m-qt41` (keeper) is
+          in RDML;
+        - warnings list the creators without ROR.
+    - [ ] PROD live run.
+    - [ ] Spot-check 2–3 DOIs: `https://api.datacite.org/dois/<doi>?affiliation=true&publisher=true`. Then
+          `https://api.datacite.org/dois?affiliation-id=ror.org/04a8rd767&prefix=10.57801` should no longer return 0
 
 ### 7.1 Deviations from the plan
 
@@ -370,3 +399,5 @@ Each commit leaves the test suite green.
 - 2026-11-24 — TEST live run verified.
 - 2026-11-24 — ORCID, ADMINS and email (MAILERS) fixes; deviations and rollout status brought up to date.
 - 2026-11-24 — Merge review against `main`: fixes committed, affiliation gap verified on code and DataCite TEST.
+- 2026-11-25 — Deploy, `.env` and Phase 0 done. PROD rollout checklist: cutover first (then redo what lived only
+  in the new database), Site domain, no `url` in the dry-run log, then dry and live run.
