@@ -11,8 +11,90 @@ import pytest
 from django.db import models
 from django.utils.text import slugify
 
-from rdml.organization.models import Organization
+from rdml.core import middleware
+from rdml.doimanager.models import DataCiteResource
+from rdml.organization.models import Organization, OrganizationalUnit, Person
 from rdml.research.models import ContributorPerson, CreatorPerson, FileInfo, ResearchResource
+
+# Not autouse: tests that send requests through the IP restriction opt in,
+# e.g. `pytestmark = pytest.mark.usefixtures("allow_localhost")`.
+
+
+@pytest.fixture
+def allow_localhost(monkeypatch):
+    """The test client (127.0.0.1) passes the IP restriction."""
+    monkeypatch.setattr(middleware, "ips_allowed", {"127.0.0.1"})
+    monkeypatch.setattr(middleware, "ips_allowed_all", False)
+
+
+@pytest.fixture
+def deny_all_ips(monkeypatch):
+    monkeypatch.setattr(middleware, "ips_allowed", set())
+    monkeypatch.setattr(middleware, "ips_allowed_all", False)
+
+
+@pytest.fixture
+def plain_static_storage(settings):
+    """Templates render {% static %} without a collectstatic manifest."""
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+
+
+@pytest.fixture
+def no_linkcheck(monkeypatch):
+    """Every URL counts as reachable; no network in tests."""
+    monkeypatch.setattr("rdml.research.forms.linkchecker", lambda url: True)
+
+
+@pytest.fixture
+def publisher(db):
+    return Organization.objects.create(name="Publisher", slug="publisher", ror_id="https://ror.org/04a8rd767")
+
+
+@pytest.fixture
+def organizational_unit(db):
+    return OrganizationalUnit.objects.create(name="Unit", slug="unit")
+
+
+@pytest.fixture
+def person(publisher):
+    return Person.objects.create(
+        first_name="Ada", last_name="Example", name_slug="example-ada", email="ada@example.org", organization=publisher
+    )
+
+
+@pytest.fixture
+def resource(publisher, organizational_unit):
+    """A research resource with a DataCiteResource (no DOI yet) and no curators."""
+    resource = ResearchResource.objects.create(
+        title_en="Resource",
+        slug="resource",
+        language="de",
+        publisher=publisher,
+        organizational_unit=organizational_unit,
+    )
+    DataCiteResource.objects.create(resource=resource)
+    return resource
+
+
+@pytest.fixture
+def curator(django_user_model, resource):
+    user = django_user_model.objects.create_user(email="curator@example.org", password="secret")
+    user.first_name, user.last_name, user.is_staff = "Cleo", "Curator", True
+    user.save()
+    resource.curators.add(user)
+    return user
+
+
+@pytest.fixture
+def other_user(django_user_model):
+    user = django_user_model.objects.create_user(email="other@example.org", password="secret")
+    user.is_staff = True
+    user.save()
+    return user
+
 
 # Resource fields without a sentinel: workflow state, users, and the
 # relations whose rows get sentinels of their own (see ROW_MODELS).

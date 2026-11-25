@@ -1,0 +1,38 @@
+{% load i18n %}
+<details class="ui-section" id="{{ section.id }}" data-section data-state="{{ section.state }}"{% if section.is_open %} open{% endif %}>
+  <summary class="ui-section__summary">
+    <h2 class="ui-section__title">{{ section.title }}</h2>
+    {% partial section-badges %}
+  </summary>
+  <div class="ui-section__body">
+    {% if section.intro %}<div class="ui-section__intro">{{ section.intro }}</div>{% endif %}
+    {% if section.notices %}
+      <ul class="ui-notices">
+        {% for notice in section.notices %}
+          <li class="ui-notice ui-notice--{{ notice.level }}"{% if notice.level == "open" %} data-notice-for="{{ notice.target }}"{% endif %}>{{ notice.message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if section.is_inline %}
+      {% include "ui/inline_stacked.html" %}
+    {% else %}
+      {% for row in section.rows %}{% partial field-row %}{% endfor %}
+    {% endif %}
+  </div>
+</details>
+
+{% partialdef field-row %}
+<div class="ui-row{% if row|length > 1 %} ui-row--split{% endif %}">
+  {% for item in row %}
+    {% if item.is_readonly %}{% include "ui/readonly_field.html" with field=item %}{% else %}{{ item.as_field_group }}{% endif %}
+  {% endfor %}
+</div>
+{% endpartialdef %}
+
+{% partialdef section-badges %}
+<span class="ui-badges" data-badges-for="{{ section.id }}">
+  {% if section.error_count %}<span class="ui-badge ui-badge--error">{% blocktranslate count counter=section.error_count %}{{ counter }} error{% plural %}{{ counter }} errors{% endblocktranslate %}</span>{% endif %}
+  {% if section.warning_count %}<span class="ui-badge ui-badge--warning">{% blocktranslate count counter=section.warning_count %}{{ counter }} warning{% plural %}{{ counter }} warnings{% endblocktranslate %}</span>{% endif %}
+  <span class="ui-badge ui-badge--open" data-open-count{% if not section.notice_count %} hidden{% endif %}><span data-open-number>{{ section.notice_count }}</span> {% translate "open" %}</span>
+</span>
+{% endpartialdef %}

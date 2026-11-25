@@ -1,0 +1,9 @@
+<div class="ui-field ui-field--readonly{% if field.errors %} ui-field--invalid{% endif %}">
+  <div class="ui-field__label">
+    <span class="form-label">{{ field.label }}</span>
+    {% include "ui/field.html#markers" %}
+  </div>
+  <div class="ui-field__value">{{ field.value|default:"–" }}</div>
+  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+  {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+</div>

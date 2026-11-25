@@ -399,3 +399,19 @@ Questions that came up during the implementation, decided on the way (question �
 - Q: Where do the shared fixtures live? → `rdml/conftest.py` (next to all test packages) instead of a repo-root `conftest.py`.
 - Finding: the sentinel fixture relies on SQLite not enforcing `max_length` and `choices`: a two-letter `language` holds `sentinel:language:`. That makes one uniform needle per field possible (choice fields with two values could not be told apart otherwise). Fine while tests run on SQLite, as the settings do.
 - Finding: `get_additional_data()` sits on `ContributionBase`, so `ContributorPerson` has it too, although it is not registered with auditlog (contributors stay out). Harmless; registering it later needs no further change.
+
+### Step 5: `rdml/ui`
+
+- Q: How does a section show read-only values? → No separate `readonly=()` parameter: a name in `Section.fields` that is not a form field is looked up in `readonly_values`. One list gives the order of editable and read-only values; a typo fails loudly (`KeyError`).
+- Q: `EditInlineFormSet` class? → Replaced by `edit_inlineformset_factory()`: `inlineformset_factory()` sets `renderer`, `max_num` and `validate_max` as class attributes of the generated class, overriding a base class's values, so the defaults (EditForm, `extra=0`, `max_num=100`, `validate_max`, `EDIT_RENDERER`) have to go through the factory anyway.
+- Q: Lookup URLs for inline forms? → Not built: no inline field uses a remote lookup (persons are a local select). `EditForm(lookup_urls=...)` covers the resource form.
+- Q: What does an inline section need beyond the plan's `InlineSection(id, title, intro)`? → `fields` (row layout, as in `Section`), `row_title` (the field that titles an existing row: the person, the file name) and `add_label`.
+- Q: Field help texts and labels for the workspace? → In the workspace form's `Meta.help_texts`/`Meta.labels` (Django's own place; the model texts stay for the admin). Section definitions hold only the intros.
+- Q: Open items are computed from which value? → `bound_field.value()`: the stored value on GET, the submitted one when an invalid POST is shown again. The plan said `form.initial`; that would report "not set yet" for a value the page shows filled.
+- Q: TOC node states? → Three, not four: `error`, `open` (warnings or open items left), `complete`. "Half filled" vs "empty" added no decision for the user; the counters carry the numbers.
+- Q: Inline rows without JS? → Deviation: `extra=0`, rows are added only by the JS *Add* button (hidden without JS). Without JS existing rows can still be edited and removed. An always-visible empty extra row confused more than it helped ("must I fill this?").
+- Q: How are rows removed? → The formset's DELETE checkbox, labelled *Remove*; CSS strikes the row through via `:has(:checked)`. No JS involved.
+- `Marker` got an optional `icon` (Font Awesome name), so `ui` stays free of marker meanings.
+- The import rule test skips `rdml/ui/tests/`: the tests use RDML models as examples.
+- Finding: `{{ bound_field }}` renders only the widget (Django ≥ 5); templates use `{{ field.as_field_group }}` for label, help, errors and markers.
+- Finding: new instances of RDML models have a pk before saving (`UUIDField(default=uuid4)`), so "is this row stored?" can't be `instance.pk`; the binder uses the formset's `initial_form_count()`.

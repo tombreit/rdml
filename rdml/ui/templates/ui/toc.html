@@ -1,0 +1,18 @@
+{% load i18n %}
+<nav class="ui-toc" aria-label="{% translate 'Sections' %}" data-toc>
+  <ol class="ui-toc__list">
+    {% for section in sections %}
+      <li class="ui-toc__item" data-toc-item="{{ section.id }}" data-state="{{ section.state }}">
+        <a class="ui-toc__link" href="#{{ section.id }}" data-toc-link>
+          <span class="ui-toc__node" aria-hidden="true"></span>
+          <span class="ui-toc__title">{{ section.title }}</span>
+          {% include "ui/section.html#section-badges" %}
+        </a>
+      </li>
+    {% endfor %}
+  </ol>
+  <div class="ui-toc__actions" data-sections-actions hidden>
+    <button type="button" class="btn btn-link btn-sm" data-sections-expand>{% translate "Expand all" %}</button>
+    <button type="button" class="btn btn-link btn-sm" data-sections-collapse>{% translate "Collapse all" %}</button>
+  </div>
+</nav>

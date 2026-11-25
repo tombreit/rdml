@@ -1,0 +1,30 @@
+{% load i18n %}
+<div class="ui-inline" data-inline="{{ section.formset.prefix }}">
+  {{ section.formset.management_form }}
+  {{ section.formset.non_form_errors }}
+  <ol class="ui-inline__rows" data-inline-rows>
+    {% for bound_row in section.forms %}{% partial inline-row %}{% endfor %}
+  </ol>
+  {% with bound_row=section.empty_form %}
+    <template data-inline-template>{% partial inline-row %}</template>
+  {% endwith %}
+  <button type="button" class="btn btn-outline-primary btn-sm" data-inline-add hidden>
+    <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ section.add_label }}
+  </button>
+</div>
+
+{% partialdef inline-row %}
+<li class="ui-inline__row" data-inline-row>
+  <div class="ui-inline__head">
+    <h3 class="ui-inline__title">{{ bound_row.title|default:_("New entry") }}</h3>
+    {% if bound_row.form.DELETE %}
+      <label class="ui-inline__remove">
+        {{ bound_row.form.DELETE.as_widget }} {% translate "Remove" %}
+      </label>
+    {% endif %}
+  </div>
+  {% for hidden in bound_row.form.hidden_fields %}{{ hidden }}{% endfor %}
+  {{ bound_row.form.non_field_errors }}
+  {% for row in bound_row.rows %}{% include "ui/section.html#field-row" %}{% endfor %}
+</li>
+{% endpartialdef %}

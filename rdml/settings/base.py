@@ -114,6 +114,7 @@ LOCAL_APPS = [
     "rdml.doimanager",
     "rdml.doiresolver",
     "rdml.dashboard",
+    "rdml.ui",
 ]
 
 
