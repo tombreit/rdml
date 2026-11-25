@@ -236,13 +236,64 @@ depp deploy             # needs a clean, committed tree: builds, transfers, rest
   `deploy/depp.toml` (not secret: they stay in the image's history). The allowed IP ranges are
   enforced from `deploy/.env` at runtime: change both together.
 - **Task consumer**: the container `worker`, see [docs/administration.md](docs/administration.md#task-consumer).
-- **Management commands**: `depp exec -- python3 manage.py createsuperuser`.
-- **Backups**: `depp backup` copies the volume to `deploy/backups/`; `depp restore` puts it back.
-- **Logs** (`depp exec --host` runs as the deploy account, which owns the containers):
-  `depp exec --host -- podman logs -f --tail 200 rdml-app` (gunicorn, Django), `… rdml-worker` (Huey),
-  `… rdml-caddy`, or all of them: `depp exec --host -- podman pod logs -f --tail 100 rdml`.
-  The pod's systemd unit: `depp exec --host -- systemctl --user status rdml` and `journalctl --user -u rdml -n 100`.
 - Build the image locally, with the same build args: `make image`.
+
+#### Operating the deployment (depp)
+
+Run everything from the project root on the machine you deploy from; depp finds
+`deploy/depp.toml` itself. `depp exec` runs a command in the `app` container, `depp exec --host`
+on the host as the deploy account `rdml`, which owns the pod. Put `--` before the command.
+
+Deploy:
+
+```bash
+depp doctor                                              # checks project, SSH and host, changes nothing
+depp deploy                                              # every release; needs a clean, committed tree
+```
+
+Status:
+
+```bash
+depp exec --host -- podman ps -a --pod                   # containers: up, restarting, exited
+depp exec --host -- systemctl --user status rdml         # the pod's systemd unit
+curl -fsS https://rdml.apps.csl.mpg.de/healthz/          # 200 when Django and the database answer
+```
+
+Logs:
+
+```bash
+depp exec --host -- podman logs --tail 200 rdml-app      # migrate, gunicorn, Django
+depp exec --host -- podman logs --tail 200 rdml-worker   # Huey
+depp exec --host -- podman logs --tail 200 rdml-caddy    # Caddy: /media/, errors reaching gunicorn
+depp exec --host -- podman pod logs -f --tail 100 rdml   # all containers, follow (Ctrl-C ends)
+depp exec --host -- journalctl --user -u rdml -n 100     # starts and stops of the pod
+```
+
+Management commands run in the `app` container. depp allocates a TTY when your terminal has
+one, so prompts work:
+
+```bash
+depp exec -- python3 manage.py createsuperuser           # asks for username, email, password
+depp exec -- python3 manage.py migrate --check           # exit 0: the schema is current
+depp exec -- python3 manage.py shell
+depp exec                                                # interactive shell in the container
+```
+
+Backups of the volume `rdml-data` (database, Huey queue, media):
+
+```bash
+depp backup                                              # → deploy/backups/<fqdn>/<timestamp>/
+depp restore deploy/depp.toml deploy/backups/rdml.apps.csl.mpg.de/<timestamp>/
+```
+
+`depp restore` backs up the volume first, stops the pod, copies the files in and starts the pod
+again. It adds and replaces files but never deletes any; `depp reset` empties the volume first.
+
+**A deploy fails at the health check with 502**: Caddy runs, gunicorn does not, because `app`
+does not start. `podman logs rdml-app` (above) tells why. A variable missing from `deploy/.env`
+reads `ImproperlyConfigured: Set the … environment variable`: compare with `deploy/env.template`,
+fix `deploy/.env`, and `depp deploy` again. The worker then only logs "waiting for migrations",
+because it waits for `app`.
 
 #### Moving from the former mod_wsgi installation
 
@@ -267,7 +318,13 @@ media. Then check `depp exec -- python3 manage.py migrate --check`, an LDAP logi
 
 Cutover: stop changes on the old installation, repeat the import (do not start batch runs on the
 new one before: the import replaces its database), point the reverse proxy to the depp host,
-disable the old vhost, `git remote remove production`.
+disable the old vhost, `git remote remove production`. Then:
+
+- `curl -fsS https://rd.csl.mpg.de/healthz/` answers 200 (the old installation has no `/healthz/`).
+- Redo what was changed only in the new database before the final import, it is gone now: the
+  permission `run_datacite_batch` for `rdml-admins` (the old database has no such permission),
+  local superusers made with `createsuperuser`, data fixes.
+- *Backend › Sites* is `rd.csl.mpg.de`: the landing page URLs of all DOIs are built from it.
 
 ### Reverse proxy
 
