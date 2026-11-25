@@ -171,7 +171,6 @@ def test_save_round_trip_with_rows_and_audit_log(curator_client, curator, resour
         **{
             "creators-TOTAL_FORMS": "1",
             "creators-0-person": str(person.pk),
-            "creators-0-datacite_contributor_type": "ContactPerson",
             "files-0-DELETE": "on",
         },
     )
@@ -224,14 +223,14 @@ def test_rows_of_other_resources_are_never_changed(curator_client, resource, per
             "creators-TOTAL_FORMS": "1",
             "creators-0-id": str(foreign.pk),
             "creators-0-person": str(person.pk),
-            "creators-0-datacite_contributor_type": "DataCurator",
+            "creators-0-contribution_start_date": "2020-01-01",
         },
     )
 
     curator_client.post(edit_url(resource), data)
 
     foreign.refresh_from_db()
-    assert (foreign.resource, foreign.datacite_contributor_type) == (other, "ContactPerson")
+    assert (foreign.resource, foreign.contribution_start_date) == (other, None)
 
 
 def test_tampered_lookup_ids_are_a_field_error(curator_client, resource):

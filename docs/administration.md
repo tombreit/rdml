@@ -29,8 +29,8 @@ Every layer must be passed:
     - Permissions are assigned to these groups: *Backend › Accounts › Groups*
     - No groups or permissions are created automatically. See [Group permissions](#group-permissions).
 1. **Curators** (per research resource)
-    - A curator may edit this research resource, even without the *change research resource* permission.
-    - Not sufficient alone. See [Curators](#curators).
+    - A curator may edit this research resource in *My resources* ({{ '[{base_url}/workspace/]({base_url}/workspace/)'.format(base_url=base_url) }}), without any model permission.
+    - In the backend, being a curator is not sufficient alone. See [Curators](#curators).
 1. **DOI permission**
     - `doimanager | datacite resource | Can register and update DOI records`
     - The research resource must be public.
@@ -54,23 +54,43 @@ Group names are examples. They must match the LDAP group names in `AUTH_LDAP_MIR
 
 ## Curators
 
+### In *My resources* (`/workspace/`)
+
+Being a curator is the only permission needed. A curator (staff via LDAP, see [Access layers](#access-layers)) can, for each research resource they curate:
+
+1. Edit all fields except *Is public*, *Slug* and *Curators* (shown read-only).
+1. Add, change and remove creators and data files descriptions.
+1. Pick persons, organizations and vocabulary entries from the existing lists. New persons, organizations and keywords: administrators add them in the backend.
+1. See the history of the research resource, its creators and data files.
+
+They cannot add research resources, publish them, register DOIs or edit related resources.
+
+Users with `research | research resource | Can change` (administrators, superusers) can open **every** research resource in the workspace, e.g. to see what a researcher sees. *My resources* lists only the resources they curate themselves.
+
+Other users get a *404* for research resources they may not edit. These rules are covered by `rdml/workspace/tests/`.
+
+### In the backend
+
 What a curator without further permissions gets:
 
 1. Can open and save their research resources via direct URL.
 1. Cannot open other research resources.
-1. No research resource listing, i.e. the dashboard link *N yours* fails. Needs `research | research resource | Can view`.
+1. No research resource listing. Needs `research | research resource | Can view`.
 1. No inlines (creators, data files description, related resources). Needs add/change/delete on these models.
 1. No autocomplete search (publisher, curators, keywords, …). Needs *view* on the linked model.
 1. No *+* (add) buttons next to linked fields. Needs *add* on the linked model.
 1. No *Audit*. Needs `auditlog | log entry | Can view`.
 1. Cannot add research resources. Needs `research | research resource | Can add`.
 1. Cannot delete research resources. Superusers only, regardless of permissions.
+1. The header shows *Dashboard* and *Backend* only to users with `research | research resource | Can change`.
 
 These rules are covered by `rdml/research/tests/test_curator_permissions.py`.
 
 ## Group permissions
 
 One-time setup per installation: *Backend › Accounts › Groups*
+
+Curators who only use *My resources* need none of these permissions. `rdml-editors` is for curators who also work in the backend.
 
 1. `rdml-editors`
     - research | research resource | Can view
@@ -99,14 +119,14 @@ One-time setup per installation: *Backend › Accounts › Groups*
 1. Network: the person must work from an allowed IP range (e.g. via VPN).
 1. Ask IT to add the person to the LDAP groups of the role, see [Roles](#roles).
 1. Do not set *staff*, *superuser* or *groups* manually in the backend; they are overwritten at the next login.
-1. The person logs in once: {{ '[{base_url}/dashboard/]({base_url}/dashboard/)'.format(base_url=base_url) }}
+1. The person logs in once: {{ '[{base_url}/accounts/login/]({base_url}/accounts/login/)'.format(base_url=base_url) }}
 1. Check *Backend › Accounts › Users*:
     - *Active*, *Staff status* checked
     - *Groups*: expected Django group
     - Group missing: LDAP group listed in `AUTH_LDAP_MIRROR_GROUPS_LIST`?
 1. If the person is also an author: create or check *Backend › Organization › Persons* (name, email, ORCID, organization).
 1. For each research resource: *WORKFLOW › Curators* › add the user.
-1. The person checks: dashboard *N yours*, open and save a research resource.
+1. The person checks: *My resources* lists their research resources; open and save one.
 
 ## Offboard a person
 

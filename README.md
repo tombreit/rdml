@@ -15,7 +15,7 @@ SPDX-License-Identifier: EUPL-1.2
    1. Collect metadata for projects
    1. Assign valid, unique and "speaking" identifiers to projects
    1. Provide web based admin interface for research meta data
-   1. Provide stripped down interface for researchers to maintain data for their projects
+   1. *My resources* (`/workspace/`): a dedicated interface for researchers (curators) to maintain the data of their projects, without admin permissions. Built from reusable UI components (`rdml/ui`).
    1. Provide workflow for research data managers to verify/validate/publish dirty data from researchers
 - **Manage research-related metadata** (Django admin interface)
     - Persons
@@ -169,13 +169,21 @@ pip install -r requirements-dev.txt
 ./manage.py createsueruser
 ```
 
-Generate static assets:
+Generate static assets (sources in `rdml/ui/static_src/`, output in `rdml/static/dist/`):
 
 ```bash
-npm install
+npm ci
 npm run build
 # or
 make assets
+```
+
+Checks before each commit (`pre-commit install` once). The JavaScript is checked by Biome, the binary pinned in `package-lock.json`, so run `npm ci` before the first commit:
+
+```bash
+pre-commit run --all-files
+npm run lint       # Biome only
+npm run lint:fix   # fixes most findings
 ```
 
 ### Operation

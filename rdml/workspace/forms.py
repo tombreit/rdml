@@ -138,6 +138,8 @@ class CreatorForm(EditForm):
         self.fields["contribution_position"].label_from_instance = lambda position: position.name
 
 
+# Without datacite_contributor_type: DataCite creators have no type, so the
+# field is neither public nor sent to DataCite. It stays in the admin.
 CreatorFormSet = edit_inlineformset_factory(
     ResearchResource,
     CreatorPerson,
@@ -146,7 +148,6 @@ CreatorFormSet = edit_inlineformset_factory(
         "person",
         "person_organization",
         "contribution_position",
-        "datacite_contributor_type",
         "contribution_start_date",
         "contribution_end_date",
     ],
@@ -154,14 +155,12 @@ CreatorFormSet = edit_inlineformset_factory(
     labels={
         "person_organization": _("Affiliation"),
         "contribution_position": _("Position"),
-        "datacite_contributor_type": _("Contributor type (DataCite)"),
         "contribution_start_date": _("Involved from"),
         "contribution_end_date": _("Involved until"),
     },
     help_texts={
         "person_organization": _("The organization the person worked for in this study. Empty: their current one."),
         "contribution_position": _("Their position in the study, e.g. principal investigator."),
-        "datacite_contributor_type": _("Their role in DataCite's terms, e.g. Researcher."),
     },
 )
 

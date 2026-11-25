@@ -7,7 +7,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 > | | |
 > |---|---|
-> | Status | IN PROGRESS: implementation started 2026-11-26, see *Implementation log* |
+> | Status | IMPLEMENTED 2026-11-26 (steps 2–9). The plan above is as approved; deviations, decisions and findings are in *Summary of the implementation* at the end. |
 > | Branch | `new-researcher-frontend` |
 
 ## Context
@@ -378,76 +378,90 @@ Not used: `closedby="any"` on the dialog (Safari lacks it; Esc and the close but
   - With DEBUG off: no CSP violations in the console on the new pages (enforced there, so a violation breaks something visibly). Tom Select, htmx and the header must all work.
   - A non-curator gets a 404.
 
-## Implementation log
+## Summary of the implementation
 
-Questions that came up during the implementation, decided on the way (question → decision), and findings. One block per implementation step.
+Implemented on 2026-11-26 in the order planned, one commit per step, each reviewed before committing (against this plan, for code smells and for code out of proportion to its feature). Nothing is pushed.
 
-### Step 2: frontend sources moved
+| Step | Commit | Content |
+|---|---|---|
+| 1 | `8597f39` | this plan |
+| 2 | `9e843a2` | `assets/` → `rdml/ui/static_src/` (build output identical) |
+| 3 | `4ea1241` | Biome, pre-commit hook, browserslist `baseline 2025` |
+| 4 | `72934b6` | `LinkCheckMixin`, `check_metadata`/`Issue`, `DATACITE_SOURCE_FIELDS` + drift test, inline audit log, admin `search_fields` fix |
+| 5 | `c3e4384` | `rdml/ui`: forms, widgets, sections, lookups, templates, tests |
+| 6 | `0df45ba` | `rdml/workspace`: home, edit, lookup, history; `enforce_csp`; tests incl. the `PUBLIC_FIELDS` drift test |
+| 7 | `2ac61e9` | login/logout pages, header, landing page and dashboard links |
+| 8 | `cfece68` | frontend: tokens, edit bundle, components, Tom Select |
+| 9 | (this commit) | docs (onboarding, administration, README), final review, this summary |
 
-- Build output before and after the move compared (ignoring source maps): identical.
+Size: Python of the two apps ~1,300 lines (`ui` ~500, `workspace` ~800, of which about half are field lists, texts and section definitions), JS ~350 lines, SCSS ~900 lines, templates ~360 lines, tests and fixtures ~1,200 lines. 241 tests pass (166 on `main`).
 
-### Step 3: JS tooling
+### Corrections to this plan
 
-- Biome 2.6.9: `linter.rules.recommended` is deprecated (Biome's default preset is already *recommended*), so `biome.json` only lists the extra rules. Added `useArrowFunction`, `noUnusedImports`, `noUnusedVariables` to the planned set (cheap, same spirit).
-- `app.js`: `import 'bootstrap'` keeps Bootstrap's data API: Bootstrap's `package.json` declares no `sideEffects: false`, so Parcel does not drop it. Bundle checked: collapse data API and htmx are still in `dist/app.js`.
+- **Field visibility** (the table in *Field visibility* is wrong in three places), measured by the sentinel drift test: `title_de` and `abstract_de` are **not** on the public landing page (commented out in `landing_page.html`), and neither is `language`. They carry only the *DOI* marker. Publicly shown are: `title_en`, `slug` (as *ID*, and part of the URL), `abstract_en`, `date_start`, `date_completed`, `organizational_unit`, `publisher`, `website`, `keywords`, both resource type fields, and the creators' `person`, `person_organization`, `contribution_position`.
 
-### Step 4: preparation
+### Questions decided during the implementation
 
-- Q: The admin form checks every URL field on each save; the workspace should check only changed ones. → `LinkCheckMixin.link_check_changed_only` (class attribute, default `False`), so the admin keeps its behaviour.
-- Q: Which messages does `Issue` carry for missing attributes? → The attribute's name as `preflight()` used it ("Creators", "Title (English)"); `preflight()` joins them into the unchanged sentence. The workspace writes its own wording per attribute.
-- Q: `DATACITE_SOURCE_FIELDS` also for contributors, which the workspace does not edit? → Yes (`contributors.*`): the list describes the builder, and the drift test compares the exact set.
-- Q: Where do the shared fixtures live? → `rdml/conftest.py` (next to all test packages) instead of a repo-root `conftest.py`.
-- Finding: the sentinel fixture relies on SQLite not enforcing `max_length` and `choices`: a two-letter `language` holds `sentinel:language:`. That makes one uniform needle per field possible (choice fields with two values could not be told apart otherwise). Fine while tests run on SQLite, as the settings do.
-- Finding: `get_additional_data()` sits on `ContributionBase`, so `ContributorPerson` has it too, although it is not registered with auditlog (contributors stay out). Harmless; registering it later needs no further change.
+Question → decision (step).
 
-### Step 5: `rdml/ui`
+1. Biome's `recommended` key is deprecated → `biome.json` lists only the extra rules; added `useArrowFunction`, `noUnusedImports`, `noUnusedVariables` (3).
+2. The admin checks every URL on each save, the workspace only changed ones → `LinkCheckMixin.link_check_changed_only` (default `False`), the admin keeps its behaviour (4).
+3. What does an `Issue` for a missing attribute say? → The attribute's name as `preflight()` used it; `preflight()` builds the same sentence as before. The workspace words its own notices (4).
+4. `DATACITE_SOURCE_FIELDS` also for contributors, which the workspace does not edit? → Yes: the list describes the builder; the drift test compares the exact set (4).
+5. Where do shared fixtures live? → `rdml/conftest.py` (not the repo root) (4).
+6. Read-only values in a section? → No `readonly=()` parameter: names in `Section.fields` that are not form fields come from `readonly_values`; one list gives the order (5).
+7. `EditInlineFormSet` class? → `edit_inlineformset_factory()` instead: the factory overrides a base class's `renderer`/`max_num`/`validate_max`, so the defaults must go through it anyway (5).
+8. Lookup URLs for inline forms? → Not built: no inline field uses a remote lookup (5).
+9. `InlineSection` needs more than `(id, title, intro)` → `fields` (row layout), `row_title`, `add_label` (5).
+10. Field labels and help texts? → The workspace form's `Meta.labels`/`help_texts` (Django's own place; model texts stay for the admin). Section definitions hold the intros (5, 6).
+11. Open items from which value? → `bound_field.value()`, not `form.initial`: after an invalid POST the page shows the submitted value, and the open item must agree with it (5).
+12. TOC node states? → Three: `error`, `open` (warnings or open items), `complete` (5).
+13. Inline rows without JS? → `extra=0`; *Add* needs JS (the button is hidden without it); editing and removing work without JS. An always-present empty row confused more than it helped (5).
+14. Removing rows? → The DELETE checkbox labelled *Remove*, struck through by CSS `:has(:checked)`; no JS (5).
+15. `Marker` icon? → Optional `icon` (Font Awesome name), so `ui` knows no meanings (5).
+16. Where does `enforce_csp` live? → `rdml/core/decorators.py`, next to `restrict_to_ip_range`, since the login view uses it too. It also drops the report-only header on those pages (6).
+17. Which queryset does a lookup search? → The form field's own queryset; `LOOKUPS` maps a field to its search fields only (6).
+18. Open state and anchor of a POST? → The hidden inputs `open` and `anchor` (the JS keeps the anchor at the section in view); both whitelisted (6).
+19. Translated HTML intros? → `mark_safe(gettext_lazy(…))` stays lazy; `logged_in_only()` adds the sentence for sections that stay off the public page (6).
+20. Positions read "PI (weight: 500)" in the creator rows → `CreatorForm` labels them by name; the model is unchanged (6).
+21. Completeness on *My resources* without binding a form per resource? → `count_recommended()` on stored values with prefetching; agrees with the edit page on GET (6).
+22. Testing "no CSP header in DEBUG" → patches only the settings the decorator reads; a request with `DEBUG=True` needs the debug toolbar's URLs (6).
+23. Landing page *Edit resource* button → shown only to those who may edit (curators, admins), via `workspace.views.editable_resources`; before, every logged-in user saw it, pointing to the admin (7).
+24. Logout include's inline `<style>` → moved to `_style.scss` (CSP) (7).
+25. One `parcel build` with four entries? → Two runs (js, scss): entries from two folders end up in `dist/js/` and `dist/scss/` (8).
+26. Styles of *My resources*, history, login? → In the site bundle (`_page.scss`, ~3 kB); `edit.css` only on the edit page, via a new `extra_head` block in `_base.html` (8).
+27. Tom Select bundle size → base build plus three plugins, imported by `dist/esm/` paths (Parcel ignores package `exports`); `edit.js` 56 kB (8).
+28. The global `header {…}` rule in `_style.scss` styled every `<header>` → scoped to `body > header` (8).
+29. **`datacite_contributor_type` in the creator rows** (the plan listed it) → left out of the workspace: DataCite creators have no type, so the field is neither public nor sent to DataCite (drift test), and `tmp/TODO.md` already plans to drop it. It stays in the admin; new rows get the model default (9).
+30. `tmp/TODO.md` → the workspace item is removed, but the file is excluded from git (`.git/info/exclude`), so the change is local only (9).
 
-- Q: How does a section show read-only values? → No separate `readonly=()` parameter: a name in `Section.fields` that is not a form field is looked up in `readonly_values`. One list gives the order of editable and read-only values; a typo fails loudly (`KeyError`).
-- Q: `EditInlineFormSet` class? → Replaced by `edit_inlineformset_factory()`: `inlineformset_factory()` sets `renderer`, `max_num` and `validate_max` as class attributes of the generated class, overriding a base class's values, so the defaults (EditForm, `extra=0`, `max_num=100`, `validate_max`, `EDIT_RENDERER`) have to go through the factory anyway.
-- Q: Lookup URLs for inline forms? → Not built: no inline field uses a remote lookup (persons are a local select). `EditForm(lookup_urls=...)` covers the resource form.
-- Q: What does an inline section need beyond the plan's `InlineSection(id, title, intro)`? → `fields` (row layout, as in `Section`), `row_title` (the field that titles an existing row: the person, the file name) and `add_label`.
-- Q: Field help texts and labels for the workspace? → In the workspace form's `Meta.help_texts`/`Meta.labels` (Django's own place; the model texts stay for the admin). Section definitions hold only the intros.
-- Q: Open items are computed from which value? → `bound_field.value()`: the stored value on GET, the submitted one when an invalid POST is shown again. The plan said `form.initial`; that would report "not set yet" for a value the page shows filled.
-- Q: TOC node states? → Three, not four: `error`, `open` (warnings or open items left), `complete`. "Half filled" vs "empty" added no decision for the user; the counters carry the numbers.
-- Q: Inline rows without JS? → Deviation: `extra=0`, rows are added only by the JS *Add* button (hidden without JS). Without JS existing rows can still be edited and removed. An always-visible empty extra row confused more than it helped ("must I fill this?").
-- Q: How are rows removed? → The formset's DELETE checkbox, labelled *Remove*; CSS strikes the row through via `:has(:checked)`. No JS involved.
-- `Marker` got an optional `icon` (Font Awesome name), so `ui` stays free of marker meanings.
-- The import rule test skips `rdml/ui/tests/`: the tests use RDML models as examples.
-- Finding: `{{ bound_field }}` renders only the widget (Django ≥ 5); templates use `{{ field.as_field_group }}` for label, help, errors and markers.
-- Finding: new instances of RDML models have a pk before saving (`UUIDField(default=uuid4)`), so "is this row stored?" can't be `instance.pk`; the binder uses the formset's `initial_form_count()`.
+### Findings: problems in existing code (not changed)
 
-### Step 6: `rdml/workspace`
+1. **Landing page JS error** for resources without a DOI: `TypeError: Cannot read properties of null (reading 'addEventListener')` from its inline copy-DOI script (expects `#copy-doi`). One `?.` fixes it.
+2. **Reversed date message**: `Resource.clean()` and `ContributionBase.clean()` say "The start date cannot be earlier than the end date." when the start lies *after* the end. Should read "cannot be later than".
+3. `CreatorPerson.__str__` (person, position with sort weight, resource) becomes the history's object name: "Added creator Example, Ada (PI (weight: 500)) → slug: title". A shorter `__str__` would also tidy the admin.
+4. The DOI warning "Creator … has no affiliation" cannot occur: `Person.organization` is required and the builder falls back to it; only "… with a ROR ID" appears.
+5. The public landing page shows creators' email addresses (known from the plan; the Creators intro now says so).
+6. Fixed on the way (own commit in step 4): `ContributionPositionAdmin.search_fields` named a missing field, so the position autocomplete in the admin returned a 500.
 
-- **Correction of *Field visibility***, measured with the sentinel drift test: the anonymous pages show `title_en`, `slug`, `abstract_en`, `date_start`, `date_completed`, `organizational_unit`, `publisher`, `website`, `keywords`, both resource type fields, and the creators' `person`, `person_organization`, `contribution_position`. **Not** public, contrary to the plan's table: `title_de` and `abstract_de` (commented out in `landing_page.html`) and `language`. They carry only the *DOI* marker. The slug is public (it is part of the landing page URL and shown as *ID*).
-- Q: Where does `enforce_csp` live? → `rdml/core/decorators.py`, next to `restrict_to_ip_range`, not in `workspace/views.py`: the login view (accounts) uses it too, and `accounts` should not import from the workspace's views. It also drops the report-only header on these pages, which would only repeat the enforced policy.
-- Q: Which queryset does a lookup search? → The form field's own queryset (`ResourceEditForm.base_fields[name].queryset`), so a lookup never offers what the form rejects. `LOOKUPS` maps a field name to its search fields only.
-- Q: Where does the open state of a POST come from? → Only the hidden `open` input; the query string counts on GET. The redirect after saving also takes a hidden `anchor` input (set by the JS to the section in view), whitelisted against the section ids.
-- Q: Section intros with HTML and translation? → `mark_safe(gettext_lazy(...))` stays lazy (Django's `mark_safe` is `keep_lazy`). The sentence for sections that stay off the public page is added once by `logged_in_only()`.
-- Q: The positions in the creator rows read "PI (weight: 500)" (`ContributionPosition.__str__`). → `CreatorForm` labels them by name; the model stays as the admin wants it.
-- Q: *My resources* completeness without binding a form per resource? → `count_recommended()` counts the stored values (many-to-many prefetched); on the edit page `bind_sections()` counts the bound values. Both agree on GET.
-- The test for "no CSP header in DEBUG" patches only the `settings` the decorator reads: a request with `DEBUG=True` needs the debug toolbar's URLs, which exist only when DEBUG is set at import time.
-- Finding: `CreatorPerson.__str__` (person, position with weight, resource) becomes the history's object name: "Added creator Example, Ada (PI (weight: 500)) → slug: title". Opportunity: a shorter `__str__` for the rows (affects the admin too, so not changed here).
-- Finding: curators cannot add new keywords in the workspace (the admin allowed it with the *add keyword* permission); the help text says to ask the administrators. Opportunity: Tom Select's `create` option plus a small endpoint, if curators should add keywords.
-- Finding: the DOI warning "Creator … has no affiliation" can't occur today: `Person.organization` is required and the builder falls back to it. Only "no affiliation with a ROR ID" shows up.
-- The history lists the resource and its creator and file rows. DOI record changes (`DataCiteResource`) stay in the admin's DOI manager.
+### Opportunities
 
-### Step 7: login, logout, links
+1. **Keywords**: curators can't add new ones in the workspace (the admin allowed it with *add keyword*). Tom Select's `create` option and a small endpoint would allow it, if wanted.
+2. **Browser tests**: the manual checks below ran in headless Chromium through a ~60-line DevTools-protocol script kept only in the scratchpad. Playwright tests would make the JS behaviour repeatable in CI.
+3. **Site-wide CSP**: the new pages enforce `CSP_DIRECTIVES` without violations. Fixing the landing page's inline script (finding 1) and its `style=` attributes would let the whole site switch `SECURE_CSP_REPORT_ONLY` to `SECURE_CSP`, and `enforce_csp` could go.
+4. **Live completeness**: the status block's *Completeness* line updates on save only; the counters and TOC nodes update live.
+5. **A second module** (e.g. contributors or related resources) is the moment to check whether a viewset abstraction pays off (see *Context*).
+6. `ContributorPerson` already has `get_additional_data()` (inherited); registering it with auditlog would need no further change.
 
-- Consequence of the planned header (noted, not changed): users without `research.change_researchresource` (today's `rdml-editors`) no longer see *Dashboard* and *Backend* in the header. Both still work by URL for them.
-- The landing page's *Edit resource* button now shows only to users who may edit the resource (curators, admins) and leads to the workspace. Before, every logged-in user saw it, pointing to the admin. `doiresolver` uses `workspace.views.editable_resources` for that, so the rule lives in one place.
-- `includes/logout_link.html`: a POST form to `accounts:logout`; its inline `<style>` block moved to `_style.scss` (CSP), and its HTML-comment SPDX header went (it was rendered into every page; `REUSE.toml` covers the templates).
-- Login tests use `ModelBackend` only: LDAP is the first backend and would reach for the directory.
-- The admin keeps its own login page (`/admin/login/`); the header links `accounts:login`.
+### Verification done
 
-### Step 8: frontend
+- `pytest`: 241 passed; existing tests unchanged. New: `rdml/ui/tests/test_ui.py` (17), `rdml/workspace/tests/` (47: access matrix, URLs, CSP, save round trip with audit log, tampering, pitfalls 1 and 4, `?open=`/anchor whitelisting, notices, section coverage of every field, markers, lookups, home, links, field-visibility drift), `rdml/accounts/tests/test_login_logout.py` (8), `test_metadata.py` (+3 incl. the DataCite drift test).
+- `pre-commit run --all-files` (reuse, ruff, ruff-format, django-upgrade, biome), `./manage.py check`, `makemigrations --check` (no migrations), `npm run build`, `make docs`.
+- Manual, in headless Chromium with `DEBUG=False` (CSP enforced) on a copy of the dev database, logged in as a curator: no CSP violations on edit page, *My resources*, history, login. Checked: Tom Select local and remote lookups, adding a creator row, the unsaved-changes line, live open-item counters (section header and both TOCs), native validation inside a closed section (pitfall 7: the section opens, the field gets focus), server-side errors, scrollspy, *My resources* filter, and at 375 px the sticky bar with the TOC `<dialog>` (invoker commands). Screenshots reviewed at 1280 px and 375 px. The public landing page looks unchanged.
 
-- Q: One `parcel build` with all four entries? → No, two runs (`parcel:js` with `app.js` + `edit.js`, `parcel:scss` with `app.scss` + `edit.scss`): with entries from two folders Parcel writes `dist/js/…` and `dist/scss/…` (their common root), which would break `_base.html`.
-- Q: Where do the styles of *My resources*, history and login go? → Into the site bundle (`_page.scss`, ~3 kB): those pages have no edit form and so need only one stylesheet. `edit.css` (with Tom Select's theme) loads only on the edit page, through a new `extra_head` block in `_base.html`.
-- Tom Select: only the base build and three plugins (`clear_button`, `remove_button`, `virtual_scroll`), imported by their `dist/esm/` paths because Parcel does not read a package's `exports` map. `edit.js` is 56 kB minified.
-- `_style.scss` styled every `<header>` element (grey background, padding); scoped to the site header (`body > header`), so pages can use `<header>` for their own heads.
-- `$mpg-green` is gone; `_tokens.scss` holds the palette (plus the older greys) and both bundles import it. Public pages look unchanged (checked in the browser).
-- The status block's *Completeness* line is not updated live (the counters and TOC nodes are). Small; left as is.
-- Manual check, done in headless Chromium driven through the DevTools protocol (`DEBUG=False`, so the CSP is enforced; a copy of the dev database): no CSP violations on the edit page, *My resources*, history and login. Working: local and remote Tom Select (remote search returns pages from the endpoint), adding a creator row, the unsaved-changes line, live open-item counters (section header and both TOCs), native validation inside a closed section (the section opens and the field gets focus: pitfall 7), the server-side error state, the TOC scrollspy, and at 375 px the sticky bar with the TOC `<dialog>` (invoker commands, no JS). Screenshots were reviewed at 1280 px and 375 px.
-- Finding (existing, not changed): the public landing page throws `TypeError: Cannot read properties of null (reading 'addEventListener')` for resources without a DOI: its inline copy-DOI script expects the `#copy-doi` element. One `?.` fixes it.
-- Finding (existing, not changed): `Resource.clean()` and `ContributionBase.clean()` say "The start date cannot be earlier than the end date." when the start date lies *after* the end date. The wording should read "cannot be later than".
-- Opportunity: the screenshot tooling (a ~60-line Node script speaking the DevTools protocol) lived only in the scratchpad. Browser tests (e.g. Playwright) would make the JS behaviour above repeatable.
+### For you to check
+
+- The texts: section intros (`rdml/workspace/resources.py`), labels and help texts (`rdml/workspace/forms.py`), docs (`docs/onboarding.md`, `docs/administration.md`).
+- The look in a real browser, especially Safari (not available here); the design follows *Visual design*.
+- Decision 29 (contributor type left out of the workspace) and decision 13 (adding rows needs JS).
+- `npm ci` before the next commit, so the Biome hook finds its binary.

@@ -160,21 +160,24 @@ def resource_edit(request, resource):
     last_entry = (
         resource_log_entries(resource).filter(action__in=[LogEntry.Action.CREATE, LogEntry.Action.UPDATE]).first()
     )
+    completeness = ReadOnlyField(
+        _("Completeness"),
+        _("%(filled)s of %(total)s recommended fields")
+        % {"filled": sections.recommended_filled, "total": sections.recommended_total},
+    )
     context = {
         "resource": resource,
         "title": title,
         "form": form,
         "sections": sections,
         "open_ids": ",".join(section.id for section in sections if section.is_open),
+        "visibility": readonly["is_public"],
+        "completeness": completeness,
         "status": [
             readonly["is_public"],
-            ReadOnlyField(_("DOI"), doi_display(resource)),
+            readonly["doi"],
             ReadOnlyField(_("Curators"), ", ".join(person_name(user) for user in curators)),
-            ReadOnlyField(
-                _("Completeness"),
-                _("%(filled)s of %(total)s recommended fields")
-                % {"filled": sections.recommended_filled, "total": sections.recommended_total},
-            ),
+            completeness,
         ],
         "is_admin_view": request.user not in curators,
         "last_entry": last_entry,

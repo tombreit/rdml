@@ -55,7 +55,6 @@ RESOURCE_SECTIONS = (
         fields=(
             "person",
             ("person_organization", "contribution_position"),
-            "datacite_contributor_type",
             ("contribution_start_date", "contribution_end_date"),
         ),
         intro=mark_safe(
