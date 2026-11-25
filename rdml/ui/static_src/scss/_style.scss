@@ -9,7 +9,7 @@ h2, .h2,
 h3, .h3,
 h4, .h4,
 h5, .h5 {
-    color: $mpg-green;
+    color: $institute-green;
     font-family: "Merriweather", serif;
     font-weight: 400;
 }
@@ -21,7 +21,7 @@ h5, .h5 {
 }
 
 
-header {
+body > header {
     padding-top: 15px;
     margin-bottom: 2em;
     background-color: $mpg-bg-gray;
@@ -52,7 +52,7 @@ header {
 footer {
     margin-top: 2em;
     padding: 2em 0;
-    background-color: $mpg-green;
+    background-color: $institute-green;
     line-height: 4em;
 
     img {

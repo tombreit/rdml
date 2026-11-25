@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: Thomas Breitner
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+// Open items, live: while the user fills in recommended fields
+// ([data-recommended]), their notices hide and the section's open-item
+// counters (section header and both TOCs) and node state follow. Errors
+// and warnings change on save only.
+
+const isEmpty = (field) => {
+  const control = field.querySelector('select, textarea, input:not([type="hidden"])');
+  if (!control) return false;
+  if (control.multiple) return control.selectedOptions.length === 0;
+  return control.value.trim() === '';
+};
+
+const refresh = (root, section) => {
+  const recommended = [...section.querySelectorAll('[data-recommended]')];
+  const names = new Set(recommended.map((field) => field.dataset.field));
+  let open = 0;
+  for (const field of recommended) {
+    const empty = isEmpty(field);
+    const notice = section.querySelector(`[data-notice-for="${field.dataset.field}"]`);
+    if (notice) notice.hidden = !empty;
+    if (empty) open += 1;
+  }
+  // Open items not tied to a recommended field (e.g. a missing ROR ID).
+  for (const notice of section.querySelectorAll('.ui-notice--open')) {
+    if (!names.has(notice.dataset.noticeFor)) open += 1;
+  }
+  const warnings = section.querySelectorAll('.ui-notice--warning').length;
+
+  for (const badge of root.querySelectorAll(`[data-badges-for="${section.id}"] [data-open-count]`)) {
+    badge.hidden = open === 0;
+    badge.querySelector('[data-open-number]').textContent = String(open);
+  }
+  if (section.dataset.state === 'error') return;
+  const state = open || warnings ? 'open' : 'complete';
+  section.dataset.state = state;
+  for (const item of root.querySelectorAll(`[data-toc-item="${section.id}"]`)) item.dataset.state = state;
+};
+
+export function init(root) {
+  const form = root.querySelector('[data-edit-form]');
+  if (!form) return;
+  const onChange = (event) => {
+    const section = event.target.closest('details[data-section]');
+    if (section?.querySelector('[data-recommended]')) refresh(root, section);
+  };
+  form.addEventListener('input', onChange);
+  form.addEventListener('change', onChange);
+}

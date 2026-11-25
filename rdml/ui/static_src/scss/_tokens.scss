@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// One palette for the public pages and the workspace. Variables only: no CSS
+// output, so both bundles import this file.
+
+$institute-green: #006c66; // primary actions, active TOC entry, focus, open section
+$sheet: #ffffff; // the document surface holding the sections
+$desk: #eef2f1; // page background of the workspace
+$ink: #1e2b2a; // body text
+$pencil: #5a6766; // help and intro text (≥ 4.5:1 on white)
+$hairline: #d5dddc; // section and row separators
+$open-item: #8a5a00; // open-item counters, on $open-item-bg
+$open-item-bg: #fff3d6;
+$error: #b42318; // errors and warnings, on $error-bg
+$error-bg: #fef3f2;
+
+// The site's older greys (header, navbar brand).
+$mpg-gray: rgb(102, 102, 102);
+$mpg-bg-gray: rgb(238, 238, 238);
+$mpg-light-gray: rgb(246, 246, 246);
+
+$font-serif: "Merriweather", serif;
+$radius-sheet: 8px;
+$radius-input: 6px;
+$breakpoint-wide: 992px; // two columns from here (Bootstrap's lg)
+$breakpoint-rows: 768px; // fields side by side from here (Bootstrap's md)

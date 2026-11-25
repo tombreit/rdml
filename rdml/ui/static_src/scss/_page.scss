@@ -1,0 +1,214 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// Pages built from rdml.ui: the desk, the sheet, titles, lists, history,
+// login. In the site bundle, so pages without an edit form need no second
+// stylesheet. The edit form's components live in edit.scss.
+
+.ui-page-body {
+    background-color: $desk;
+    color: $ink;
+
+    > header {
+        background-color: $desk;
+    }
+}
+
+.ui-narrow {
+    max-width: 52rem;
+}
+
+.ui-page-title {
+    margin: 0 0 0.5rem;
+    color: $ink;
+    font-family: $font-serif;
+    font-size: 1.95rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.ui-lead {
+    max-width: 68ch;
+    color: $pencil;
+}
+
+.ui-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+    color: $pencil;
+    font-size: 0.875rem;
+
+    [aria-current] {
+        overflow: hidden;
+        max-width: 40ch;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.ui-sheet {
+    background-color: $sheet;
+    border: 1px solid $hairline;
+    border-radius: $radius-sheet;
+}
+
+.ui-empty {
+    max-width: 68ch;
+    padding: 1.5rem;
+    background-color: $sheet;
+    border: 1px dashed $hairline;
+    border-radius: $radius-sheet;
+
+    p:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.ui-messages .alert:last-child {
+    margin-bottom: 1rem;
+}
+
+// My resources
+
+.ui-filter {
+    max-width: 24rem;
+    margin-bottom: 1rem;
+}
+
+.ui-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    background-color: $sheet;
+    border: 1px solid $hairline;
+    border-radius: $radius-sheet;
+}
+
+.ui-list__item {
+    padding: 1rem 1.5rem;
+
+    & + & {
+        border-top: 1px solid $hairline;
+    }
+}
+
+.ui-list__title {
+    margin: 0 0 0.5rem;
+    font-family: $font-serif;
+    font-size: 1.15rem;
+    line-height: 1.4;
+
+    a {
+        color: $ink;
+        text-decoration-color: $institute-green;
+        text-underline-offset: 0.2em;
+    }
+
+    a:hover {
+        color: $institute-green;
+    }
+}
+
+.ui-list__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    font-size: 0.875rem;
+
+    div {
+        display: flex;
+        gap: 0.4rem;
+    }
+
+    dt {
+        color: $pencil;
+        font-weight: normal;
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+.ui-list__secondary {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+}
+
+// History
+
+.ui-history {
+    padding: 0;
+    list-style: none;
+    background-color: $sheet;
+    border: 1px solid $hairline;
+    border-radius: $radius-sheet;
+}
+
+.ui-history__entry {
+    padding: 1rem 1.5rem;
+
+    & + & {
+        border-top: 1px solid $hairline;
+    }
+
+    p {
+        margin-bottom: 0.25rem;
+    }
+}
+
+.ui-history__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    color: $pencil;
+    font-size: 0.875rem;
+}
+
+.ui-history__changes {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    table-layout: fixed;
+
+    th[scope="col"]:not(:first-child) {
+        width: 35%;
+    }
+
+    th[scope="row"] {
+        width: 30%;
+        font-weight: normal;
+        color: $pencil;
+    }
+
+    td {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+}
+
+.ui-pager {
+    display: flex;
+    gap: 1.5rem;
+    margin: 1rem 0;
+}
+
+// Login
+
+.ui-login {
+    max-width: 26rem;
+}
+
+.ui-login__form {
+    padding: 1.5rem;
+
+    .ui-field {
+        margin-bottom: 1rem;
+    }
+}

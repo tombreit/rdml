@@ -161,6 +161,7 @@ CreatorFormSet = edit_inlineformset_factory(
     help_texts={
         "person_organization": _("The organization the person worked for in this study. Empty: their current one."),
         "contribution_position": _("Their position in the study, e.g. principal investigator."),
+        "datacite_contributor_type": _("Their role in DataCite's terms, e.g. Researcher."),
     },
 )
 

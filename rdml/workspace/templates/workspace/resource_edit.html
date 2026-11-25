@@ -1,8 +1,13 @@
 {% extends "_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{{ title }} – {% translate "My resources" %}{% endblock %}
 {% block body_class %}ui-page-body{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'dist/edit.css' %}">
+  <script type="module" src="{% static 'dist/edit.js' %}"></script>
+{% endblock %}
 
 {% block content %}
 <div class="ui-page">

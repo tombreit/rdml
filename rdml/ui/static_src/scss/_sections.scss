@@ -1,0 +1,195 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// Sections (<details>) on the sheet, their counters and notices.
+
+.ui-section {
+    scroll-margin-top: 4rem; // below the mobile bar
+
+    & + & {
+        border-top: 1px solid $hairline;
+    }
+
+    // Where you are: a rule on the left edge of an open section.
+    &[open] {
+        box-shadow: inset 4px 0 0 $institute-green;
+    }
+
+    &:first-child[open] {
+        border-top-left-radius: $radius-sheet;
+    }
+
+    &:last-child[open] {
+        border-bottom-left-radius: $radius-sheet;
+    }
+
+    @media (min-width: $breakpoint-wide) {
+        scroll-margin-top: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ui-section::details-content {
+        opacity: 0;
+        transition:
+            opacity 0.2s ease,
+            content-visibility 0.2s allow-discrete;
+    }
+
+    .ui-section[open]::details-content {
+        opacity: 1;
+    }
+}
+
+.ui-section__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 1rem 1.5rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    // Chevron: points right when closed, down when open.
+    &::before {
+        flex: none;
+        width: 0.55rem;
+        height: 0.55rem;
+        margin-right: 0.15rem;
+        content: "";
+        border-right: 2px solid $pencil;
+        border-bottom: 2px solid $pencil;
+        transform: rotate(-45deg);
+    }
+
+    .ui-section[open] > &::before {
+        transform: rotate(45deg);
+    }
+
+    &:hover .ui-section__title {
+        color: $institute-green;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $institute-green;
+        outline-offset: -2px;
+    }
+}
+
+.ui-section__title {
+    flex: 1 1 auto;
+    margin: 0;
+    color: $ink;
+    font-family: $font-serif;
+    font-size: 1.25rem;
+    line-height: 1.4;
+}
+
+.ui-section__body {
+    padding: 0 1.5rem 1.5rem 2.6rem;
+
+    @media (max-width: calc($breakpoint-rows - 1px)) {
+        padding-left: 1.5rem;
+    }
+}
+
+.ui-section__intro {
+    max-width: 68ch;
+    margin-bottom: 1.25rem;
+    color: $pencil;
+
+    p {
+        margin-bottom: 0.5rem;
+    }
+}
+
+// Counters: fully rounded, never interactive.
+
+.ui-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ui-badge {
+    padding: 0.1rem 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.ui-badge--error {
+    color: $error;
+    background-color: $error-bg;
+    border-color: $error;
+}
+
+.ui-badge--warning {
+    color: $error;
+    border-color: $error;
+}
+
+.ui-badge--open {
+    color: $open-item;
+    background-color: $open-item-bg;
+}
+
+// Notices: what to add or fix in this section.
+
+.ui-notices {
+    max-width: 68ch;
+    padding: 0;
+    margin: 0 0 1.25rem;
+    list-style: none;
+    font-size: 0.9rem;
+}
+
+.ui-notice {
+    position: relative;
+    padding-left: 1.1rem;
+    margin-bottom: 0.25rem;
+
+    &::before {
+        position: absolute;
+        top: 0.5em;
+        left: 0;
+        width: 0.5rem;
+        height: 0.5rem;
+        content: "";
+        border-radius: 50%;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.ui-notice--warning {
+    color: $error;
+
+    &::before {
+        border: 2px solid $error;
+    }
+}
+
+.ui-notice--open {
+    color: $ink;
+
+    &::before {
+        background-color: $open-item;
+    }
+}

@@ -7,16 +7,13 @@
 @import "bootstrap/scss/functions";
 
 
-$mpg-green: rgb(0,108,102);
-$mpg-gray: rgb(102,102,102);
-$mpg-bg-gray: rgb(238,238,238);
-$mpg-light-gray: rgb(246,246,246);
+@import "tokens";
 
-$primary: $mpg-green;
+$primary: $institute-green;
 
 // $theme-colors: map-merge(
 //   (
-//     "primary": $mpg-green
+//     "primary": $institute-green
 //   ),
 //   $theme-colors
 // );
@@ -39,3 +36,6 @@ $fa-font-path: "npm:@fortawesome/fontawesome-free/webfonts";
 
 /* --- Set common styles ------------------------------------------- */
 @import "_style";
+
+/* --- Pages of the workspace (list, history, login) ----------------- */
+@import "_page";

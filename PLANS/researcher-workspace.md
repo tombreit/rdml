@@ -438,3 +438,16 @@ Questions that came up during the implementation, decided on the way (question �
 - `includes/logout_link.html`: a POST form to `accounts:logout`; its inline `<style>` block moved to `_style.scss` (CSP), and its HTML-comment SPDX header went (it was rendered into every page; `REUSE.toml` covers the templates).
 - Login tests use `ModelBackend` only: LDAP is the first backend and would reach for the directory.
 - The admin keeps its own login page (`/admin/login/`); the header links `accounts:login`.
+
+### Step 8: frontend
+
+- Q: One `parcel build` with all four entries? → No, two runs (`parcel:js` with `app.js` + `edit.js`, `parcel:scss` with `app.scss` + `edit.scss`): with entries from two folders Parcel writes `dist/js/…` and `dist/scss/…` (their common root), which would break `_base.html`.
+- Q: Where do the styles of *My resources*, history and login go? → Into the site bundle (`_page.scss`, ~3 kB): those pages have no edit form and so need only one stylesheet. `edit.css` (with Tom Select's theme) loads only on the edit page, through a new `extra_head` block in `_base.html`.
+- Tom Select: only the base build and three plugins (`clear_button`, `remove_button`, `virtual_scroll`), imported by their `dist/esm/` paths because Parcel does not read a package's `exports` map. `edit.js` is 56 kB minified.
+- `_style.scss` styled every `<header>` element (grey background, padding); scoped to the site header (`body > header`), so pages can use `<header>` for their own heads.
+- `$mpg-green` is gone; `_tokens.scss` holds the palette (plus the older greys) and both bundles import it. Public pages look unchanged (checked in the browser).
+- The status block's *Completeness* line is not updated live (the counters and TOC nodes are). Small; left as is.
+- Manual check, done in headless Chromium driven through the DevTools protocol (`DEBUG=False`, so the CSP is enforced; a copy of the dev database): no CSP violations on the edit page, *My resources*, history and login. Working: local and remote Tom Select (remote search returns pages from the endpoint), adding a creator row, the unsaved-changes line, live open-item counters (section header and both TOCs), native validation inside a closed section (the section opens and the field gets focus: pitfall 7), the server-side error state, the TOC scrollspy, and at 375 px the sticky bar with the TOC `<dialog>` (invoker commands, no JS). Screenshots were reviewed at 1280 px and 375 px.
+- Finding (existing, not changed): the public landing page throws `TypeError: Cannot read properties of null (reading 'addEventListener')` for resources without a DOI: its inline copy-DOI script expects the `#copy-doi` element. One `?.` fixes it.
+- Finding (existing, not changed): `Resource.clean()` and `ContributionBase.clean()` say "The start date cannot be earlier than the end date." when the start date lies *after* the end date. The wording should read "cannot be later than".
+- Opportunity: the screenshot tooling (a ~60-line Node script speaking the DevTools protocol) lived only in the scratchpad. Browser tests (e.g. Playwright) would make the JS behaviour above repeatable.

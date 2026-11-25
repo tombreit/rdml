@@ -1,0 +1,101 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// The TOC spine: one node per section on a thin line. Node states:
+// complete (filled), open (half: warnings or open items), error (red).
+
+.ui-toc__list {
+    position: relative;
+    padding: 0;
+    margin: 0 0 0.5rem;
+    list-style: none;
+
+    &::before {
+        position: absolute;
+        top: 0.9rem;
+        bottom: 0.9rem;
+        left: 0.45rem;
+        width: 2px;
+        content: "";
+        background-color: $hairline;
+    }
+}
+
+.ui-toc__link {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.6rem;
+    padding: 0.35rem 0.25rem 0.35rem 0;
+    color: $ink;
+    text-decoration: none;
+    border-radius: 4px;
+
+    &:hover .ui-toc__title {
+        color: $institute-green;
+        text-decoration: underline;
+    }
+
+    &[aria-current="true"] .ui-toc__title {
+        color: $institute-green;
+        font-weight: 600;
+    }
+
+    .ui-badges {
+        margin-left: 1.5rem;
+        flex-basis: 100%;
+
+        &:not(:has(.ui-badge:not([hidden]))) {
+            display: none;
+        }
+    }
+
+    .ui-badge {
+        font-size: 0.7rem;
+    }
+}
+
+.ui-toc__node {
+    z-index: 1;
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    background-color: $sheet;
+    border: 2px solid $institute-green;
+    border-radius: 50%;
+
+    [data-state="complete"] > .ui-toc__link > & {
+        background-color: $institute-green;
+    }
+
+    [data-state="open"] > .ui-toc__link > & {
+        background: linear-gradient(90deg, $institute-green 50%, $sheet 50%);
+    }
+
+    [data-state="error"] > .ui-toc__link > & {
+        background-color: $error;
+        border-color: $error;
+    }
+}
+
+.ui-toc__title {
+    flex: 1 1 0;
+}
+
+.ui-toc__actions {
+    display: flex;
+    gap: 0.5rem;
+
+    .btn-link {
+        padding: 0;
+        font-size: 0.85rem;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}

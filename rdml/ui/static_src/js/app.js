@@ -7,3 +7,6 @@
 // attribute processing. Bootstrap pulls in Popper itself.
 import 'bootstrap';
 import 'htmx.org';
+import { init as initListFilter } from './list-filter.js';
+
+initListFilter(document);

@@ -1,0 +1,168 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// Fields (ui/field.html, ui/readonly_field.html), rows, markers, inline rows.
+
+.ui-field {
+    margin-bottom: 1.25rem;
+
+    .form-label {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    .form-text {
+        max-width: 68ch;
+        margin-top: 0.3rem;
+        color: $pencil;
+        font-size: 0.875rem;
+    }
+
+    .errorlist {
+        padding: 0;
+        margin: 0.3rem 0 0;
+        color: $error;
+        font-size: 0.875rem;
+        list-style: none;
+    }
+
+    textarea.form-control {
+        field-sizing: content;
+        min-block-size: 4.5rem;
+        max-block-size: 24rem;
+    }
+}
+
+.ui-field__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.ui-field__flag {
+    color: $pencil;
+    font-size: 0.8rem;
+}
+
+.ui-field__value {
+    overflow-wrap: anywhere;
+
+    ul {
+        padding-left: 1.2rem;
+        margin: 0.25rem 0 0;
+    }
+}
+
+// Invalid: from the server (.is-invalid) or once the user has touched it.
+.form-control:user-invalid,
+.form-select:user-invalid {
+    border-color: $error;
+}
+
+// Markers: outlined, ink on white, so they never read as counters.
+.ui-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+    color: $ink;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    border: 1px solid $hairline;
+    border-radius: 4px;
+
+    i {
+        color: $pencil;
+        font-size: 0.7rem;
+    }
+}
+
+// Two fields side by side from $breakpoint-rows.
+
+.ui-row--split {
+    @media (min-width: $breakpoint-rows) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 1.25rem;
+    }
+}
+
+// Inline rows (creators, data files)
+
+.ui-inline__rows {
+    padding: 0;
+    margin: 0 0 1rem;
+    list-style: none;
+}
+
+.ui-inline__row {
+    padding: 1rem 1.25rem 0.25rem;
+    margin-bottom: 1rem;
+    border: 1px solid $hairline;
+    border-radius: $radius-input;
+
+    // Marked for removal: struck through until saved.
+    &:has(input[name$="-DELETE"]:checked) {
+        background-color: $error-bg;
+
+        .ui-inline__title {
+            text-decoration: line-through;
+        }
+
+        .ui-row {
+            opacity: 0.5;
+        }
+    }
+}
+
+.ui-inline__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.ui-inline__title {
+    margin: 0;
+    color: $ink;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ui-inline__remove {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: $pencil;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    .form-check-input {
+        margin: 0;
+    }
+}
+
+// Tom Select: same height and radius as the other inputs.
+
+.ts-wrapper.form-select,
+.ts-wrapper.form-control {
+    padding: 0;
+    border: 0;
+}
+
+.ts-wrapper .ts-control {
+    border-radius: $radius-input;
+}
+
+.ts-wrapper.is-invalid .ts-control {
+    border-color: $error;
+}

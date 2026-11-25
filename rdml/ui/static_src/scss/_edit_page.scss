@@ -1,0 +1,178 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// The edit page: main column with the sheet, aside with status and TOC
+// (from $breakpoint-wide), a sticky bar with the TOC dialog below that.
+
+@media (prefers-reduced-motion: no-preference) {
+    html:has(.ui-page) {
+        scroll-behavior: smooth;
+    }
+}
+
+.ui-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+
+    @media (min-width: $breakpoint-wide) {
+        grid-template-columns: minmax(0, 1fr) 17.5rem;
+    }
+}
+
+.ui-page__head {
+    margin-bottom: 1.25rem;
+}
+
+.ui-page__meta {
+    margin-bottom: 0.75rem;
+    color: $pencil;
+    font-size: 0.875rem;
+}
+
+.ui-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+// Aside
+
+.ui-page__aside {
+    display: none;
+
+    @media (min-width: $breakpoint-wide) {
+        position: sticky;
+        top: 1rem;
+        display: block;
+        align-self: start;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        font-size: 0.9rem;
+    }
+}
+
+.ui-aside__block {
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid $hairline;
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    p:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.ui-aside__title {
+    margin: 0 0 0.6rem;
+    color: $ink;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ui-status {
+    margin: 0 0 0.75rem;
+}
+
+.ui-status__line {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+
+    dt {
+        color: $pencil;
+        font-weight: normal;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.ui-legend {
+    color: $pencil;
+    font-size: 0.8rem;
+    line-height: 1.8;
+}
+
+// Below $breakpoint-wide: a sticky bar opens the TOC in a dialog.
+
+.ui-mobilebar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0;
+    margin-bottom: 0.75rem;
+    background-color: $desk;
+    font-size: 0.875rem;
+
+    @media (min-width: $breakpoint-wide) {
+        display: none;
+    }
+}
+
+.ui-mobilebar__status {
+    color: $pencil;
+}
+
+.ui-dialog {
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 4rem);
+    padding: 1rem 1.25rem;
+    color: $ink;
+    border: 0;
+    border-radius: $radius-sheet;
+
+    &::backdrop {
+        background-color: rgb(30 43 42 / 40%);
+    }
+}
+
+.ui-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+// Save bar: the only element with a shadow.
+
+.ui-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1.5rem;
+    margin-top: 1rem;
+    background-color: $sheet;
+    border: 1px solid $hairline;
+    border-radius: $radius-sheet;
+    box-shadow: 0 -0.25rem 1rem rgb(30 43 42 / 10%);
+}
+
+.ui-savebar__state {
+    margin-right: auto;
+    color: $pencil;
+    font-size: 0.875rem;
+
+    &:empty {
+        display: none;
+    }
+}

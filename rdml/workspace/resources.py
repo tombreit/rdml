@@ -60,7 +60,8 @@ RESOURCE_SECTIONS = (
         ),
         intro=mark_safe(
             _(
-                "<p>The people who created the data, in citation order. A DOI needs at least one creator. "
+                "<p>The people who created the data. A citation lists them by position, then by name. "
+                "A DOI needs at least one creator. "
                 "The public landing page lists each creator with name, <strong>email address</strong> and "
                 "identifiers (ORCID, GND) from the person record.</p>"
                 "<p>Person missing, or their details wrong? Ask the RDML administrators.</p>"

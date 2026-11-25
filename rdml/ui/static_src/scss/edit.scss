@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// Bundle for pages with an edit form, loaded after app.css.
+
+@import "tokens";
+@import "npm:tom-select/dist/css/tom-select.bootstrap5.css";
+
+@import "edit_page";
+@import "sections";
+@import "fields";
+@import "toc";
