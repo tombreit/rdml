@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+# Deployment of RDML with depp (https://github.com/tombreit/depp), from the project root:
+#
+#   depp provision      # once per host (sudo): podman, the account, Apache vhost, certificate
+#   depp doctor
+#   depp deploy         # build, transfer, restart, health check; repeat for every release
+#
+# Everything depp reads sits in this directory: this file, kube.yaml and .env
+# (secrets, gitignored; start from env.template). README → "Deployment (depp)".
+
+[app]
+name = "rdml"
+# project_root defaults to ".." because this file lives in deploy/.
+# image_name defaults to name ("rdml"); kube.yaml and `depp exec` rely on it.
+# listen_port stays at depp's default 80: the Caddy sidecar (kube.yaml), which
+# serves /media/ and proxies everything else to gunicorn.
+
+[host]
+# Side by side with the old mod_wsgi vhost rd.apps.csl.mpg.de on the same host;
+# prx (rd.csl.mpg.de) proxies here after the cutover.
+fqdn = "rdml.apps.csl.mpg.de"
+
+# Must be free on the host (lotse has 8110). Check with:  ss -ltnp | grep 127.0.0.1
+loopback_port = 8120
+
+# The account depp creates and deploys as (default would be the fqdn). Decide
+# before the first `depp provision`: depp refuses to switch accounts later.
+user = "rdml"
+
+[acme]
+contact_email = "t.breitner@csl.mpg.de"
+# Certificate authority (HARICA) and its external account binding come from the
+# operator configuration ~/.config/depp.toml, as for lotse. Without it depp falls
+# back to the Let's Encrypt staging CA.
+
+[deploy]
+# /healthz/ answers 200 only when the database answers (rdml/core/health.py);
+# "/" would only redirect.
+health_path = "/healthz/"
+# The first deploy migrates an empty database before gunicorn starts; the import
+# of the old database (README) migrates it forward the same way.
+health_timeout = 90
+
+[build.args]
+# Rendered into the docs (/docs/) when depp builds the image (Containerfile, via
+# the Django settings that docs/conf.py reads). Not secret: build args stay in
+# the image's history. The IP ranges are enforced at runtime from deploy/.env
+# (RDML_EDIT_ALLOWED_IP_RANGES): change both together.
+RDML_BASE_URL = "https://rd.csl.mpg.de"
+RDML_EDIT_ALLOWED_IP_RANGES = "10.1,10.8,130.183.252.11,10.5.2.2"
+
+# No [backup] section: depp backs up every persistentVolumeClaim in kube.yaml,
+# here rdml-data (database, huey queue, media). Backups land in deploy/backups/
+# (gitignored).

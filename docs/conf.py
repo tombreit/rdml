@@ -1,14 +1,12 @@
-#!/usr/bin/env python3
-
 # SPDX-FileCopyrightText: 2025 Thomas Breitner
 #
 # SPDX-License-Identifier: CC0-1.0
 
 import os
 import sys
+
 import django
 from django.conf import settings
-
 
 sys.path.insert(0, os.path.abspath(".."))
 
@@ -16,8 +14,10 @@ sys.path.insert(0, os.path.abspath(".."))
 # node_bin_path = os.path.abspath('../node_modules/.bin')
 # sys.path.append(node_bin_path)
 
-# A minimal .env with production settings is created for gitlab pages
-# see .gitlab.ci.yml
+# The docs show values of the deployment (RDML_BASE_URL, the allowed IP ranges),
+# read from the Django settings, which read the environment: locally `make docs`
+# takes them from .env, the image build from the build args that depp passes
+# from [build.args] in deploy/depp.toml (Containerfile).
 os.environ["DJANGO_SETTINGS_MODULE"] = "rdml.settings.base"
 django.setup()
 
@@ -101,9 +101,9 @@ html_title = "RDML Docs"
 # html_logo = "path/to/logo.png"
 # html_favicon = "path/to/favicon.ico"
 
-base_url = getattr(settings, "RDML_BASE_URL")
+base_url = settings.RDML_BASE_URL
 
-_ip_ranges_allowed = getattr(settings, "RDML_EDIT_ALLOWED_IP_RANGES")
+_ip_ranges_allowed = settings.RDML_EDIT_ALLOWED_IP_RANGES
 print(f"IP ranges allowed: {_ip_ranges_allowed}")
 _ip_ranges_allowed_all = _ip_ranges_allowed == ["*"]
 

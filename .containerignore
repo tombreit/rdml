@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: CC0-1.0
+
+# Build context of the image (depp: project_root). Keep out what is local, built
+# again in the image, or secret: deploy/ holds .env, .env.* the local settings.
+.git
+/deploy
+/data
+/build
+/tmp
+/.venv
+node_modules
+.env
+.env.*
+/rdml/static/dist
+.parcel-cache
+*.egg-info
+**/__pycache__
+*.py[cod]
+.ruff_cache
+.pytest_cache
+.vscode

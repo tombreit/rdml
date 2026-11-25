@@ -151,8 +151,8 @@ project_id: myorg-crim-covid19
 ## Setup
 
 - A [DataCite](https://datacite.org/) account is required to use the built-in functionality for registering and updating DOIs.
-- RDML is tested to run on Debian GNU/Linux 12 and newer.
-- For a production setup, see e.g. [Django deployment](https://docs.djangoproject.com/en/dev/howto/deployment/).
+- RDML runs on Debian GNU/Linux 13 (the container image and the production host).
+- Production runs in a container, deployed with depp, see [Deployment (depp)](#deployment-depp).
 - The following steps describe a development setup.
 
 ### Installation
@@ -186,7 +186,7 @@ Run RDML:
 ./manage.py runserver
 ```
 
-Run the task consumer (DataCite batch updates), in production as a service, see [docs/administration.md](docs/administration.md#task-consumer):
+Run the task consumer (DataCite batch updates; in production the pod's `worker` container), see [docs/administration.md](docs/administration.md#task-consumer):
 
 ```bash
 ./manage.py run_huey
@@ -208,24 +208,90 @@ Run the task consumer (DataCite batch updates), in production as a service, see 
     - Permissions: *Home > Accounts > Groups*
         - See [docs/administration.md](docs/administration.md): access layers, roles, group permissions, onboarding of users
 
+### Deployment (depp)
+
+RDML runs as a rootless Podman pod, deployed with [depp](https://github.com/tombreit/depp) to the
+host in `deploy/depp.toml`. Apache on that host terminates TLS and proxies to the pod on a loopback
+port; see [Reverse proxy](#reverse-proxy) for the whole chain. depp builds the image locally, on the
+machine you deploy from, and needs a version that knows `[build.args]` (not yet in release 26.9.12).
+
+| File | What |
+|---|---|
+| `Containerfile` | Three stages: Node builds JS, CSS and fonts (Parcel); Debian 13 builds the venv (python-ldap is compiled) from `requirements.txt`; a slim runtime image. Static files and the docs are built into it |
+| `container/entrypoint.sh` | `serve`: migrate, then gunicorn. `worker`: the Huey task consumer, waits for the migrations. Anything else runs as a command |
+| `deploy/kube.yaml` | The pod: `caddy` (serves `/media/`, proxies the rest to gunicorn), `app`, `worker`; volume `rdml-data` (`/app/data`: SQLite, Huey queue, media); the host's CA bundle for LDAPS |
+| `deploy/depp.toml` | Host, loopback port, account `rdml`, health check on `/healthz/`; `[build.args]`: the values rendered into the docs |
+| `deploy/env.template` | All production settings; copy to `deploy/.env` (gitignored, `chmod 600`) and fill in |
+
+```bash
+cp deploy/env.template deploy/.env && chmod 600 deploy/.env   # then fill in
+depp provision          # once per host, needs sudo there: podman, account, Apache vhost, certificate
+depp doctor             # checks without changing anything
+depp deploy             # needs a clean, committed tree: builds, transfers, restarts, waits for /healthz/
+```
+
+- **Migrations** run when the pod starts (container `app`, before gunicorn); the worker waits for them.
+- **Docs** (`/docs/`) are built into the image. They show `RDML_BASE_URL` and
+  `RDML_EDIT_ALLOWED_IP_RANGES`, which depp passes as build args from `[build.args]` in
+  `deploy/depp.toml` (not secret: they stay in the image's history). The allowed IP ranges are
+  enforced from `deploy/.env` at runtime: change both together.
+- **Task consumer**: the container `worker`, see [docs/administration.md](docs/administration.md#task-consumer).
+- **Management commands**: `depp exec -- python3 manage.py createsuperuser`.
+- **Backups**: `depp backup` copies the volume to `deploy/backups/`; `depp restore` puts it back.
+- **Logs** (`depp exec --host` runs as the deploy account, which owns the containers):
+  `depp exec --host -- podman logs -f --tail 200 rdml-app` (gunicorn, Django), `… rdml-worker` (Huey),
+  `… rdml-caddy`, or all of them: `depp exec --host -- podman pod logs -f --tail 100 rdml`.
+  The pod's systemd unit: `depp exec --host -- systemctl --user status rdml` and `journalctl --user -u rdml -n 100`.
+- Build the image locally, with the same build args: `make image`.
+
+#### Moving from the former mod_wsgi installation
+
+A one-time import of the database and the media, after the first `depp deploy`. `<old-data-dir>` is the
+`data/` directory of the old installation.
+
+```bash
+OLD=u-prx-rd_csl_mpg_de@rd.apps.csl.mpg.de
+mkdir -p deploy/import/rdml-data
+# A consistent copy of the database, also while the old app is running
+ssh $OLD "python3 -c 'import sqlite3,sys; sqlite3.connect(sys.argv[1]).backup(sqlite3.connect(sys.argv[2]))' <old-data-dir>/db.sqlite3 /tmp/rdml-import.sqlite3"
+rsync -a $OLD:/tmp/rdml-import.sqlite3 deploy/import/rdml-data/db.sqlite3
+rsync -a $OLD:<old-data-dir>/media deploy/import/rdml-data/
+depp restore deploy/depp.toml deploy/import
+```
+
+`depp restore` backs up the volume first, stops the pod, copies `deploy/import/rdml-data/` into the
+volume `rdml-data` and starts the pod again; `serve` then migrates the imported database to the
+current schema. The copy is additive: running the import again replaces `db.sqlite3` and adds new
+media. Then check `depp exec -- python3 manage.py migrate --check`, an LDAP login, the branding logo,
+*Backend › Sites*, the DataCite configuration and `/docs/`.
+
+Cutover: stop changes on the old installation, repeat the import (do not start batch runs on the
+new one before: the import replaces its database), point the reverse proxy to the depp host,
+disable the old vhost, `git remote remove production`.
+
 ### Reverse proxy
 
-In production RDML is served by two Apache instances, HTTPS on both legs:
+In production a public reverse proxy forwards to the depp host, HTTPS on both legs; the pod itself
+speaks plain HTTP on the host's loopback:
 
 ```
 client --https--> rd.example.org        (reverse proxy)
-                  --https--> app.example.org   (mod_wsgi, runs RDML)
+       --https--> app.example.org       (depp host: Apache, TLS via mod_md)
+       --http---> 127.0.0.1:<loopback_port> → pod: Caddy :80 (/media/) → gunicorn (RDML)
 ```
 
-Because the app server terminates TLS itself, Django already sees the correct
-scheme and `SECURE_PROXY_SSL_HEADER` is neither needed nor wanted — it would make
-Django trust a client-supplied `X-Forwarded-Proto` over the real connection.
+The depp host's Apache always *sets* `X-Forwarded-Proto: https` and Caddy passes it on, so Django
+trusts that header (`SECURE_PROXY_SSL_HEADER`) for the scheme of the client's connection.
 
 The one header that does need care is `X-Forwarded-For`: it carries the real
 client IP, which gates `RDML_EDIT_ALLOWED_IP_RANGES` and access to `/admin/`.
-`mod_proxy` *appends* to a client-supplied value, so the reverse proxy must
-discard it first — otherwise a client can prepend an allowed IP and bypass the
-restriction.
+RDML takes its *first* entry. `mod_proxy` *appends* to a client-supplied value,
+so the public reverse proxy must discard it first — otherwise a client can
+prepend an allowed IP and bypass the restriction. Behind it, the depp host's
+Apache and Caddy only append (Caddy because it trusts private addresses,
+`deploy/kube.yaml`), so the first entry stays the one the reverse proxy set.
+A client that talks to the depp host directly, bypassing the reverse proxy,
+can still choose that first entry, just as it could with the old mod_wsgi server.
 
 Reverse proxy vhost (requires `mod_proxy`, `mod_proxy_http`, `mod_headers`,
 `mod_ssl`):
@@ -324,7 +390,9 @@ Some classification models could be populated via a CSV/JSON import:
 
 ### Backup
 
-The backup of the following paths results in a complete backup:
+In production `depp backup` copies the volume `rdml-data` (SQLite database, task queue, uploaded
+media) to `deploy/backups/`; together with `deploy/.env` that is a complete backup. In a local
+installation the same lives in:
 
 ```bash
 ├── data/   ← sqlite database, task queue and user uploaded content

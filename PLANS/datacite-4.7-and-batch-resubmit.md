@@ -304,8 +304,9 @@ Each commit leaves the test suite green.
       carries the MPI-CSL ROR in all 4 creator affiliations and in the publisher. On DataCite TEST
       `GET /dois?affiliation-id=ror.org/04a8rd767` finds the updated `10.82490/gkkm-cp09`, i.e. DataCite's index
       links it to the institute. On PROD the same query for prefix `10.57801` returns 0 until the PROD live run
-- [ ] Deploy: `pip install -r requirements.txt`, `./manage.py migrate`, start the Huey consumer service, grant
-      `run_datacite_batch` to `rdml-admins`
+- [ ] Deploy with depp (README → "Deployment (depp)"): the pod migrates on start and runs the Huey consumer as
+      its `worker` container; import the old production data (README → "Moving from the former mod_wsgi
+      installation"); grant `run_datacite_batch` to `rdml-admins`
 - [ ] `.env` (local and production): `ADMINS` as plain addresses (`ADMINS=a@example.org,b@example.org`), remove
       `EMAIL_BACKEND`, keep `EMAIL_PORT` only if it is not 25. With DEBUG=False mail now always goes via SMTP to
       `EMAIL_HOST`. Then `./manage.py sendtestemail --admins`: a wrong `ADMINS` value fails silently for error mails

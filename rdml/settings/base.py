@@ -47,11 +47,12 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
 ### Transport security
 #######################################################################
 
-# RDML is served by mod_wsgi inside an HTTPS vhost, so `request.is_secure()`
-# already reflects the real connection and no SECURE_PROXY_SSL_HEADER is needed.
-# Do not add one: once set, Django trusts `X-Forwarded-Proto` *instead of* the
-# actual scheme, and a request carrying `X-Forwarded-Proto: http` would make the
-# redirect below loop forever.
+# In production (depp, see README) the host's Apache terminates TLS and talks
+# plain HTTP to the pod, so Django learns the scheme from `X-Forwarded-Proto`.
+# That Apache always *sets* the header (a client value never gets through), the
+# pod listens on the host's loopback only, and the Caddy sidecar passes the
+# header on unchanged (`trusted_proxies`, deploy/kube.yaml).
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
 
 # Secure by default, with an escape hatch for a plain-HTTP dev workflow. Not
@@ -119,6 +120,8 @@ LOCAL_APPS = [
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
+    # First: depp polls /healthz/ over plain HTTP with Host 127.0.0.1 (see core/health.py).
+    "rdml.core.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -266,7 +269,11 @@ SITE_ID = 1
 # https://docs.djangoproject.com/en/4.1/howto/logging/
 LOGGING["handlers"]["mail_admins"]["include_html"] = True
 LOGGING["handlers"]["mail_admins"]["using"] = "admin-logging"
-# RDML's own loggers: console in DEBUG, errors mailed to ADMINS otherwise.
+# The console (stderr) logs in production, too: in the container podman and
+# journald keep it (`podman logs rdml-app`, `rdml-worker`). Django's default
+# only logs there with DEBUG=True.
+LOGGING["handlers"]["console"]["filters"] = []
+# RDML's own loggers: console, and errors mailed to ADMINS (DEBUG=False).
 LOGGING["loggers"]["rdml"] = {"handlers": ["console", "mail_admins"], "level": "INFO"}
 
 # Message Framework

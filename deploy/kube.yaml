@@ -1,0 +1,134 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+# The RDML pod, read by `podman kube play` via depp (`depp deploy`).
+#
+#   caddy   :80, the port depp publishes on the host's loopback. Serves /media/
+#           from the volume, proxies everything else to gunicorn
+#   app     migrates, then gunicorn on 127.0.0.1:8000; serves its own static
+#           files and the docs, both built into the image (WhiteNoise)
+#   worker  huey: DataCite batch runs and the nightly DOI state sync
+# All share the volume rdml-data (caddy read-only): SQLite database, huey's queue,
+# media (branding).
+#
+# depp passes a ConfigMap "rdml-config", rendered from deploy/.env, with
+# --configmap; app and worker receive it through envFrom.
+#
+# LDAPS trust comes from the host, as for lotse: the domain controllers chain to
+# "MPG Community CA" / "DFN-Verein Community Root CA 2022", which the image's
+# Mozilla bundle lacks. The host's merged bundle is mounted over the image's.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rdml-caddy
+data:
+  Caddyfile: |
+    {
+        servers {
+            # Only the host's Apache reaches this port (through the loopback
+            # publish). Trusting it keeps its X-Forwarded-Proto (https) and makes
+            # Caddy *append* to X-Forwarded-For instead of replacing it: RDML's
+            # IP restriction reads the first entry, which prx sets.
+            trusted_proxies static private_ranges
+        }
+    }
+
+    :80 {
+        handle_path /media/* {
+            root * /srv/data/media
+            file_server
+        }
+        reverse_proxy 127.0.0.1:8000
+    }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rdml
+spec:
+  restartPolicy: Always
+  # gunicorn and huey finish what they are doing; podman's default is 10 s.
+  terminationGracePeriodSeconds: 30
+
+  containers:
+    - name: caddy
+      image: docker.io/library/caddy:2-alpine
+      volumeMounts:
+        - name: caddy-config
+          mountPath: /etc/caddy
+          readOnly: true
+        - name: data
+          mountPath: /srv/data
+          readOnly: true
+
+    # Named "app" so that `depp exec` lands here.
+    - name: app
+      image: localhost/rdml:latest
+      args: ["serve"]
+      envFrom:
+        - configMapRef:
+            name: rdml-config
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      # No curl in the image: Python asks the health endpoint itself.
+      livenessProbe:
+        exec:
+          command:
+            - python3
+            - -c
+            - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=5)"
+        initialDelaySeconds: 60
+        periodSeconds: 60
+        timeoutSeconds: 10
+        failureThreshold: 3
+      resources:
+        limits:
+          memory: "768Mi"
+      volumeMounts:
+        - name: data
+          mountPath: /app/data
+        - name: host-ca
+          mountPath: /etc/ssl/certs/ca-certificates.crt
+          readOnly: true
+
+    - name: worker
+      image: localhost/rdml:latest
+      args: ["worker"]
+      envFrom:
+        - configMapRef:
+            name: rdml-config
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: "512Mi"
+      volumeMounts:
+        - name: data
+          mountPath: /app/data
+        - name: host-ca
+          mountPath: /etc/ssl/certs/ca-certificates.crt
+          readOnly: true
+
+  volumes:
+    - name: caddy-config
+      configMap:
+        name: rdml-caddy
+        items:
+          - key: Caddyfile
+            path: Caddyfile
+    # The only state of the pod; depp pre-creates and backs up this claim.
+    - name: data
+      persistentVolumeClaim:
+        claimName: rdml-data
+    # Debian's update-ca-certificates writes this bundle; 0644, readable in the pod.
+    # Not a claim, so not part of the backup.
+    - name: host-ca
+      hostPath:
+        path: /etc/ssl/certs/ca-certificates.crt
+        type: File

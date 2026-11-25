@@ -149,31 +149,15 @@ Long running jobs (the DataCite batch update) run in a separate process, the [Hu
 
 Every night (03:00 UTC) the consumer also stores the DataCite state (draft, registered, findable) of every DOI. Landing pages show this stored state and never ask DataCite themselves. The DOI manager and batch runs (dry runs included) refresh it as well, so after the first deployment a dry run fills it at once.
 
-Run it as a service with the same user as the web application, both write to `data/`. Example `/etc/systemd/system/rdml-tasks.service`:
-
-```ini
-[Unit]
-Description=RDML task consumer (Huey)
-After=network.target
-
-[Service]
-User=www-data
-Group=www-data
-WorkingDirectory=/srv/rdml
-ExecStart=/srv/rdml/.venv/bin/python manage.py run_huey
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
+In production the consumer is the container `worker` of the RDML pod (`deploy/kube.yaml`): the same image as the web application, the same settings and the same volume, both write to `data/`. It starts with the pod and waits until the web application has migrated the database. Its log, run from the project directory on the deploying machine:
 
 ```bash
-systemctl daemon-reload
-systemctl enable --now rdml-tasks
-journalctl -u rdml-tasks -f
+depp exec --host -- podman logs -f --tail 200 rdml-worker
 ```
 
-Restart it after every RDML update, like the web application. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one. Development without a consumer: `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
+Every `depp deploy` restarts the pod, the consumer included. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one.
+
+Without a pod (development): `./manage.py run_huey`. Or `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
 
 ## Add a research resource
 

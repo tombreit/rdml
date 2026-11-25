@@ -46,6 +46,10 @@ test = [
     "pytest",
     "pytest-django",
 ]
+# The WSGI server of the container image (Containerfile, requirements.txt).
+container = [
+    "gunicorn",
+]
 
 [tool.setuptools]
 py-modules = []
