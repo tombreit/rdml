@@ -2,13 +2,12 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.views.generic.base import RedirectView
+from django.contrib import admin
+from django.urls import include, path
 from django.views.defaults import server_error
-
+from django.views.generic.base import RedirectView
 
 urlpatterns = [
     path("_500/", server_error),  # Forcefully raise 500 Internal Server Error

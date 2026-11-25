@@ -5,15 +5,15 @@
 from django.contrib import admin
 
 from .models import (
+    CVArchivingAccessAvailability,
     CVClassificationKeyword,
-    CVSubjectArea,
     CVGeographicArea,
     CVModeOfCollection,
-    CVSamplingProcedure,
-    CVTimeDimension,
     # CVDataProtectionConcept,
     CVResearchFundingAgency,
-    CVArchivingAccessAvailability,
+    CVSamplingProcedure,
+    CVSubjectArea,
+    CVTimeDimension,
     Filetype,
 )
 

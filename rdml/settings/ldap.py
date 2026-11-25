@@ -6,17 +6,16 @@
 # see: http://django-auth-ldap.readthedocs.io/en/latest/index.html
 
 import logging
-import ldap
 
+import ldap
 from django_auth_ldap.config import (
-    LDAPSearch,
-    LDAPSearchUnion,
     ActiveDirectoryGroupType,
     LDAPGroupQuery,
+    LDAPSearch,
+    LDAPSearchUnion,
 )
 
 from .base import env
-
 
 # Logging stanza
 # Comment out when not needed:

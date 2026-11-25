@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import csv
+
+from django.apps import apps
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
-from django.apps import apps
-from rdml.core.helpers import get_orderable_representation
+
 from rdml.classification.abstracts import CVGesisBaseModel
+from rdml.core.helpers import get_orderable_representation
 
 
 class Command(BaseCommand):

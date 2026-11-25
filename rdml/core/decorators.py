@@ -3,12 +3,11 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import logging
-
-from django.core.exceptions import PermissionDenied
 from functools import wraps
 
-from .helpers import get_client_ip
+from django.core.exceptions import PermissionDenied
 
+from .helpers import get_client_ip
 
 logger = logging.getLogger(__name__)
 

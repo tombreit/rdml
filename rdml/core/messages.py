@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 
-from django.contrib.messages.storage.fallback import FallbackStorage
 from itertools import chain
+
+from django.contrib.messages.storage.fallback import FallbackStorage
 
 
 class DedupMessageMixin:

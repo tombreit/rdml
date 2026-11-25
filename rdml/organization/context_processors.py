@@ -4,8 +4,9 @@
 
 from django.contrib import messages
 from django.urls import reverse
-from .models import Branding
 from django.utils.html import format_html
+
+from .models import Branding
 
 
 def branding(request):

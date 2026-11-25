@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import uuid
+
 from django.db import models
 
 

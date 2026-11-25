@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-from django.urls import reverse
-from django.template.response import TemplateResponse
 from django.contrib.auth.decorators import login_required
+from django.template.response import TemplateResponse
+from django.urls import reverse
 
 from rdml.core.decorators import restrict_to_ip_range
+
 from ..research.models import ResearchResource
 
 

@@ -2,11 +2,10 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-from django.urls import path
 from django.contrib.auth import views as auth_views
+from django.urls import path
 
 from rdml.core.decorators import restrict_to_ip_range
-
 
 app_name = "accounts"
 

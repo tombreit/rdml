@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 from django.urls import path
+
 from .views import (
+    landing_page,
     # DoiListView,
     landing_page_list,
-    landing_page,
 )
-
 
 app_name = "doiresolver"
 

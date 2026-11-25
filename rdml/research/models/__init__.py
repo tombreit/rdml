@@ -4,25 +4,24 @@
 
 
 from .base_models import (
-    Resource,
-    RelatedResource,
-    CreatorPerson,
-    ContributorPerson,
     ContributionPosition,
+    ContributorPerson,
+    CreatorPerson,
     FileInfo,
+    RelatedResource,
+    Resource,
 )
-
 from .proxy_models import (
     # Project,
     ResearchResource,
 )
 
 __all__ = [
-    "Resource",
-    "RelatedResource",
-    "CreatorPerson",
-    "ContributorPerson",
     "ContributionPosition",
+    "ContributorPerson",
+    "CreatorPerson",
     "FileInfo",
+    "RelatedResource",
     "ResearchResource",
+    "Resource",
 ]

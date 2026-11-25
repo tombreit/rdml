@@ -7,7 +7,7 @@ from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
 from ..core.models import TimeStampedBaseModel, UUIDBaseModel
-from .abstracts import CVBaseModel, CVKeywordBaseModel, CVGesisBaseModel
+from .abstracts import CVBaseModel, CVGesisBaseModel, CVKeywordBaseModel
 
 
 class License(models.TextChoices):

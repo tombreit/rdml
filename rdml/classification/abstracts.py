@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 from django.db import models
-from ..core.models import TimeStampedBaseModel, UUIDBaseModel
+
 from ..core.helpers import get_orderable_representation
+from ..core.models import TimeStampedBaseModel, UUIDBaseModel
 
 
 class CVKeywordBaseModel(TimeStampedBaseModel, UUIDBaseModel):

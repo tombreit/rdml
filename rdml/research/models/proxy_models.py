@@ -2,13 +2,11 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+from auditlog.models import AuditlogHistoryField
+from auditlog.registry import auditlog
 from django.db import models
 
-from auditlog.registry import auditlog
-from auditlog.models import AuditlogHistoryField
-
 from .base_models import Resource
-
 
 # class ProjectManager(models.Manager):
 #     def get_queryset(self):

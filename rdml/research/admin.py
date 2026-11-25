@@ -3,21 +3,22 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 from django.contrib import admin
-from django.utils.html import format_html
 from django.templatetags.static import static
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
+
+from .forms import ResearchResourceAdminForm
 
 # from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
 from .models import (
-    Resource,
-    CreatorPerson,
-    ContributorPerson,
     ContributionPosition,
-    ResearchResource,
-    RelatedResource,
+    ContributorPerson,
+    CreatorPerson,
     FileInfo,
+    RelatedResource,
+    ResearchResource,
+    Resource,
 )
-from .forms import ResearchResourceAdminForm
 
 
 @admin.register(RelatedResource)

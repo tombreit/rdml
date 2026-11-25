@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 from django.contrib import admin
+from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm
 from django.contrib.auth.models import Group as DjangoGroup
-from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import CustomUser
 from .forms import CustomUserCreationForm
+from .models import CustomUser
 
 
 @admin.register(CustomUser)

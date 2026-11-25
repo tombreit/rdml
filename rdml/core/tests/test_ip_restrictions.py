@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import pytest
-
-from django.urls import reverse
 from django.http import HttpResponseForbidden
+from django.urls import reverse
 
 from rdml.core import middleware
 

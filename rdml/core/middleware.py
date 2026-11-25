@@ -5,12 +5,10 @@
 import logging
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from whitenoise.middleware import WhiteNoiseMiddleware
 
-from django.core.exceptions import PermissionDenied
-
-from .helpers import get_ips_from_ranges, get_client_ip
-
+from .helpers import get_client_ip, get_ips_from_ranges
 
 logger = logging.getLogger(__name__)
 
