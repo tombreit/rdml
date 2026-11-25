@@ -11,8 +11,12 @@ from django.utils import timezone
 
 from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
 from rdml.doimanager.metadata import (
+    DATACITE_SOURCE_FIELDS,
+    Issue,
     MetadataError,
     build_datacite_attributes,
+    check_metadata,
+    expected_publication_year,
     get_rdml_metadata,
     preflight,
     resolve_publication_year,
@@ -154,6 +158,44 @@ def test_incomplete_resource_is_rejected(registrable_resource):
 
     with pytest.raises(MetadataError, match="Creators, Publisher"):
         get_rdml_metadata(registrable_resource, publication_year=2026)
+
+
+def test_preflight_names_every_missing_attribute():
+    errors, warnings = preflight({})
+
+    (error,) = errors
+    assert error == (
+        "Missing required metadata attributes: Creators, Title (English), Publisher, Publication year, "
+        "Language, Datacite ResourceTypeGeneral, Datacite ResourceType."
+    )
+    assert warnings == []
+
+
+@pytest.mark.django_db
+def test_check_metadata_names_the_attribute_of_each_issue(registrable_resource, mpi_csl):
+    mpi_csl.ror_id = ""
+    mpi_csl.save()
+    attributes = _build(registrable_resource)
+    attributes["types"]["resourceType"] = ""
+
+    assert check_metadata(attributes) == [
+        Issue("error", "types.resourceType", "Datacite ResourceType"),
+        Issue("warning", "publisher", f"Publisher '{MPI_CSL}' has no ROR ID."),
+        Issue("warning", "creators", "Creator 'Example, Ada' has no affiliation with a ROR ID."),
+    ]
+
+
+@pytest.mark.django_db
+def test_datacite_source_fields_are_the_fields_the_builder_reads(sentinel_resource):
+    """Drift test: the workspace marks DATACITE_SOURCE_FIELDS "DOI", so the list must be true.
+
+    Every field of the resource and its rows holds a sentinel; exactly the
+    listed fields may reach the payload.
+    """
+    resource, needles = sentinel_resource
+    payload = json.dumps(build_datacite_attributes(resource, publication_year=expected_publication_year(resource)))
+
+    assert {path for path, needle in needles.items() if needle in payload} == set(DATACITE_SOURCE_FIELDS)
 
 
 # publicationYear

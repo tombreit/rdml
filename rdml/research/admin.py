@@ -28,7 +28,7 @@ class RelatedResourceAdmin(admin.ModelAdmin):
 
 @admin.register(ContributionPosition)
 class ContributionPositionAdmin(admin.ModelAdmin):
-    search_fields = ["contribution_position"]
+    search_fields = ["name"]
 
 
 @admin.register(ContributorPerson)

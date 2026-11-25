@@ -66,6 +66,10 @@ class ContributionBase(ResourceBaseModel):
             msg = _("The start date cannot be earlier than the end date.")
             raise ValidationError({"contribution_start_date": msg, "contribution_end_date": msg})
 
+    def get_additional_data(self):
+        """Auditlog: the resource of this row, so a resource's history finds it."""
+        return {"resource": str(self.resource_id)}
+
     class Meta:
         abstract = True
 
@@ -186,6 +190,10 @@ class FileInfo(ResourceBaseModel):
 
     def __str__(self):
         return f"{self.filename}"
+
+    def get_additional_data(self):
+        """Auditlog: the resource of this row, so a resource's history finds it."""
+        return {"resource": str(self.resource_id)}
 
     class Meta:
         verbose_name = "File information"

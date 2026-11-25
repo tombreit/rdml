@@ -7,7 +7,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 > | | |
 > |---|---|
-> | Status | PLANNED, discussed and approved 2026-11-26; implementation not started |
+> | Status | IN PROGRESS: implementation started 2026-11-26, see *Implementation log* |
 > | Branch | `new-researcher-frontend` |
 
 ## Context
@@ -377,3 +377,25 @@ Not used: `closedby="any"` on the dialog (Safari lacks it; Esc and the close but
   - At 1280 px and 375 px (screenshots via the browser).
   - With DEBUG off: no CSP violations in the console on the new pages (enforced there, so a violation breaks something visibly). Tom Select, htmx and the header must all work.
   - A non-curator gets a 404.
+
+## Implementation log
+
+Questions that came up during the implementation, decided on the way (question → decision), and findings. One block per implementation step.
+
+### Step 2: frontend sources moved
+
+- Build output before and after the move compared (ignoring source maps): identical.
+
+### Step 3: JS tooling
+
+- Biome 2.6.9: `linter.rules.recommended` is deprecated (Biome's default preset is already *recommended*), so `biome.json` only lists the extra rules. Added `useArrowFunction`, `noUnusedImports`, `noUnusedVariables` to the planned set (cheap, same spirit).
+- `app.js`: `import 'bootstrap'` keeps Bootstrap's data API: Bootstrap's `package.json` declares no `sideEffects: false`, so Parcel does not drop it. Bundle checked: collapse data API and htmx are still in `dist/app.js`.
+
+### Step 4: preparation
+
+- Q: The admin form checks every URL field on each save; the workspace should check only changed ones. → `LinkCheckMixin.link_check_changed_only` (class attribute, default `False`), so the admin keeps its behaviour.
+- Q: Which messages does `Issue` carry for missing attributes? → The attribute's name as `preflight()` used it ("Creators", "Title (English)"); `preflight()` joins them into the unchanged sentence. The workspace writes its own wording per attribute.
+- Q: `DATACITE_SOURCE_FIELDS` also for contributors, which the workspace does not edit? → Yes (`contributors.*`): the list describes the builder, and the drift test compares the exact set.
+- Q: Where do the shared fixtures live? → `rdml/conftest.py` (next to all test packages) instead of a repo-root `conftest.py`.
+- Finding: the sentinel fixture relies on SQLite not enforcing `max_length` and `choices`: a two-letter `language` holds `sentinel:language:`. That makes one uniform needle per field possible (choice fields with two values could not be told apart otherwise). Fine while tests run on SQLite, as the settings do.
+- Finding: `get_additional_data()` sits on `ContributionBase`, so `ContributorPerson` has it too, although it is not registered with auditlog (contributors stay out). Harmless; registering it later needs no further change.

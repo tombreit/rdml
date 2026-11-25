@@ -11,6 +11,8 @@ DataCite metadata is public (CC0), even for registered/hidden DOIs. Never add
 internal fields such as data protection or sensitive-variable notes.
 """
 
+from dataclasses import dataclass
+
 from django.contrib.sites.models import Site
 from django.urls import reverse
 from django.utils import timezone
@@ -19,6 +21,27 @@ ROR = {"scheme": "ROR", "schemeUri": "https://ror.org/"}
 
 # DOI states in which a DOI and its metadata are public and citable.
 PUBLIC_STATES = ("registered", "findable")
+
+# The model fields build_datacite_attributes() reads, the publication year
+# (expected_publication_year()) included; "<relation>.<field>" for the rows of
+# creators and contributors. The workspace marks these fields "DOI"; a drift
+# test (tests/test_metadata.py) keeps this list in step with the builder.
+DATACITE_SOURCE_FIELDS = (
+    "title_en",
+    "title_de",
+    "abstract_en",
+    "abstract_de",
+    "publisher",
+    "language",
+    "datacite_resource_type_general",
+    "datacite_resource_type",
+    "archiving_access_embargo_until",
+    "creators.person",
+    "creators.person_organization",
+    "contributors.person",
+    "contributors.person_organization",
+    "contributors.datacite_contributor_type",
+)
 
 
 class MetadataError(ValueError):
@@ -204,43 +227,72 @@ def build_datacite_attributes(resource, *, publication_year):
     return attributes
 
 
-def preflight(attributes):
+@dataclass(frozen=True)
+class Issue:
+    """A problem :py:func:`check_metadata` found in the DataCite attributes.
+
+    :param level: ``"error"``: DataCite would reject the record or RDML
+        requires the value; ``message`` names the missing attribute.
+        ``"warning"``: a missing identifier.
+    :param attribute: The attribute concerned, e.g. ``"creators"`` or
+        ``"types.resourceType"``.
+    """
+
+    level: str
+    attribute: str
+    message: str
+
+
+def check_metadata(attributes):
     """Check ``attributes`` before sending them to DataCite.
 
-    :return: ``(errors, warnings)``. Errors mean DataCite would reject the
-        record or RDML requires the value; warnings mark missing identifiers.
+    :return: A list of :py:class:`Issue`, errors first.
     """
-    errors = []
-    warnings = []
+    issues = []
+
+    def missing(attribute, name):
+        issues.append(Issue("error", attribute, name))
 
     if not attributes.get("creators"):
-        errors.append("Creators")
+        missing("creators", "Creators")
     if not any(title.get("lang") == "en" for title in attributes.get("titles", [])):
-        errors.append("Title (English)")
+        missing("titles", "Title (English)")
     if not attributes.get("publisher"):
-        errors.append("Publisher")
+        missing("publisher", "Publisher")
     if not attributes.get("publicationYear"):
-        errors.append("Publication year")
+        missing("publicationYear", "Publication year")
     if not attributes.get("language"):
-        errors.append("Language")
+        missing("language", "Language")
     types = attributes.get("types", {})
     if not types.get("resourceTypeGeneral"):
-        errors.append("Datacite ResourceTypeGeneral")
+        missing("types.resourceTypeGeneral", "Datacite ResourceTypeGeneral")
     if not types.get("resourceType"):
-        errors.append("Datacite ResourceType")
-    if errors:
-        errors = [f"Missing required metadata attributes: {', '.join(errors)}."]
+        missing("types.resourceType", "Datacite ResourceType")
 
     publisher = attributes.get("publisher")
     if publisher and "publisherIdentifier" not in publisher:
-        warnings.append(f"Publisher '{publisher['name']}' has no ROR ID.")
+        issues.append(Issue("warning", "publisher", f"Publisher '{publisher['name']}' has no ROR ID."))
     for creator in attributes.get("creators", []):
         affiliations = creator.get("affiliation", [])
         if not affiliations:
-            warnings.append(f"Creator '{creator['name']}' has no affiliation.")
+            issues.append(Issue("warning", "creators", f"Creator '{creator['name']}' has no affiliation."))
         elif not any("affiliationIdentifier" in affiliation for affiliation in affiliations):
-            warnings.append(f"Creator '{creator['name']}' has no affiliation with a ROR ID.")
+            issues.append(
+                Issue("warning", "creators", f"Creator '{creator['name']}' has no affiliation with a ROR ID.")
+            )
 
+    return issues
+
+
+def preflight(attributes):
+    """Check ``attributes`` before sending them to DataCite.
+
+    :return: ``(errors, warnings)`` as messages, see :py:func:`check_metadata`.
+    """
+    issues = check_metadata(attributes)
+    missing = [issue.message for issue in issues if issue.level == "error"]
+    errors = [f"Missing required metadata attributes: {', '.join(missing)}."] if missing else []
+    warnings = [issue.message for issue in issues if issue.level == "warning"]
     return errors, warnings
 
 

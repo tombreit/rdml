@@ -6,7 +6,7 @@ from auditlog.models import AuditlogHistoryField
 from auditlog.registry import auditlog
 from django.db import models
 
-from .base_models import Resource
+from .base_models import CreatorPerson, FileInfo, Resource
 
 # class ProjectManager(models.Manager):
 #     def get_queryset(self):
@@ -56,3 +56,8 @@ auditlog.register(
         "cv_geographic_areas",
     ],
 )
+
+# Rows edited together with a resource (admin inlines, workspace sections).
+# get_additional_data() stores the resource's UUID, so its history finds them.
+auditlog.register(CreatorPerson)
+auditlog.register(FileInfo)

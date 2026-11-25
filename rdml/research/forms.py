@@ -5,22 +5,31 @@
 
 from django import forms
 from django.core.exceptions import ValidationError
-from django.db import models
 
 from rdml.core.helpers import linkchecker
 
 
-class ResearchResourceAdminForm(forms.ModelForm):
+class LinkCheckMixin:
+    """Rejects URLs that appear unreachable (``linkchecker``).
+
+    ``link_check_changed_only``: check only the URLs the user changed, so a save
+    never fails on an untouched link that went dead in the meantime.
+    """
+
+    link_check_changed_only = False
+
     def clean(self):
         cleaned_data = super().clean()
-
-        # Get all URLField fields from the model
-        url_fields = [field for field in self.Meta.model._meta.get_fields() if isinstance(field, models.URLField)]
-
-        # Check each URL field
-        for field in url_fields:
-            url_value = cleaned_data.get(field.name)
+        for name, field in self.fields.items():
+            if not isinstance(field, forms.URLField):
+                continue
+            if self.link_check_changed_only and name not in self.changed_data:
+                continue
+            url_value = cleaned_data.get(name)
             if url_value and not linkchecker(url_value):
-                self.add_error(field.name, ValidationError(f"The URL `{url_value}` appears to be unreachable."))
-
+                self.add_error(name, ValidationError(f"The URL `{url_value}` appears to be unreachable."))
         return cleaned_data
+
+
+class ResearchResourceAdminForm(LinkCheckMixin, forms.ModelForm):
+    pass
