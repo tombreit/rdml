@@ -17,6 +17,7 @@ from django.utils import timezone
 from ..core.models import TimeStampedBaseModel, UUIDBaseModel
 from .datacite import vocabularies
 from .datacite.rest_client import DataCiteRESTClient
+from .utils import citation_snippet_html
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +114,11 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
     def get_doi_resolver_url(self):
         if self.doi:
             return f"https://doi.org/{urllib.parse.quote_plus(self.doi)}"
+
+    @property
+    def citation_snippet_html(self):
+        """The stored citation with its markup (italics etc.) kept and everything else escaped."""
+        return citation_snippet_html(self.citation_snippet)
 
     def record_state(self, state):
         """Store the DOI state DataCite reported; saves only if it changed.

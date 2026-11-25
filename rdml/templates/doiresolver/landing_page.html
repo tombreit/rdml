@@ -156,9 +156,8 @@ document.getElementById('copy-doi').addEventListener('click', function() {
         Citation
     </div>
     <div class="col-detail-content col-12 col-md-10">
-        {# Rendered escaped: the snippet is the verbatim response body of a #}
-        {# third party service (crosscite/doi.org) and is not sanitised. #}
-        {{ resource.dataciteresource.citation_snippet }}
+        {# Sanitised to a few inline tags, see doimanager.utils.citation_snippet_html #}
+        {{ resource.dataciteresource.citation_snippet_html }}
     </div>
 </div>
 {% endif %}
