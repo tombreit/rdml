@@ -16,3 +16,12 @@ repos:
     rev: "1.32.0"  # replace with latest tag on GitHub
     hooks:
       - id: django-upgrade
+  # Biome (lint, format, import order) for the frontend JavaScript. Runs the
+  # binary pinned in package-lock.json: `npm ci` first.
+  - repo: local
+    hooks:
+      - id: biome-check
+        name: biome check
+        language: system
+        entry: npx --no-install biome check --no-errors-on-unmatched
+        types: [javascript]
