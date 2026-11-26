@@ -489,6 +489,10 @@ Third round: Bootstrap 5 form rendering, reviewed:
 18. Checked in the browser: single and multi Tom Selects with borders like the native selects, the green focus ring, and a server-side error on a Tom Select (red border, invalid icon, row opened with its error badge).
 
 19. Login page: no *Log in* link in the header there; it names the site, not the project: "Log in" with "Research Metadata Management at <host>" (`request.get_host`, the host the visitor reached, e.g. rd.csl.mpg.de; the Sites framework's domain is for DOI URLs and may be a placeholder in development). Then, as decided: user-facing texts say "Research Data Management" instead of "RDML" (workspace pages, login page, user docs, the docs' title; in `administration.md` the people, not the software: "the RDML pod" stays). Code identifiers (`RDML_BASE_URL`, `rdml-editors`) are unchanged.
+20. Log in and out: the login column is centred. *Log out* (header menu, landing page) is a link to a confirmation page now, not a POST form: "Are you sure you want to log out?" with *Yes, I’m sure* (the POST) and *No, take me back*. After logging out, "Logged out" with *Log in again*. Questions decided:
+    - The admin has no logout confirmation (its *Log out* posts directly). So the wording comes from the admin's confirmation pages (*Yes, I’m sure*, *No, take me back*) and its stock `registration/logged_out.html` ("Thanks for spending some quality time with the web site today."); Django's catalogs translate these strings once a locale is active (all but the question itself).
+    - *No, take me back*: the admin uses `history.back()` (JS). Here it is the Referer, if it is a page of this site, else *My resources*: no JS, no `?next=` on every header link, and the edit page's current `?open=` comes along (the JS keeps it in the URL). Checked in the browser.
+    - `LOGOUT_REDIRECT_URL = "/"` stays, for the admin's own logout; the new view always shows "Logged out". A GET while logged out shows "Logged out" too (e.g. *Back* after logging out).
 
 ### For you to check
 

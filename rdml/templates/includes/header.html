@@ -70,7 +70,12 @@
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li><span class="dropdown-item-text small text-body-secondary">Signed in as<br>{{ user.email }}</span></li>
                   <li><hr class="dropdown-divider"></li>
-                  <li>{% include "includes/logout_link.html" with button_class="dropdown-item" %}</li>
+                  <li>
+                    <a class="dropdown-item" href="{% url 'accounts:logout' %}">
+                      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                      Log out
+                    </a>
+                  </li>
                 </ul>
               </li>
             {% elif request.resolver_match.view_name != "accounts:login" %}

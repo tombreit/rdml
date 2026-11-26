@@ -246,7 +246,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 <div class="alert alert-warning mt-3">
     <p>
         Yellowish tinted information or function is displayed because you are logged in to the system.
-        {% include "includes/logout_link.html" with button_class="btn btn-link p-0 align-baseline" %}
+        <a href="{% url 'accounts:logout' %}">Log out</a>
         for the public view.
     </p>
 

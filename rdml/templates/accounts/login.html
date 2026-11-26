@@ -5,7 +5,7 @@
 {% block body_class %}ui-page-body{% endblock %}
 
 {% block content %}
-<div class="ui-narrow ui-login">
+<div class="ui-auth">
   <h1 class="ui-page-title">{% translate "Log in" %}</h1>
   <p class="ui-lead">{% blocktranslate with host=request.get_host %}Research Data Management at {{ host }}. Use your institute email address and password.{% endblocktranslate %}</p>
 
@@ -13,7 +13,7 @@
     <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>
   {% endif %}
 
-  <form method="post" class="ui-sheet ui-login__form">
+  <form method="post" class="ui-sheet ui-auth__form">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     <div class="ui-field">

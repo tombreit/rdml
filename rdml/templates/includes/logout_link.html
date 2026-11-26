@@ -1,8 +1,0 @@
-{# Logging out is a POST (https://docs.djangoproject.com/en/5.0/releases/4.1/#log-out-via-get). #}
-<form class="logout-form" method="post" action="{% url 'accounts:logout' %}">
-  {% csrf_token %}
-  <button type="submit" class="{{ button_class|default:'nav-link' }}">
-    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-    {% if label %}{{ label }}{% else %}Log out{% endif %}
-  </button>
-</form>

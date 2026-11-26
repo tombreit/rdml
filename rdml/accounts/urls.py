@@ -7,6 +7,8 @@ from django.urls import path
 
 from rdml.core.decorators import enforce_csp, restrict_to_ip_range
 
+from .views import LogoutView
+
 app_name = "accounts"
 
 urlpatterns = [
@@ -21,6 +23,6 @@ urlpatterns = [
         ),
         name="login",
     ),
-    # POST only (Django's LogoutView). Not IP-restricted: logging out is always allowed.
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    # GET asks, POST logs out. Not IP-restricted: logging out is always allowed.
+    path("logout/", enforce_csp(LogoutView.as_view()), name="logout"),
 ]

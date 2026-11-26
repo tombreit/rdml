@@ -5,7 +5,7 @@
  */
 
 // Pages built from rdml.ui: the desk, the sheet, titles, lists, history,
-// login. In the site bundle, so pages without an edit form need no second
+// log in and out. In the site bundle, so pages without an edit form need no second
 // stylesheet. The edit form's components live in edit.scss.
 
 .ui-page-body {
@@ -183,16 +183,23 @@
     margin: 1rem 0;
 }
 
-// Login
+// Log in, log out: one narrow column, centred on the desk.
 
-.ui-login {
+.ui-auth {
     max-width: 26rem;
+    margin: clamp(1.5rem, 8vh, 5rem) auto;
 }
 
-.ui-login__form {
+.ui-auth__form {
     padding: 1.5rem;
 
     .ui-field {
         margin-bottom: 1rem;
     }
+}
+
+.ui-auth__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }

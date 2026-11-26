@@ -1,0 +1,18 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Log out" %}{% endblock %}
+{% block body_class %}ui-page-body{% endblock %}
+
+{% block content %}
+{# The buttons use the admin's confirmation wording (delete pages), so its translations apply. #}
+<div class="ui-auth">
+  <h1 class="ui-page-title">{% translate "Log out" %}</h1>
+  <p class="ui-lead">{% translate "Are you sure you want to log out?" %}</p>
+  <form method="post" action="{% url 'accounts:logout' %}" class="ui-auth__actions">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">{% translate "Yes, I’m sure" %}</button>
+    <a class="btn btn-outline-secondary" href="{{ back_url }}">{% translate "No, take me back" %}</a>
+  </form>
+</div>
+{% endblock %}

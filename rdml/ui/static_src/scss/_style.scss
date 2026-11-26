@@ -59,12 +59,3 @@ footer {
         height: 4em;
     }
 }
-
-// Log out is a POST: a form that sits inline like a link (includes/logout_link.html).
-.logout-form {
-    display: inline;
-
-    .dropdown-menu & {
-        display: block;
-    }
-}

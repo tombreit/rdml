@@ -72,9 +72,42 @@ def test_logged_in_users_skip_the_login_page(client, curator):
     assert client.get(LOGIN).url == "/workspace/"
 
 
-def test_logout_is_post_only(client, curator):
-    client.force_login(curator)
+def templates(response):
+    return [template.name for template in response.templates]
 
-    assert client.get(LOGOUT).status_code == 405
-    assert client.post(LOGOUT).status_code == 302
+
+def test_logout_asks_first_and_enforces_the_csp(client, curator):
+    client.force_login(curator)
+    response = client.get(LOGOUT, headers={"referer": "http://testserver/workspace/resource/x/?open=methods"})
+    html = response.content.decode()
+
+    assert "accounts/logout.html" in templates(response)
+    assert "_auth_user_id" in client.session
+    assert f'<form method="post" action="{LOGOUT}"' in html
+    assert 'href="http://testserver/workspace/resource/x/?open=methods">No, take me back' in html
+    assert "'nonce-" in response.headers["Content-Security-Policy"]
+
+
+@pytest.mark.parametrize("referer", [None, "https://evil.example/"])
+def test_take_me_back_leads_to_my_resources_without_a_page_of_this_site(client, curator, referer):
+    client.force_login(curator)
+    response = client.get(LOGOUT, headers={"referer": referer} if referer else {})
+
+    assert response.context["back_url"] == "/workspace/"
+
+
+def test_logout_shows_logged_out(client, curator):
+    client.force_login(curator)
+    response = client.post(LOGOUT)
+
+    assert response.status_code == 200
+    assert "accounts/logged_out.html" in templates(response)
     assert "_auth_user_id" not in client.session
+    assert f'href="{LOGIN}">Log in again' in response.content.decode()
+
+
+def test_logout_page_tells_visitors_they_are_logged_out(client):
+    response = client.get(LOGOUT)
+
+    assert response.status_code == 200
+    assert "accounts/logged_out.html" in templates(response)

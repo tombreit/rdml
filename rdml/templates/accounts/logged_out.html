@@ -1,0 +1,14 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Logged out" %}{% endblock %}
+{% block body_class %}ui-page-body{% endblock %}
+
+{% block content %}
+{# The admin's wording (registration/logged_out.html), so its translations apply. #}
+<div class="ui-auth">
+  <h1 class="ui-page-title">{% translate "Logged out" %}</h1>
+  <p class="ui-lead">{% translate "Thanks for spending some quality time with the web site today." %}</p>
+  <a class="btn btn-primary" href="{% url 'accounts:login' %}">{% translate "Log in again" %}</a>
+</div>
+{% endblock %}

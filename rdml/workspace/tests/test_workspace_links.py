@@ -30,7 +30,7 @@ def test_header_leads_to_my_resources_and_names_the_user(client, curator):
     assert "Dashboard" not in html
     assert "Cleo Curator" in html
     assert "curator@example.org" in html
-    assert f'action="{reverse("accounts:logout")}"' in html
+    assert f'href="{reverse("accounts:logout")}"' in html
 
 
 def test_backend_link_only_for_staff(client, curator):
@@ -68,7 +68,7 @@ def test_landing_page_edit_link_only_for_those_who_may_edit(client, curator, oth
 
     assert edit in curator_html
     assert edit not in other_html
-    assert f'action="{reverse("accounts:logout")}"' in other_html
+    assert f'href="{reverse("accounts:logout")}"' in other_html
 
 
 def test_dashboard_links_my_resources(client, other_user):

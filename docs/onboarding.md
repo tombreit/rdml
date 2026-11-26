@@ -63,7 +63,7 @@ Research Data Management provides three interfaces:
 1. *Creators* and *Data files* hold one entry per person or file, each collapsed under its name; click it to open. *Add creator*, *Add data file* add an entry; tick *Remove* to delete one when saving.
 1. Dates are entered as YYYY-MM-DD, e.g. 2024-03-01.
 1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable.
-1. Your name in the top right corner opens a menu with *Log out*.
+1. Your name in the top right corner opens a menu with *Log out*; it asks once more before logging you out.
 1. Links to a section work: `…/workspace/resource/<id>/#methods` opens *Methods*; `?open=methods,legal` opens several sections.
 
 ### What only the Research Data Management administrators do
