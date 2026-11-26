@@ -29,6 +29,14 @@ def test_login_page_uses_its_own_template_and_enforces_the_csp(client):
     assert "'nonce-" in response.headers["Content-Security-Policy"]
 
 
+def test_login_page_names_the_site_not_the_project_and_has_no_login_link(client):
+    html = client.get(LOGIN).content.decode()
+
+    assert "Research Metadata Management at testserver." in html
+    assert "RDML" not in html
+    assert f'href="{LOGIN}"' not in html
+
+
 def test_login_is_restricted_to_the_allowed_ips(client, deny_all_ips):
     assert client.get(LOGIN).status_code == 403
 

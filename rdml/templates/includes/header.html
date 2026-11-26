@@ -73,7 +73,7 @@
                   <li>{% include "includes/logout_link.html" with button_class="dropdown-item" %}</li>
                 </ul>
               </li>
-            {% else %}
+            {% elif request.resolver_match.view_name != "accounts:login" %}
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'accounts:login' %}">
                   <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>

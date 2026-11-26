@@ -488,6 +488,8 @@ Third round: Bootstrap 5 form rendering, reviewed:
 17. Field errors use Bootstrap's `.invalid-feedback` (with the `<id>_error` id that Django puts into the widget's `aria-describedby`), read-only values `.form-control-plaintext` (aligned with the inputs next to them). Remaining Django error lists (non-field errors of a form or row) are styled in Bootstrap's invalid colour. Already Bootstrap before: `.form-label`, `.form-text`, `.form-control`, `.form-select`, `.form-check(-input)`, `.is-invalid`.
 18. Checked in the browser: single and multi Tom Selects with borders like the native selects, the green focus ring, and a server-side error on a Tom Select (red border, invalid icon, row opened with its error badge).
 
+19. Login page: no *Log in* link in the header there; it names the site, not the project: "Log in" with "Research Metadata Management at <host>" (`request.get_host`, the host the visitor reached, e.g. rd.csl.mpg.de; the Sites framework's domain is for DOI URLs and may be a placeholder in development). The workspace texts and the docs still say "RDML administrators" / "RDML colleagues" (open question).
+
 ### For you to check
 
 - The texts: section intros (`rdml/workspace/resources.py`), labels and help texts (`rdml/workspace/forms.py`), docs (`docs/onboarding.md`, `docs/administration.md`).

@@ -6,8 +6,8 @@
 
 {% block content %}
 <div class="ui-narrow ui-login">
-  <h1 class="ui-page-title">{% translate "Log in to RDML" %}</h1>
-  <p class="ui-lead">{% translate "Use your institute email address and password." %}</p>
+  <h1 class="ui-page-title">{% translate "Log in" %}</h1>
+  <p class="ui-lead">{% blocktranslate with host=request.get_host %}Research Metadata Management at {{ host }}. Use your institute email address and password.{% endblocktranslate %}</p>
 
   {% if form.non_field_errors %}
     <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>
