@@ -57,7 +57,7 @@ source_suffix = [".rst", ".md"]
 master_doc = "index"
 
 # General information about the project.
-project = "RDML"
+project = "Research Data Management"
 copyright = "2025, Thomas Breitner"
 author = "Thomas Breitner"
 
@@ -97,7 +97,7 @@ html_theme_options = {
     "extra_footer": '<p>Questions? <a href="mailto:t.breitner@csl.mpg.de">📧 Thomas Breitner</a></p>',
 }
 
-html_title = "RDML Docs"
+html_title = "Research Data Management Docs"
 # html_logo = "path/to/logo.png"
 # html_favicon = "path/to/favicon.ico"
 

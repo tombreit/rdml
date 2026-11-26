@@ -92,7 +92,7 @@ def resource_log_entries(resource):
 
 def person_name(user):
     if user is None:
-        return _("RDML (automatic)")
+        return _("Research Data Management (automatic)")
     return user.get_full_name() or user.email
 
 

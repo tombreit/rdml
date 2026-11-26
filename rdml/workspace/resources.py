@@ -24,7 +24,7 @@ from rdml.ui.sections import OPEN, WARNING, InlineSection, Marker, Notice, ReadO
 
 def logged_in_only(intro):
     """The intro of a section whose fields all stay off the public page."""
-    sentence = _("Visible to RDML colleagues who are logged in, not on the public page.")
+    sentence = _("Visible to colleagues who are logged in to Research Data Management, not on the public page.")
     return mark_safe(format_lazy("{}<p>{}</p>", intro, sentence))
 
 
@@ -63,7 +63,7 @@ RESOURCE_SECTIONS = (
                 "A DOI needs at least one creator. "
                 "The public landing page lists each creator with name, <strong>email address</strong> and "
                 "identifiers (ORCID, GND) from the person record.</p>"
-                "<p>Person missing, or their details wrong? Ask the RDML administrators.</p>"
+                "<p>Person missing, or their details wrong? Ask the Research Data Management administrators.</p>"
             )
         ),
         row_title="person",
@@ -78,7 +78,7 @@ RESOURCE_SECTIONS = (
             _(
                 "<p>What the study is about. The English abstract and the keywords appear on the public "
                 "landing page; both abstracts are sent to DataCite with a DOI. The subject areas are "
-                "visible to logged-in RDML colleagues only.</p>"
+                "visible to logged-in colleagues only.</p>"
             )
         ),
         recommended=("abstract_en", "cv_subject_areas", "keywords"),
@@ -187,7 +187,7 @@ RESOURCE_SECTIONS = (
         intro=mark_safe(
             _(
                 "<p>Whether the resource has a public landing page and a DOI. To publish the resource or "
-                "register a DOI, ask the RDML administrators: they check the record first.</p>"
+                "register a DOI, ask the Research Data Management administrators: they check the record first.</p>"
             )
         ),
     ),
@@ -257,7 +257,7 @@ def get_resource_notices(issues):
     """Notices from the DOI preflight ``issues`` (see :py:func:`get_doi_issues`).
 
     Missing required metadata is a warning (no DOI without it); missing
-    identifiers are open items, which the RDML administrators fix.
+    identifiers are open items, which the administrators fix.
     """
     notices = []
     for issue in issues:
@@ -265,7 +265,7 @@ def get_resource_notices(issues):
             target, message = DOI_REQUIREMENTS.get(issue.attribute, ("", issue.message))
             notices.append(Notice(WARNING, str(message), target))
         elif issue.attribute == "publisher":
-            advice = gettext("Ask the RDML administrators to add it.")
+            advice = gettext("Ask the Research Data Management administrators to add it.")
             notices.append(Notice(OPEN, f"{issue.message} {advice}", "publisher"))
         else:
             notices.append(Notice(OPEN, issue.message, issue.attribute))

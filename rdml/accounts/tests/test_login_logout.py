@@ -32,7 +32,7 @@ def test_login_page_uses_its_own_template_and_enforces_the_csp(client):
 def test_login_page_names_the_site_not_the_project_and_has_no_login_link(client):
     html = client.get(LOGIN).content.decode()
 
-    assert "Research Metadata Management at testserver." in html
+    assert "Research Data Management at testserver." in html
     assert "RDML" not in html
     assert f'href="{LOGIN}"' not in html
 

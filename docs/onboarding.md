@@ -10,16 +10,16 @@ SPDX-License-Identifier: EUPL-1.2
 
 1. Get access
 1. Open *My resources* and complete the records of your research resources
-1. Ask the RDML administrators to publish a record and to register a DOI
+1. Ask the Research Data Management administrators to publish a record and to register a DOI
 1. Done
 
 ## Interface
 
-RDML provides three interfaces:
+Research Data Management provides three interfaces:
 
 1. a public {{ '[*Frontend*]({base_url}/resource/)'.format(base_url=base_url) }} with a listing of resources and *Landing pages* for each resource
 1. *My resources*, {{ '[{base_url}/workspace/]({base_url}/workspace/)'.format(base_url=base_url) }}: where curators edit their research resources
-1. the {{ '[*Backend*]({base_url}/admin)'.format(base_url=base_url) }}, for the RDML administrators
+1. the {{ '[*Backend*]({base_url}/admin)'.format(base_url=base_url) }}, for the Research Data Management administrators
 
 ## Roles
 
@@ -32,18 +32,18 @@ RDML provides three interfaces:
 ```{note}
 *Curators* and *Creators* are different things:
 
-- *Curators*: RDML users who may **edit** a research resource.
+- *Curators*: users who may **edit** a research resource.
 - *Creators*: persons (authors) of a research resource. Only metadata, e.g. for the DOI. No login, no permissions.
 ```
 
 ## Get access
 
 1. Be in an allowed network (e.g. via VPN). Allowed IP address ranges: {{ ip_ranges_allowed }}
-1. Ask the RDML administrators for access, and tell them which research resources you curate.
+1. Ask the Research Data Management administrators for access, and tell them which research resources you curate.
 1. Log in once: {{ '[{base_url}/accounts/login/]({base_url}/accounts/login/)'.format(base_url=base_url) }}
     - Email address: *your-institute-email*
     - Password: *your-institute-password*
-1. Tell the RDML administrators that you have logged in. Only then can they add you as a curator.
+1. Tell the Research Data Management administrators that you have logged in. Only then can they add you as a curator.
 1. After logging in you land in *My resources*: it lists the research resources you curate.
 
 ## Edit a research resource
@@ -53,20 +53,20 @@ RDML provides three interfaces:
 1. Next to a section title:
     - red: errors from the last save, fix them and save again
     - *warning*: something a DOI needs is missing
-    - *open*: a recommended field is still empty, or something only the RDML administrators can add (e.g. a ROR ID)
+    - *open*: a recommended field is still empty, or something only the Research Data Management administrators can add (e.g. a ROR ID)
 1. The list of sections (on the right; on small screens behind *Sections*) shows the same: a filled dot means nothing is left to do, a half-filled dot means open items or warnings, a red dot means errors. The two small buttons above the sections open or close all of them.
 1. *Status* on the right: *Visibility* links to the public landing page once the resource is published; *Completeness* counts the recommended fields filled in; *History of changes* lists every saved change.
 1. Labels next to a field tell where its value appears:
     - *Public* (*Public once published*): on the public landing page
     - *DOI*: sent to DataCite with the DOI; DataCite's metadata is public
-    - no label: only RDML colleagues who are logged in see it
+    - no label: only colleagues who are logged in see it
 1. *Creators* and *Data files* hold one entry per person or file, each collapsed under its name; click it to open. *Add creator*, *Add data file* add an entry; tick *Remove* to delete one when saving.
 1. Dates are entered as YYYY-MM-DD, e.g. 2024-03-01.
 1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable.
 1. Your name in the top right corner opens a menu with *Log out*.
 1. Links to a section work: `…/workspace/resource/<id>/#methods` opens *Methods*; `?open=methods,legal` opens several sections.
 
-### What only the RDML administrators do
+### What only the Research Data Management administrators do
 
 Ask them to:
 
@@ -76,18 +76,18 @@ Ask them to:
 - publish a research resource (*Visibility*), register or update a DOI
 - link related research resources
 
-## Publish (RDML administrators)
+## Publish (Research Data Management administrators)
 
 1. Backend › Research resource › *WORKFLOW* › check *Is public*.
 1. Save.
 1. The landing page is now listed in the {{ '[*Frontend*]({base_url}/resource/)'.format(base_url=base_url) }}.
 
-## DOIs (RDML administrators)
+## DOIs (Research Data Management administrators)
 
 1. Requirements:
     - the research resource is public (to register a DOI or make it findable; afterwards the resource must stay public)
     - at least one creator
-    - permission to register DOIs (RDML administrators)
+    - permission to register DOIs (Research Data Management administrators)
 1. Research resource › *Register DOI* (or *Update DOI*).
 1. DOI states:
     - *draft*: reserved, can be deleted

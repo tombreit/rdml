@@ -356,8 +356,9 @@ def test_notices_for_missing_metadata(curator_client, resource, person):
     assert "Abstract (English) is not set yet." in notices_of(response, "description")
     assert "A DOI needs at least one creator." in notices_of(response, "creators")
     assert "A DOI needs the resource type, e.g. “Survey data”." in notices_of(response, "publication")
-    assert "Publisher 'Publisher' has no ROR ID. Ask the RDML administrators to add it." in notices_of(
-        response, "basics"
+    assert (
+        "Publisher 'Publisher' has no ROR ID. Ask the Research Data Management administrators to add it."
+        in notices_of(response, "basics")
     )
 
     CreatorPerson.objects.create(resource=resource, person=person)

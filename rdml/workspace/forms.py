@@ -129,7 +129,9 @@ class ResourceEditForm(LinkCheckMixin, EditForm):
             "website": _("Checked when you save: the address must be reachable."),
             "abstract_en": _("A short description: research question, design, data."),
             "cv_subject_areas": _("Choose from the list; type to search."),
-            "keywords": _("Choose from the existing keywords. A keyword missing? Ask the RDML administrators."),
+            "keywords": _(
+                "Choose from the existing keywords. A keyword missing? Ask the Research Data Management administrators."
+            ),
             "data_collection_start_at": _("Only month and year count: pick the first day of the month."),
             "data_collection_end_at": _("Only month and year count: pick the first day of the month."),
             "sample_size": _("The number of units in the sample."),

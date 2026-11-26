@@ -6,7 +6,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 # Administration
 
-For RDML administrators. For users see [Onboarding](onboarding).
+For Research Data Management administrators. For users see [Onboarding](onboarding).
 
 ## Access layers
 
@@ -18,7 +18,7 @@ Every layer must be passed:
     - Setting: `RDML_EDIT_ALLOWED_IP_RANGES` (`.env`)
 1. **LDAP login**
     - Username: institute email (LDAP `mail`)
-    - The RDML user is created at the first login.
+    - The user is created at the first login.
 1. **LDAP groups → user flags**, set at *every* login:
     - `AUTH_LDAP_GROUP_STAFF`: active + staff (may log in to the backend)
     - `AUTH_LDAP_GROUP_SUPERUSERS`: active + staff + superuser
@@ -48,7 +48,7 @@ Group names are examples. They must match the LDAP group names in `AUTH_LDAP_MIR
 ```{note}
 *Curators* ≠ *Creators*:
 
-- `Resource.curators`: RDML users. Grants edit permission.
+- `Resource.curators`: users who may log in. Grants edit permission.
 - `Resource.creators`: persons (*Organization › Persons*). DataCite metadata only. No login, no permissions.
 ```
 

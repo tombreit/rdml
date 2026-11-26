@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2025 Thomas Breitner
 SPDX-License-Identifier: EUPL-1.2
 -->
 
-# RDML Documentation
+# Research Data Management: documentation
 
 ::::{grid} 1 2 2 3
 :gutter: 1 1 1 2
@@ -13,7 +13,7 @@ SPDX-License-Identifier: EUPL-1.2
 :link: about
 :link-type: doc
 
-About RDML reasearch data management
+About research data management at the institute
 
 +++
 [About »](about)
@@ -23,7 +23,7 @@ About RDML reasearch data management
 :link: onboarding
 :link-type: doc
 
-Get started with RDML
+Get started with Research Data Management
 
 +++
 [Onboarding »](onboarding)
