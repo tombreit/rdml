@@ -20,7 +20,7 @@ Web based research metadata managment tool & DOI manager & DOI landing pages gen
     1. Collect metadata for projects
     1. Assign valid, unique and "speaking" identifiers to projects
     1. Provide web based admin interface for research meta data
-    1. Provide stripped down interface for researchers to maintain data for their projects
+    1. *My resources* (`/workspace/`): an interface for researchers (curators) to maintain the data of their projects, without admin permissions
     1. Provide workflow for research data managers to verify/validate/publish dirty data from researchers
 - **Manage research-related metadata**
     - Persons

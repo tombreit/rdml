@@ -101,7 +101,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
         >
             <img class="landing-icon" src="{% static 'img/doi-logo.svg' %}" alt="">
             {{ resource.dataciteresource.doi }}
-            <i class="fa-regular fa-copy"></i>
+            <i class="fa-solid fa-copy" aria-hidden="true"></i>
         </span>
         <span class="badge rounded-pill text-bg-warning mx-2" title="DOI state">
             {{ resource.dataciteresource.get_state_display|default:"Unknown" }}

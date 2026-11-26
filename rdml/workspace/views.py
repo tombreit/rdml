@@ -241,7 +241,7 @@ def resource_history(request, resource):
     ]
     context = {
         "resource": resource,
-        "edit_url": reverse("workspace:resource_edit", args=[resource.pk]),
+        "edit_url": edit_url(resource),
         "page": page,
         "entries": entries,
     }

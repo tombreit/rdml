@@ -11,7 +11,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 ## Goals & Features
 
-- **Manage research projects** (Django admin interface)
+- **Manage research projects**
    1. Collect metadata for projects
    1. Assign valid, unique and "speaking" identifiers to projects
    1. Provide web based admin interface for research meta data
@@ -166,7 +166,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 ./manage.py migrate
-./manage.py createsueruser
+./manage.py createsuperuser
 ```
 
 Generate static assets (sources in `rdml/ui/static_src/`, output in `rdml/static/dist/`):
@@ -207,7 +207,7 @@ Run the task consumer (DataCite batch updates; in production the pod's `worker` 
     - Set the LDAP groups you'd like to use in RDML in your `.env` file: `AUTH_LDAP_MIRROR_GROUPS_LIST`
     - `AUTH_LDAP_GROUP_STAFF` and `AUTH_LDAP_GROUP_SUPERUSERS` are required
 - Authentification
-    - RDML authenticates users against the local Django user database and a configured LDAP instance (see `env-template`)
+    - RDML authenticates users against the local Django user database and a configured LDAP instance (see `env.template`)
 - Runtime specific configuration (Login with your created superuser account)
     - Site: *Home > Sites*
         - Set a Django sites instance that fits your environment
@@ -349,7 +349,8 @@ The depp host's Apache always *sets* `X-Forwarded-Proto: https` and Caddy passes
 trusts that header (`SECURE_PROXY_SSL_HEADER`) for the scheme of the client's connection.
 
 The one header that does need care is `X-Forwarded-For`: it carries the real
-client IP, which gates `RDML_EDIT_ALLOWED_IP_RANGES` and access to `/admin/`.
+client IP, which `RDML_EDIT_ALLOWED_IP_RANGES` checks for the backend, the login,
+the workspace and the DOI manager.
 RDML takes its *first* entry. `mod_proxy` *appends* to a client-supplied value,
 so the public reverse proxy must discard it first — otherwise a client can
 prepend an allowed IP and bypass the restriction. Behind it, the depp host's

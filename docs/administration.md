@@ -39,7 +39,7 @@ Every layer must be passed:
 
 | Role | LDAP groups | Django group |
 |------|-------------|--------------|
-| *Curator* | `AUTH_LDAP_GROUP_STAFF` + `rdml-editors` | `rdml-editors` |
+| *Curator* | `AUTH_LDAP_GROUP_STAFF`; also `rdml-editors` to work in the backend | none; `rdml-editors` for the backend |
 | *Administrator* | `AUTH_LDAP_GROUP_STAFF` + `rdml-admins` | `rdml-admins` |
 | *Superuser* | `AUTH_LDAP_GROUP_SUPERUSERS` | – |
 
@@ -82,7 +82,7 @@ What a curator without further permissions gets:
 1. No *Audit*. Needs `auditlog | log entry | Can view`.
 1. Cannot add research resources. Needs `research | research resource | Can add`.
 1. Cannot delete research resources. Superusers only, regardless of permissions.
-1. The header shows *Backend* only to staff users, *Dashboard* only to users with `research | research resource | Can change`.
+1. The header shows *Backend* only to staff users.
 
 These rules are covered by `rdml/research/tests/test_curator_permissions.py`.
 

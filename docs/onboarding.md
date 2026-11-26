@@ -19,7 +19,7 @@ Research Data Management provides three interfaces:
 
 1. a public {{ '[*Frontend*]({base_url}/resource/)'.format(base_url=base_url) }} with a listing of resources and *Landing pages* for each resource
 1. *My resources*, {{ '[{base_url}/workspace/]({base_url}/workspace/)'.format(base_url=base_url) }}: where curators edit their research resources
-1. the {{ '[*Backend*]({base_url}/admin)'.format(base_url=base_url) }}, for the Research Data Management administrators
+1. the {{ '[*Backend*]({base_url}/admin/)'.format(base_url=base_url) }}, for the Research Data Management administrators
 
 ## Roles
 

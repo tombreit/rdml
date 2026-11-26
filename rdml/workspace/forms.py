@@ -132,8 +132,12 @@ class ResourceEditForm(LinkCheckMixin, EditForm):
             "keywords": _(
                 "Choose from the existing keywords. A keyword missing? Ask the Research Data Management administrators."
             ),
-            "data_collection_start_at": _("Only month and year count: pick the first day of the month."),
-            "data_collection_end_at": _("Only month and year count: pick the first day of the month."),
+            "data_collection_start_at": _(
+                "Only month and year count: enter the first day of the month, e.g. 2024-03-01."
+            ),
+            "data_collection_end_at": _(
+                "Only month and year count: enter the first day of the month, e.g. 2024-03-01."
+            ),
             "sample_size": _("The number of units in the sample."),
             "cv_geographic_areas": _("Type a country or region name to search (ISO 3166)."),
             "geographic_area_specified": _("Areas the list does not cover, or more detail."),
