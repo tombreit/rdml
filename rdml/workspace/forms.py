@@ -12,7 +12,18 @@ from rdml.ui.widgets import LookupSelectMultiple
 
 
 def date_input():
-    return forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
+    """A date as YYYY-MM-DD. A text input: <input type="date"> shows the browser's locale format."""
+    return forms.DateInput(
+        format="%Y-%m-%d",
+        attrs={
+            "placeholder": "YYYY-MM-DD",
+            "pattern": r"\d{4}-\d{2}-\d{2}",
+            "title": "YYYY-MM-DD",
+            "inputmode": "numeric",
+            "maxlength": "10",
+            "autocomplete": "off",
+        },
+    )
 
 
 class ResourceEditForm(LinkCheckMixin, EditForm):

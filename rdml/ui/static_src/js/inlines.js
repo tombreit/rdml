@@ -4,7 +4,15 @@
 
 // Inline rows: "Add" clones the formset's empty form from its <template>
 // (prefix __prefix__, as in the Django admin) and counts it in TOTAL_FORMS.
-// Removing is the row's DELETE checkbox: no script needed.
+// A row's header shows the value of its title field
+// (data-inline-title-field) while the user fills it in. Removing is the
+// row's DELETE checkbox: no script needed.
+
+const titleOf = (control) => {
+  if (!control.value) return '';
+  if (control instanceof HTMLSelectElement) return control.selectedOptions[0]?.textContent.trim() ?? '';
+  return control.value.trim();
+};
 
 export const ROW_ADDED = 'ui:row-added';
 
@@ -17,6 +25,17 @@ export function init(root) {
     const max = inline.querySelector(`input[name="${prefix}-MAX_NUM_FORMS"]`);
     const add = inline.querySelector('[data-inline-add]');
     if (!template || !rows || !total || !add) continue;
+
+    const titleField = inline.dataset.inlineTitleField;
+    if (titleField) {
+      const updateTitle = (event) => {
+        if (!event.target.name?.endsWith(`-${titleField}`)) return;
+        const title = event.target.closest('[data-inline-row]')?.querySelector('[data-inline-title]');
+        if (title) title.textContent = titleOf(event.target) || title.dataset.newTitle;
+      };
+      inline.addEventListener('input', updateTitle);
+      inline.addEventListener('change', updateTitle);
+    }
 
     add.hidden = false;
     add.addEventListener('click', () => {

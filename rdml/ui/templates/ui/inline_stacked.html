@@ -1,5 +1,5 @@
 {% load i18n %}
-<div class="ui-inline" data-inline="{{ section.formset.prefix }}">
+<div class="ui-inline" data-inline="{{ section.formset.prefix }}" data-inline-title-field="{{ section.row_title_field }}">
   {{ section.formset.management_form }}
   {{ section.formset.non_form_errors }}
   <ol class="ui-inline__rows" data-inline-rows>
@@ -14,17 +14,23 @@
 </div>
 
 {% partialdef inline-row %}
+{# A collapsible row. Remove sits outside the <summary>: controls inside a summary toggle it. #}
 <li class="ui-inline__row" data-inline-row>
-  <div class="ui-inline__head">
-    <h3 class="ui-inline__title">{{ bound_row.title|default:_("New entry") }}</h3>
-    {% if bound_row.form.DELETE %}
-      <label class="ui-inline__remove">
-        {{ bound_row.form.DELETE.as_widget }} {% translate "Remove" %}
-      </label>
-    {% endif %}
-  </div>
-  {% for hidden in bound_row.form.hidden_fields %}{{ hidden }}{% endfor %}
-  {{ bound_row.form.non_field_errors }}
-  {% for row in bound_row.rows %}{% include "ui/section.html#field-row" %}{% endfor %}
+  <details class="ui-inline__details"{% if bound_row.is_open %} open{% endif %}>
+    <summary class="ui-inline__summary">
+      <h3 class="ui-inline__title" data-inline-title data-new-title="{{ section.new_row_title }}">{{ bound_row.title }}</h3>
+      {% if bound_row.error_count %}<span class="ui-badge ui-badge--error">{% blocktranslate count counter=bound_row.error_count %}{{ counter }} error{% plural %}{{ counter }} errors{% endblocktranslate %}</span>{% endif %}
+    </summary>
+    <div class="ui-inline__body">
+      {% for hidden in bound_row.form.hidden_fields %}{{ hidden }}{% endfor %}
+      {{ bound_row.form.non_field_errors }}
+      {% for row in bound_row.rows %}{% include "ui/section.html#field-row" %}{% endfor %}
+    </div>
+  </details>
+  {% if bound_row.form.DELETE %}
+    <label class="ui-inline__remove">
+      {{ bound_row.form.DELETE.as_widget }} {% translate "Remove" %}
+    </label>
+  {% endif %}
 </li>
 {% endpartialdef %}

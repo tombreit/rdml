@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models import Q
 from django.forms import all_valid
 from django.http import Http404
@@ -229,20 +229,26 @@ def describe_entry(entry):
 
 
 def describe_changes(entry):
-    """``[(field label, old, new)]``; for many-to-many changes old/new are the removed/added objects."""
+    """``[(field label, old, new)]`` of a log entry.
+
+    Values as auditlog displays them (choices, related objects), dates as
+    stored (YYYY-MM-DD); for many-to-many changes the removed or added objects.
+    """
     model = entry.content_type.model_class()
+    display = entry.changes_display_dict if model else {}
     changes = []
-    m2m = {name: change for name, change in entry.changes_dict.items() if isinstance(change, dict)}
-    for name, change in m2m.items():
+    for name, change in entry.changes_dict.items():
         try:
-            label = model._meta.get_field(name).verbose_name
+            field = model._meta.get_field(name)
         except (AttributeError, FieldDoesNotExist):
-            label = name  # The model or field no longer exists.
-        objects = ", ".join(change.get("objects", []))
-        if change.get("operation") == "delete":
-            changes.append((label, objects, ""))
+            field = None  # The model or field no longer exists.
+        label = getattr(field, "verbose_name", name)
+        if isinstance(change, dict):  # many-to-many
+            objects = ", ".join(change.get("objects", []))
+            old, new = (objects, "") if change.get("operation") == "delete" else ("", objects)
+        elif isinstance(field, models.DateField) and not isinstance(field, models.DateTimeField):
+            old, new = change
         else:
-            changes.append((label, "", objects))
-    if not m2m:
-        changes = [(label, values[0], values[1]) for label, values in entry.changes_display_dict.items()]
+            old, new = display.get(label, change)
+        changes.append((label, "" if old == "None" else old, "" if new == "None" else new))
     return changes

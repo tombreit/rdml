@@ -93,7 +93,8 @@
     }
 }
 
-// Inline rows (creators, data files)
+// Inline rows (creators, data files): each a <details>; Remove sits in the
+// header's corner, outside the <summary>.
 
 .ui-inline__rows {
     padding: 0;
@@ -102,8 +103,8 @@
 }
 
 .ui-inline__row {
-    padding: 1rem 1.25rem 0.25rem;
-    margin-bottom: 1rem;
+    position: relative;
+    margin-bottom: 0.75rem;
     border: 1px solid $hairline;
     border-radius: $radius-input;
 
@@ -115,19 +116,37 @@
             text-decoration: line-through;
         }
 
-        .ui-row {
+        .ui-inline__body {
             opacity: 0.5;
         }
     }
 }
 
-.ui-inline__head {
+.ui-inline__summary {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 0.75rem;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+    padding: 0.7rem 7rem 0.7rem 1rem; // room for Remove
+
+    @include summary-chevron(0.45rem);
+
+    &:hover .ui-inline__title {
+        color: $institute-green;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $institute-green;
+        outline-offset: -2px;
+    }
+
+    .ui-inline__details[open] > & {
+        border-bottom: 1px solid $hairline;
+    }
+}
+
+.ui-inline__body {
+    padding: 1rem 1.25rem 0.25rem;
 }
 
 .ui-inline__title {
@@ -139,6 +158,9 @@
 }
 
 .ui-inline__remove {
+    position: absolute;
+    top: 0.7rem;
+    right: 1rem;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -149,6 +171,11 @@
     .form-check-input {
         margin: 0;
     }
+}
+
+.ui-marker__image {
+    width: 0.8rem;
+    height: 0.8rem;
 }
 
 // Tom Select: same height and radius as the other inputs.

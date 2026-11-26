@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 <div class="ui-field{% if field.errors %} ui-field--invalid{% endif %}" data-field="{{ field.html_name }}"{% if field.recommended %} data-recommended{% endif %}>
   {% if field.widget_type == "checkbox" %}
     <div class="form-check">
@@ -18,5 +18,5 @@
   {{ field.errors }}
 </div>
 {% partialdef markers %}{% for marker in field.markers %}
-  <span class="ui-marker ui-marker--{{ marker.key }}">{% if marker.icon %}<i class="fa-solid fa-{{ marker.icon }}" aria-hidden="true"></i> {% endif %}{{ marker.label }}<span class="visually-hidden">: {{ marker.description }}</span></span>
+  <span class="ui-marker ui-marker--{{ marker.key }}">{% if marker.image %}<img class="ui-marker__image" src="{% static marker.image %}" alt="">{% elif marker.icon %}<i class="fa-solid fa-{{ marker.icon }}" aria-hidden="true"></i>{% endif %} {{ marker.label }}<span class="visually-hidden">: {{ marker.description }}</span></span>
 {% endfor %}{% endpartialdef %}

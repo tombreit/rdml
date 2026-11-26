@@ -6,7 +6,8 @@
 // - the open sections go into ?open= and the form's hidden input, so a
 //   reload, a shared link and the redirect after saving keep them open
 // - the section of the #hash target opens
-// - the section of an invalid field opens, so the browser can show its message
+// - the section (and the inline row) of an invalid field opens, so the browser
+//   can show its message
 // - expand all, collapse all
 
 const SECTION = 'details[data-section]';
@@ -38,8 +39,9 @@ export function init(root) {
   form.addEventListener(
     'invalid',
     (event) => {
-      const section = event.target.closest(SECTION);
-      if (section) section.open = true;
+      for (let details = event.target.closest('details'); details; details = details.parentElement.closest('details')) {
+        details.open = true;
+      }
     },
     true,
   );

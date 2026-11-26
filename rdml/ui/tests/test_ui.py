@@ -345,3 +345,37 @@ def test_section_and_toc_templates_render(resource, person):
     assert "data-recommended" in html
     assert 'href="#creators"' in toc
     assert toc.count("data-badges-for") == 3
+
+
+@pytest.mark.django_db
+def test_stored_rows_start_collapsed_new_and_invalid_rows_open(resource, person):
+    creator = CreatorPerson.objects.create(resource=resource, person=person)
+    _basics, _description, creators = bind(resource)
+
+    (row,) = creators.forms
+    assert (row.title, row.is_open, row.error_count) == ("Example, Ada", False, 0)
+    assert (creators.empty_form.title, creators.empty_form.is_open) == ("New entry", True)
+
+    data = {
+        **form_data(resource, TitleForm),
+        **management("creators", 1, initial=1),
+        "creators-0-id": str(creator.pk),
+        "creators-0-resource": str(resource.pk),
+        "creators-0-person": "",
+    }
+    _basics, _description, creators = bind(resource, data)
+    (row,) = creators.forms
+    assert (row.is_open, row.error_count) == (True, 1)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("plain_static_storage")
+def test_markers_show_an_image_or_an_icon(resource):
+    doi = Marker("doi", "DOI", "Sent to DataCite", image="img/doi-logo.svg")
+    public = Marker("public", "Public", "Shown publicly", icon="globe")
+    basics, _description, _creators = bind(resource, markers={"title_en": [public, doi]})
+
+    html = basics.rows[0][0].as_field_group()
+
+    assert '<img class="ui-marker__image" src="/static/img/doi-logo.svg" alt="">' in html
+    assert '<i class="fa-solid fa-globe" aria-hidden="true"></i>' in html

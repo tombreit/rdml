@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+import datetime
 import uuid
 from types import SimpleNamespace
 
@@ -283,6 +284,19 @@ def test_sidebar_links_the_public_page_and_the_history(curator_client, resource)
     resource.save()
     html = curator_client.get(edit_url(resource)).content.decode()
     assert f'<a href="{landing_page}">Public</a>' in html
+
+
+def test_dates_are_entered_and_shown_as_iso(curator_client, resource):
+    resource.date_start = datetime.date(2020, 1, 2)
+    resource.save()
+    html = curator_client.get(edit_url(resource)).content.decode()
+
+    assert 'name="date_start" value="2020-01-02" placeholder="YYYY-MM-DD"' in html
+    assert 'src="/static/img/doi-logo.svg"' in html  # the DOI marker
+
+    curator_client.post(edit_url(resource), post_data(resource, date_start="2021-03-04"))
+    history = curator_client.get(history_url(resource)).content.decode()
+    assert "<td>2020-01-02</td><td>2021-03-04</td>" in history
 
 
 def test_only_an_invalid_post_marks_the_form_unsaved(curator_client, resource):

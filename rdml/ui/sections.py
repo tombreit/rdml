@@ -40,12 +40,14 @@ class Marker:
     :param key: CSS hook (``ui-marker--<key>``).
     :param description: For screen readers, instead of a tooltip.
     :param icon: A Font Awesome icon name, e.g. ``"globe"``.
+    :param image: Instead of ``icon``: a static file, e.g. ``"img/doi-logo.svg"``.
     """
 
     key: str
     label: str
     description: str
     icon: str = ""
+    image: str = ""
 
 
 @dataclass(frozen=True)
@@ -82,9 +84,12 @@ class Section:
 class InlineSection:
     """A section holding an inline formset (stacked rows).
 
+    Each row collapses; its header shows the value of ``row_title``.
+
     :param id: Also the formset's prefix and its key in ``formsets``.
     :param fields: The layout of each row, as in :py:class:`Section`.
-    :param row_title: The field whose value titles an existing row.
+    :param row_title: The (required) field whose value titles a row.
+    :param new_row_title: The title of a row without that value yet.
     """
 
     id: str
@@ -92,16 +97,22 @@ class InlineSection:
     fields: tuple = ()
     intro: str = ""
     row_title: str = ""
+    new_row_title: str = ""
     add_label: str = ""
 
 
 @dataclass
 class BoundRow:
-    """One form of an inline formset with its layout."""
+    """One form of an inline formset with its layout.
+
+    Stored rows start collapsed; new rows and rows with errors open.
+    """
 
     form: object
     title: str
     rows: list
+    error_count: int = 0
+    is_open: bool = False
 
 
 @dataclass
@@ -120,6 +131,8 @@ class BoundSection:
     forms: list = field(default_factory=list)
     empty_form: BoundRow = None
     add_label: str = ""
+    new_row_title: str = ""
+    row_title_field: str = ""
 
     @property
     def is_inline(self):
@@ -194,11 +207,17 @@ def _rows(form, fields, readonly_values, markers, prefix=""):
     return [[_item(form, name, readonly_values, markers, f"{prefix}{name}") for name in row] for row in _layout(fields)]
 
 
-def _row_title(form, field_name, existing):
-    """The stored value of ``field_name``, e.g. the person of a creator row."""
-    if existing and field_name:
-        return str(getattr(form.instance, field_name, "") or "")
-    return ""
+def _bind_row(row_form, section, markers, new_row_title, existing):
+    title = str(getattr(row_form.instance, section.row_title, "") or "") if existing and section.row_title else ""
+    deleted = bool(getattr(row_form, "cleaned_data", {}).get("DELETE"))
+    error_count = 0 if deleted else len(row_form.errors)
+    return BoundRow(
+        form=row_form,
+        title=title or new_row_title,
+        rows=_rows(row_form, section.fields, {}, markers, f"{section.id}."),
+        error_count=error_count,
+        is_open=not existing or error_count > 0,
+    )
 
 
 def bind_sections(sections, *, form, formsets=None, readonly_values=None, notices=(), open_ids=(), markers=None):
@@ -237,18 +256,13 @@ def bind_sections(sections, *, form, formsets=None, readonly_values=None, notice
         if isinstance(section, InlineSection):
             formset = formsets[section.id]
             bound.formset = formset
+            bound.new_row_title = section.new_row_title or _("New entry")
+            bound.row_title_field = section.row_title
             bound.forms = [
-                BoundRow(
-                    row_form,
-                    _row_title(row_form, section.row_title, index < formset.initial_form_count()),
-                    _rows(row_form, section.fields, {}, markers, f"{section.id}."),
-                )
+                _bind_row(row_form, section, markers, bound.new_row_title, index < formset.initial_form_count())
                 for index, row_form in enumerate(formset.forms)
             ]
-            empty_form = formset.empty_form
-            bound.empty_form = BoundRow(
-                empty_form, "", _rows(empty_form, section.fields, {}, markers, f"{section.id}.")
-            )
+            bound.empty_form = _bind_row(formset.empty_form, section, markers, bound.new_row_title, existing=False)
             bound.add_label = section.add_label or _("Add another")
             bound.error_count = formset.total_error_count()
         else:

@@ -15,7 +15,7 @@
         {% with entry=item.entry %}
           <li class="ui-history__entry">
             <p class="ui-history__head">
-              <time datetime="{{ entry.timestamp|date:'c' }}">{{ entry.timestamp|date:"j M Y, H:i" }}</time>
+              <time datetime="{{ entry.timestamp|date:'c' }}">{{ entry.timestamp|date:"Y-m-d H:i" }}</time>
               <span class="ui-history__who">{{ item.who }}</span>
             </p>
             <p class="ui-history__what">{{ item.what }}</p>

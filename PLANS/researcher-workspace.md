@@ -472,6 +472,13 @@ Requested after the first review of the running pages:
 7. *Backend* in the header shows only for `is_staff` users (*Dashboard* still needs the change permission). Note: curators get staff status from LDAP, so most logged-in users see it.
 8. The logged-in user appears in the header as a Bootstrap dropdown: name (or email), the menu shows "Signed in as <email>" and *Log out* (POST form). The header items are now proper `<li class="nav-item">` elements.
 
+Second round:
+
+9. Inline rows collapse (`<details>` per row). Stored rows start collapsed, new rows and rows with errors open (with an error badge). The header shows the row's required field (`InlineSection.row_title`: the person, the file name), live while it is filled in (`inlines.js`); rows without a value show `new_row_title` ("New creator", "New data file"). *Remove* stays visible in the header's corner, outside the `<summary>` (controls inside a summary toggle it).
+10. Dates are `YYYY-MM-DD` everywhere in the workspace: inputs are text inputs with `placeholder`/`pattern` YYYY-MM-DD (a native `<input type="date">` always shows the browser's locale format, e.g. 01/01/2023, so it can't do this; the trade-off is the lost date picker), and *Last saved*, *Last updated*, the history's times and date changes (auditlog's display gave "Jan. 1, 2023") use the same format.
+11. The *DOI* marker shows the project's DOI logo (`img/doi-logo.svg`): `Marker` got an optional `image` (static path) next to `icon`.
+12. **Pitfall 7, corrected**: the open animation of sections transitioned `content-visibility`; while that runs, fields of a just opened section are not focusable, so for a section closed since page load the browser logged "An invalid form control … is not focusable" and showed nothing. The earlier check passed only because that section had just been closed and was still mid-transition. Now only the opacity fades in; checked for a field in a closed section, a collapsed row, and a collapsed row in a closed section.
+
 ### For you to check
 
 - The texts: section intros (`rdml/workspace/resources.py`), labels and help texts (`rdml/workspace/forms.py`), docs (`docs/onboarding.md`, `docs/administration.md`).

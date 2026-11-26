@@ -60,7 +60,8 @@ RDML provides three interfaces:
     - *Public* (*Public once published*): on the public landing page
     - *DOI*: sent to DataCite with the DOI; DataCite's metadata is public
     - no label: only RDML colleagues who are logged in see it
-1. *Creators* and *Data files* hold one entry per person or file: *Add creator*, *Add data file*; tick *Remove* to delete an entry when saving.
+1. *Creators* and *Data files* hold one entry per person or file, each collapsed under its name; click it to open. *Add creator*, *Add data file* add an entry; tick *Remove* to delete one when saving.
+1. Dates are entered as YYYY-MM-DD, e.g. 2024-03-01.
 1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable.
 1. Your name in the top right corner opens a menu with *Log out*.
 1. Links to a section work: `…/workspace/resource/<id>/#methods` opens *Methods*; `?open=methods,legal` opens several sections.

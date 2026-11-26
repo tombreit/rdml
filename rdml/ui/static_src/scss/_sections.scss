@@ -6,6 +6,31 @@
 
 // Sections (<details>) on the sheet, their counters and notices.
 
+// The toggle of a <summary>: a chevron pointing right, down when open.
+@mixin summary-chevron($size: 0.55rem) {
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::before {
+        flex: none;
+        width: $size;
+        height: $size;
+        margin-right: 0.15rem;
+        content: "";
+        border-right: 2px solid $pencil;
+        border-bottom: 2px solid $pencil;
+        transform: rotate(-45deg);
+    }
+
+    details[open] > &::before {
+        transform: rotate(45deg);
+    }
+}
+
 .ui-section {
     scroll-margin-top: 4rem; // below the mobile bar
 
@@ -31,12 +56,13 @@
     }
 }
 
+// Opening fades the content in; closing is instant. No transition of
+// content-visibility: while it runs, fields in a just opened section are not
+// focusable, and the browser can't point to an invalid one (pitfall 7).
 @media (prefers-reduced-motion: no-preference) {
     .ui-section::details-content {
         opacity: 0;
-        transition:
-            opacity 0.2s ease,
-            content-visibility 0.2s allow-discrete;
+        transition: opacity 0.2s ease;
     }
 
     .ui-section[open]::details-content {
@@ -50,28 +76,8 @@
     align-items: center;
     gap: 0.5rem 1rem;
     padding: 1rem 1.5rem;
-    cursor: pointer;
-    list-style: none;
 
-    &::-webkit-details-marker {
-        display: none;
-    }
-
-    // Chevron: points right when closed, down when open.
-    &::before {
-        flex: none;
-        width: 0.55rem;
-        height: 0.55rem;
-        margin-right: 0.15rem;
-        content: "";
-        border-right: 2px solid $pencil;
-        border-bottom: 2px solid $pencil;
-        transform: rotate(-45deg);
-    }
-
-    .ui-section[open] > &::before {
-        transform: rotate(45deg);
-    }
+    @include summary-chevron;
 
     &:hover .ui-section__title {
         color: $institute-green;

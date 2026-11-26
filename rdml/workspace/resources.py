@@ -67,6 +67,7 @@ RESOURCE_SECTIONS = (
             )
         ),
         row_title="person",
+        new_row_title=_("New creator"),
         add_label=_("Add creator"),
     ),
     Section(
@@ -134,6 +135,7 @@ RESOURCE_SECTIONS = (
             )
         ),
         row_title="filename",
+        new_row_title=_("New data file"),
         add_label=_("Add data file"),
     ),
     Section(
@@ -323,7 +325,7 @@ def field_markers(resource):
         gettext("Shown on the public landing page"),
         icon="globe",
     )
-    doi = Marker("doi", gettext("DOI"), gettext("Sent to DataCite with the DOI"), icon="fingerprint")
+    doi = Marker("doi", gettext("DOI"), gettext("Sent to DataCite with the DOI"), image="img/doi-logo.svg")
     markers = defaultdict(list)
     for name in PUBLIC_FIELDS:
         markers[name].append(public)
