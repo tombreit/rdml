@@ -51,7 +51,8 @@ function fadeOut(elem) {
     }, 500);
 }
 
-document.getElementById('copy-doi').addEventListener('click', function() {
+// Only resources with a DOI have the copy button.
+document.getElementById('copy-doi')?.addEventListener('click', function() {
     const copyDoiElement = document.getElementById('copy-doi');
     const doiLink = copyDoiElement.getAttribute('data-href');
     const doiCopySuccess = document.getElementById("copy-doi-status");

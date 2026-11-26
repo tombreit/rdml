@@ -263,6 +263,7 @@ def test_errors_open_their_section(curator_client, resource):
     assert response.status_code == 200
     html = response.content.decode()
     assert 'id="basics" data-section data-state="error" open' in html
+    assert "The start date cannot be later than the end date." in html
     assert "Not saved." in html
     assert 'name="open" value="basics,legal"' in html
 

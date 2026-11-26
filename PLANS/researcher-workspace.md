@@ -435,10 +435,10 @@ Question → decision (step).
 29. **`datacite_contributor_type` in the creator rows** (the plan listed it) → left out of the workspace: DataCite creators have no type, so the field is neither public nor sent to DataCite (drift test), and `tmp/TODO.md` already plans to drop it. It stays in the admin; new rows get the model default (9).
 30. `tmp/TODO.md` → the workspace item is removed, but the file is excluded from git (`.git/info/exclude`), so the change is local only (9).
 
-### Findings: problems in existing code (not changed)
+### Findings: problems in existing code
 
-1. **Landing page JS error** for resources without a DOI: `TypeError: Cannot read properties of null (reading 'addEventListener')` from its inline copy-DOI script (expects `#copy-doi`). One `?.` fixes it.
-2. **Reversed date message**: `Resource.clean()` and `ContributionBase.clean()` say "The start date cannot be earlier than the end date." when the start lies *after* the end. Should read "cannot be later than".
+1. **Landing page JS error** for resources without a DOI: `TypeError: Cannot read properties of null (reading 'addEventListener')` from its inline copy-DOI script (expects `#copy-doi`). **Fixed afterwards** (own commit): `?.`; checked in the browser with and without a DOI.
+2. **Reversed date message**: `Resource.clean()` and `ContributionBase.clean()` said "The start date cannot be earlier than the end date." when the start lies *after* the end. **Fixed afterwards** (own commit): "cannot be later than", plus the comments above both checks; a workspace test asserts the message.
 3. `CreatorPerson.__str__` (person, position with sort weight, resource) becomes the history's object name: "Added creator Example, Ada (PI (weight: 500)) → slug: title". A shorter `__str__` would also tidy the admin.
 4. The DOI warning "Creator … has no affiliation" cannot occur: `Person.organization` is required and the builder falls back to it; only "… with a ROR ID" appears.
 5. The public landing page shows creators' email addresses (known from the plan; the Creators intro now says so).
@@ -448,7 +448,7 @@ Question → decision (step).
 
 1. **Keywords**: curators can't add new ones in the workspace (the admin allowed it with *add keyword*). Tom Select's `create` option and a small endpoint would allow it, if wanted.
 2. **Browser tests**: the manual checks below ran in headless Chromium through a ~60-line DevTools-protocol script kept only in the scratchpad. Playwright tests would make the JS behaviour repeatable in CI.
-3. **Site-wide CSP**: the new pages enforce `CSP_DIRECTIVES` without violations. Fixing the landing page's inline script (finding 1) and its `style=` attributes would let the whole site switch `SECURE_CSP_REPORT_ONLY` to `SECURE_CSP`, and `enforce_csp` could go.
+3. **Site-wide CSP**: the new pages enforce `CSP_DIRECTIVES` without violations. Moving the landing page's inline script into the bundle and removing its `style=` attributes would let the whole site switch `SECURE_CSP_REPORT_ONLY` to `SECURE_CSP`, and `enforce_csp` could go.
 4. **Live completeness**: the status block's *Completeness* line updates on save only; the counters and TOC nodes update live.
 5. **A second module** (e.g. contributors or related resources) is the moment to check whether a viewset abstraction pays off (see *Context*).
 6. `ContributorPerson` already has `get_additional_data()` (inherited); registering it with auditlog would need no further change.

@@ -60,10 +60,10 @@ class ContributionBase(ResourceBaseModel):
     contribution_end_date = models.DateField(blank=True, null=True)
 
     def clean(self):
-        # Don't allow start dates before end dates
+        # Don't allow start dates after end dates
         start, end = self.contribution_start_date, self.contribution_end_date
         if start and end and start > end:
-            msg = _("The start date cannot be earlier than the end date.")
+            msg = _("The start date cannot be later than the end date.")
             raise ValidationError({"contribution_start_date": msg, "contribution_end_date": msg})
 
     def get_additional_data(self):
@@ -546,9 +546,9 @@ class Resource(ResourceBaseModel):
 
     def clean(self):
         errors = {}
-        # Don't allow start dates before end dates
+        # Don't allow start dates after end dates
         if self.date_start and self.date_completed and self.date_start > self.date_completed:
-            msg = _("The start date cannot be earlier than the end date.")
+            msg = _("The start date cannot be later than the end date.")
             errors.update({"date_start": msg, "date_completed": msg})
 
         # A registered or findable DOI resolves to the landing page, which
