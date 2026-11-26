@@ -8,6 +8,9 @@
   <div>
     <h1 class="ui-page-title">{% translate "My resources" %}</h1>
     {% include "ui/messages.html" %}
+    {% if perms.research.add_researchresource %}
+      <p><a class="btn btn-primary" href="{% url 'workspace:resource_new' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {% translate "New research resource" %}</a></p>
+    {% endif %}
 
     {% if rows %}
       <p class="ui-lead">{% blocktranslate count counter=rows|length %}You curate {{ counter }} research resource. Open it to complete or correct its record.{% plural %}You curate {{ counter }} research resources. Open one to complete or correct its record.{% endblocktranslate %}</p>

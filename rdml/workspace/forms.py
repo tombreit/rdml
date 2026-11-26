@@ -2,13 +2,20 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+import uuid
+
 from django import forms
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
+from rdml.accounts.directory import DirectoryUnavailable, find_in_directory
 from rdml.research.forms import LinkCheckMixin
 from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.forms import EditForm, edit_inlineformset_factory
-from rdml.ui.widgets import LookupSelectMultiple
+from rdml.ui.widgets import EmailLookupSelectMultiple, LookupSelectMultiple
 
 
 def date_input():
@@ -146,6 +153,147 @@ class ResourceEditForm(LinkCheckMixin, EditForm):
             "datacite_resource_type_general": _("DataCite's general type, usually Dataset."),
             "datacite_resource_type": _("A precise term that pairs with the general type, e.g. “Survey data”."),
         }
+
+
+def user_label(user):
+    """A user as the curators field shows them: "Ada Example (ada@example.org)"."""
+    name = user.get_full_name()
+    return f"{name} ({user.email})" if name else user.email
+
+
+class CuratorsField(forms.ModelMultipleChoiceField):
+    """Curators: users picked in the lookup, or institute email addresses.
+
+    An address of an active user stands for that user. Any other address is
+    looked up in the institute directory: found, it becomes an unsaved user
+    (names from the directory, no password: they log in with the directory),
+    or a deactivated user activated again. :py:class:`CuratorsFormMixin`
+    saves them with the form, so nothing is created while the form is invalid.
+    """
+
+    widget = EmailLookupSelectMultiple
+
+    def __init__(self, **kwargs):
+        super().__init__(queryset=get_user_model().objects.filter(is_active=True), **kwargs)
+
+    def label_from_instance(self, obj):
+        return user_label(obj)
+
+    def clean(self, value):
+        value = self.prepare_value(value) or []
+        if not isinstance(value, (list, tuple)):
+            raise ValidationError(self.error_messages["invalid_list"], code="invalid_list")
+        emails = {str(item).strip().lower() for item in value if "@" in str(item)}
+        pks = [item for item in value if "@" not in str(item)]
+        users = list(self._check_values(pks)) if pks else []
+        errors = []
+        for email in sorted(emails):
+            try:
+                users.append(self.user_for_email(email))
+            except ValidationError as error:
+                errors.append(error)
+        if errors:
+            raise ValidationError(errors)
+        if self.required and not users:
+            raise ValidationError(self.error_messages["required"], code="required")
+        self.run_validators(value)
+        return users
+
+    def user_for_email(self, email):
+        validate_email(email)
+        user = get_user_model().objects.filter(email__iexact=email).first()
+        if user is not None and user.is_active:
+            return user
+        try:
+            found = find_in_directory(email)
+        except DirectoryUnavailable:
+            raise ValidationError(
+                _("The institute directory cannot be reached. Try again later."), code="directory_unavailable"
+            ) from None
+        if found is None:
+            raise ValidationError(
+                _("%(email)s is not in the institute directory."), code="not_in_directory", params={"email": email}
+            )
+        if user is None:
+            user = get_user_model()(email=email)
+            user.set_unusable_password()
+        user.first_name = found.get("first_name", "")
+        user.last_name = found.get("last_name", "")
+        user.is_active = True
+        user.from_directory = True
+        return user
+
+
+class CuratorsFormMixin:
+    """Saves the users :py:class:`CuratorsField` brought from the directory, then the curators."""
+
+    def _save_m2m(self):
+        users = get_user_model().objects
+        curators = []
+        for user in self.cleaned_data["curators"]:
+            if getattr(user, "from_directory", False):
+                # Added by someone else since the form was checked: take theirs.
+                if user.pk is None and (existing := users.filter(email__iexact=user.email).first()):
+                    user = existing
+                else:
+                    user.save()
+            curators.append(user)
+        self.cleaned_data["curators"] = curators
+        super()._save_m2m()
+
+
+CURATORS_HELP_TEXT = _(
+    "The people who edit this record in <em>My resources</em>. Type a name to search, or the institute "
+    "email address of someone who has not logged in yet: they are looked up in the institute directory when "
+    "you save, and can log in afterwards."
+)
+SLUG_HELP_TEXT = _(
+    "Part of the landing page address: /resource/&lt;identifier&gt;/. "
+    "Lowercase letters, digits and hyphens, e.g. civic-panel."
+)
+
+
+class ResourceAdminEditForm(CuratorsFormMixin, ResourceEditForm):
+    """The curator's fields, plus what administrators set: the identifier and the curators.
+
+    Only for users with ``research.change_researchresource`` (see the view).
+    """
+
+    curators = CuratorsField(label=_("Curators"), required=False, help_text=CURATORS_HELP_TEXT)
+
+    class Meta(ResourceEditForm.Meta):
+        fields = [*ResourceEditForm.Meta.fields, "slug", "curators"]
+        labels = {**ResourceEditForm.Meta.labels, "slug": _("Short identifier")}
+        help_texts = {**ResourceEditForm.Meta.help_texts, "slug": SLUG_HELP_TEXT}
+
+
+class ResourceCreateForm(CuratorsFormMixin, EditForm):
+    """A new research resource: what it needs before curators can complete it."""
+
+    curators = CuratorsField(label=_("Curators"), required=False, help_text=CURATORS_HELP_TEXT)
+
+    class Meta:
+        model = ResearchResource
+        fields = ["title_en", "slug", "publisher", "organizational_unit", "curators"]
+        labels = {
+            "title_en": ResourceEditForm.Meta.labels["title_en"],
+            "slug": _("Short identifier"),
+        }
+        help_texts = {
+            "title_en": ResourceEditForm.Meta.help_texts["title_en"],
+            "slug": format_lazy("{} {}", SLUG_HELP_TEXT, _("Empty: a random identifier.")),
+            "publisher": ResourceEditForm.Meta.help_texts["publisher"],
+            "organizational_unit": ResourceEditForm.Meta.help_texts["organizational_unit"],
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        slug = self.fields["slug"]
+        # Not the model's default (a UUID) in the input: empty means random.
+        slug.required, slug.initial, slug.show_hidden_initial = False, None, False
+
+    def clean_slug(self):
+        return self.cleaned_data["slug"] or str(uuid.uuid4())
 
 
 class CreatorForm(EditForm):

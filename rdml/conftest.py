@@ -51,6 +51,17 @@ def no_linkcheck(monkeypatch):
 
 
 @pytest.fixture
+def directory(monkeypatch):
+    """The institute directory for the curators field: add ``{email: fields}`` to it.
+
+    Nobody else is found. No LDAP in tests.
+    """
+    people = {}
+    monkeypatch.setattr("rdml.workspace.forms.find_in_directory", lambda email: people.get(email))
+    return people
+
+
+@pytest.fixture
 def publisher(db):
     return Organization.objects.create(name="Publisher", slug="publisher", ror_id="https://ror.org/04a8rd767")
 
@@ -83,8 +94,9 @@ def resource(publisher, organizational_unit):
 
 @pytest.fixture
 def curator(django_user_model, resource):
+    """A curator as RDML adds them: no staff status, no permissions."""
     user = django_user_model.objects.create_user(email="curator@example.org", password="secret")
-    user.first_name, user.last_name, user.is_staff = "Cleo", "Curator", True
+    user.first_name, user.last_name = "Cleo", "Curator"
     user.save()
     resource.curators.add(user)
     return user
@@ -92,10 +104,7 @@ def curator(django_user_model, resource):
 
 @pytest.fixture
 def other_user(django_user_model):
-    user = django_user_model.objects.create_user(email="other@example.org", password="secret")
-    user.is_staff = True
-    user.save()
-    return user
+    return django_user_model.objects.create_user(email="other@example.org", password="secret")
 
 
 # Resource fields without a sentinel: workflow state, users, and the

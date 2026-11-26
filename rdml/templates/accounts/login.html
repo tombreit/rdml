@@ -25,5 +25,13 @@
     </div>
     <button type="submit" class="btn btn-primary">{% translate "Log in" %}</button>
   </form>
+  {# The data steward's address: Backend › Organization › Branding. #}
+  <p class="ui-lead mt-3">
+    {% if branding_data_steward_email %}
+      {% blocktranslate with email=branding_data_steward_email %}No access yet? Ask the <a href="mailto:{{ email }}">Research Data Management administrators</a> to add you as a curator of your research resource.{% endblocktranslate %}
+    {% else %}
+      {% translate "No access yet? Ask the Research Data Management administrators to add you as a curator of your research resource." %}
+    {% endif %}
+  </p>
 </div>
 {% endblock %}

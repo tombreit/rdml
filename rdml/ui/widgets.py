@@ -45,3 +45,26 @@ class LookupWidgetMixin:
 
 class LookupSelectMultiple(LookupWidgetMixin, forms.SelectMultiple):
     pass
+
+
+class EmailLookupSelectMultiple(LookupSelectMultiple):
+    """A :py:class:`LookupSelectMultiple` that also takes typed email addresses.
+
+    The browser offers to add what the user types once it looks like an email
+    address (``data-create="email"``, lookups.js); the field decides what an
+    address means. Submitted addresses stay selected when the form is shown
+    again with errors.
+    """
+
+    def build_attrs(self, base_attrs, extra_attrs=None):
+        attrs = super().build_attrs(base_attrs, extra_attrs)
+        attrs["data-create"] = "email"
+        return attrs
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        options = groups[0][1]
+        for item in value:
+            if isinstance(item, str) and "@" in item:
+                options.append(self.create_option(name, item, item, True, len(options)))
+        return groups

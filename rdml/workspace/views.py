@@ -9,7 +9,7 @@ from auditlog.models import LogEntry
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.core.paginator import Paginator
 from django.db import models, transaction
 from django.db.models import Count, Q
@@ -28,9 +28,17 @@ from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.lookups import lookup_response
 from rdml.ui.sections import ReadOnlyField, bind_sections, parse_open_ids
 
-from .forms import CreatorFormSet, FileFormSet, ResourceEditForm
+from .forms import (
+    CreatorFormSet,
+    CuratorsField,
+    FileFormSet,
+    ResourceAdminEditForm,
+    ResourceCreateForm,
+    ResourceEditForm,
+)
 from .resources import (
     LOOKUPS,
+    NEW_RESOURCE_SECTIONS,
     RESOURCE_SECTIONS,
     count_recommended,
     doi_display,
@@ -44,16 +52,37 @@ from .resources import (
 SECTION_IDS = {section.id for section in RESOURCE_SECTIONS}
 M2M_FIELDS = {field.name for field in ResearchResource._meta.many_to_many}
 
+# Administrators: they edit every resource, its identifier and curators.
+CHANGE_PERMISSION = "research.change_researchresource"
+ADD_PERMISSION = "research.add_researchresource"
+CURATOR_SEARCH_FIELDS = ("first_name", "last_name", "email")
+
 
 def workspace_page(view_func):
     """Logged in, from an allowed IP range, never cached, CSP enforced."""
     return login_required(restrict_to_ip_range(never_cache(enforce_csp(view_func))))
 
 
+def permission_page(*perms):
+    """A workspace page for users with one of ``perms``; others get a 403."""
+
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if not any(request.user.has_perm(perm) for perm in perms):
+                raise PermissionDenied
+            return view_func(request, *args, **kwargs)
+
+        wrapper.checks_permission = True
+        return workspace_page(wrapper)
+
+    return decorator
+
+
 def editable_resources(user):
     """The resources ``user`` may edit here: those they curate, or all with the admin's change permission."""
     resources = ResearchResource.objects.all()
-    if user.has_perm("research.change_researchresource"):
+    if user.has_perm(CHANGE_PERMISSION):
         return resources
     return resources.filter(curators=user)
 
@@ -139,7 +168,7 @@ def home(request):
         for resource in resources
     ]
     context = {"rows": rows}
-    if request.user.has_perm("research.change_researchresource"):
+    if request.user.has_perm(CHANGE_PERMISSION):
         context["totals"] = resource_totals()
     return TemplateResponse(request, "workspace/home.html", context)
 
@@ -164,7 +193,13 @@ def resource_edit(request, resource):
     data = request.POST if request.method == "POST" else None
     open_ids = parse_open_ids((data or request.GET).get("open"), RESOURCE_SECTIONS)
     lookup_urls = {name: reverse("workspace:resource_lookup", args=[resource.pk, name]) for name in LOOKUPS}
-    form = ResourceEditForm(data, instance=resource, lookup_urls=lookup_urls)
+    # Curators never get the administrators' fields: an explicit choice, not a field filter.
+    if request.user.has_perm(CHANGE_PERMISSION):
+        form_class = ResourceAdminEditForm
+        lookup_urls["curators"] = reverse("workspace:curator_lookup")
+    else:
+        form_class = ResourceEditForm
+    form = form_class(data, instance=resource, lookup_urls=lookup_urls)
     formsets = {
         "creators": CreatorFormSet(data, instance=resource, prefix="creators"),
         "files": FileFormSet(data, instance=resource, prefix="files"),
@@ -215,6 +250,29 @@ def resource_edit(request, resource):
         "last_editor": person_name(last_entry.actor) if last_entry else "",
     }
     return TemplateResponse(request, "workspace/resource_edit.html", context)
+
+
+@permission_page(ADD_PERMISSION)
+def resource_new(request):
+    """A new research resource: title, identifier, publisher, unit, curators. Then its edit page."""
+    data = request.POST if request.method == "POST" else None
+    form = ResourceCreateForm(data, lookup_urls={"curators": reverse("workspace:curator_lookup")})
+    if data is not None and form.is_valid():
+        with transaction.atomic():
+            resource = form.save()
+        messages.success(request, _("Research resource created. Complete its record, or tell its curators."))
+        return redirect(edit_url(resource))
+
+    sections = bind_sections(NEW_RESOURCE_SECTIONS, form=form, open_ids=[NEW_RESOURCE_SECTIONS[0].id])
+    return TemplateResponse(request, "workspace/resource_new.html", {"form": form, "sections": sections})
+
+
+@require_GET
+@permission_page(ADD_PERMISSION, CHANGE_PERMISSION)
+def curator_lookup(request):
+    """JSON for the curators field: active users, by name or email address."""
+    field = CuratorsField()
+    return lookup_response(request, field.queryset, CURATOR_SEARCH_FIELDS, label=field.label_from_instance)
 
 
 @require_GET

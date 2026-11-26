@@ -21,9 +21,11 @@ AUTH_LDAP_SERVER_URI = env.str("AUTH_LDAP_SERVER_URI")
 AUTH_LDAP_BIND_DN = env.str("AUTH_LDAP_BIND_DN")
 AUTH_LDAP_BIND_PASSWORD = env.str("AUTH_LDAP_BIND_PASSWORD")
 
-# First check LDAPBackend, than ModelBackend
+# First check LDAPBackend, than ModelBackend. RDML's LDAPBackend creates
+# unknown users at login only if they are staff in the directory (below);
+# curators are added in My resources first.
 AUTHENTICATION_BACKENDS = [
-    "django_auth_ldap.backend.LDAPBackend",
+    "rdml.accounts.backends.LDAPBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
 AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
@@ -47,10 +49,9 @@ AUTH_LDAP_GROUP_SEARCH = LDAPSearchUnion(
 # https://django-auth-ldap.readthedocs.io/en/latest/groups.html#limiting-access
 AUTH_LDAP_MIRROR_GROUPS = env.list("AUTH_LDAP_MIRROR_GROUPS_LIST")
 
+# Set at every login. Not is_active: RDML decides who may log in, the
+# directory checks the password (rdml.accounts.backends).
 AUTH_LDAP_USER_FLAGS_BY_GROUP = {
-    "is_active": (
-        LDAPGroupQuery(env.str("AUTH_LDAP_GROUP_SUPERUSERS")) | LDAPGroupQuery(env.str("AUTH_LDAP_GROUP_STAFF"))
-    ),
     "is_staff": (
         LDAPGroupQuery(env.str("AUTH_LDAP_GROUP_SUPERUSERS")) | LDAPGroupQuery(env.str("AUTH_LDAP_GROUP_STAFF"))
     ),

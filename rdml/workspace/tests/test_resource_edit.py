@@ -18,7 +18,7 @@ from rdml.organization.models import Organization
 from rdml.research.models import CreatorPerson, FileInfo, RelatedResource, ResearchResource
 from rdml.ui.sections import Section
 from rdml.workspace import urls as workspace_urls
-from rdml.workspace.forms import CreatorFormSet, FileFormSet, ResourceEditForm
+from rdml.workspace.forms import CreatorFormSet, FileFormSet, ResourceAdminEditForm, ResourceEditForm
 from rdml.workspace.resources import RESOURCE_SECTIONS
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage", "no_linkcheck")]
@@ -32,10 +32,10 @@ def history_url(resource):
     return reverse("workspace:resource_history", args=[resource.pk])
 
 
-def post_data(resource, **changes):
+def post_data(resource, form_class=ResourceEditForm, **changes):
     """The POST data of the unchanged edit page, plus ``changes``."""
     data = {}
-    form = ResourceEditForm(instance=resource)
+    form = form_class(instance=resource)
     for name in form.fields:
         value = form[name].value()
         data[name] = [str(v) for v in value] if isinstance(value, list) else ("" if value is None else str(value))
@@ -127,8 +127,10 @@ def test_unknown_resources_are_a_404(curator_client):
 def test_every_resource_view_checks_access_through_editable_resource():
     for pattern in workspace_urls.urlpatterns:
         assert isinstance(pattern, URLPattern)
-        if pattern.name != "home":
+        if "<uuid:pk>" in str(pattern.pattern):
             assert getattr(pattern.callback, "checks_resource_access", False), pattern.name
+        elif pattern.name != "home":
+            assert getattr(pattern.callback, "checks_permission", False), pattern.name
 
 
 def test_workspace_urls_live_under_workspace_and_leave_the_landing_page(resource):
@@ -372,8 +374,8 @@ def test_notices_for_missing_metadata(curator_client, resource, person):
 # Resource fields the workspace never edits, with the reason.
 NOT_IN_THE_WORKSPACE = {
     "is_public": "admins publish (read-only in the publication section)",
-    "slug": "admins set it (read-only in the publication section)",
-    "curators": "admins assign curators (shown in the status block)",
+    "slug": "admins set it (ResourceAdminEditForm; read-only for curators)",
+    "curators": "admins assign curators (ResourceAdminEditForm; read-only for curators)",
     "creators": "edited as rows: the creators section",
     "contributors": "not part of the workspace yet",
     "child_resources": "related resources stay admin-only for now",
@@ -398,6 +400,8 @@ def test_every_resource_field_is_in_one_section_or_excluded_on_purpose():
     assert len(section_names) == len(set(section_names)), "a field is in two sections"
     assert form_fields <= set(section_names)
     assert model_fields == form_fields | set(NOT_IN_THE_WORKSPACE)
+    assert set(ResourceAdminEditForm.base_fields) == form_fields | {"slug", "curators"}
+    assert {"slug", "curators"} <= set(section_names)
 
 
 def markers_of(response, name):
@@ -420,3 +424,41 @@ def test_markers_tell_public_and_doi_fields(curator_client, resource):
     resource.is_public = True
     resource.save()
     assert markers_of(curator_client.get(edit_url(resource)), "title_en") == ["Public", "DOI"]
+
+
+# Administrators: identifier and curators
+
+
+def test_admins_change_the_identifier_and_the_curators(client, admin, resource, curator, other_user, directory):
+    directory["nia.neu@example.org"] = {"first_name": "Nia", "last_name": "Neu"}
+    client.force_login(admin)
+    data = post_data(
+        resource,
+        form_class=ResourceAdminEditForm,
+        slug="renamed",
+        curators=[str(other_user.pk), "nia.neu@example.org"],
+    )
+
+    response = client.post(edit_url(resource), data)
+
+    assert response.status_code == 302, response.context and response.context["form"].errors
+    resource.refresh_from_db()
+    assert resource.slug == "renamed"
+    assert {user.email for user in resource.curators.all()} == {"other@example.org", "nia.neu@example.org"}
+    assert LogEntry.objects.filter(object_pk=str(resource.pk), actor=admin, changes__has_key="curators").exists()
+
+
+def test_admins_get_the_curators_field_curators_see_the_names(client, admin, curator, resource):
+    client.force_login(admin)
+    admin_html = client.get(edit_url(resource)).content.decode()
+    client.force_login(curator)
+    response = client.get(edit_url(resource))
+
+    assert 'name="curators"' in admin_html
+    assert f'data-lookup-url="{reverse("workspace:curator_lookup")}"' in admin_html
+    assert 'name="slug"' in admin_html
+    html = response.content.decode()
+    assert 'name="curators"' not in html
+    assert 'name="slug"' not in html
+    curators = next(section for section in response.context["sections"] if section.id == "curators")
+    assert curators.rows[0][0].value == "Cleo Curator"

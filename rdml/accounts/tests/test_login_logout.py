@@ -5,6 +5,8 @@
 import pytest
 from django.urls import reverse
 
+from rdml.organization.models import Branding
+
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage")]
 
 LOGIN = "/accounts/login/"
@@ -111,3 +113,19 @@ def test_logout_page_tells_visitors_they_are_logged_out(client):
 
     assert response.status_code == 200
     assert "accounts/logged_out.html" in templates(response)
+
+
+def test_login_page_links_the_data_steward_for_access(client):
+    Branding.objects.create(data_steward_email="datasteward@acme.example")
+
+    html = client.get(LOGIN).content.decode()
+
+    assert '<a href="mailto:datasteward@acme.example">Research Data Management administrators</a>' in html
+
+
+def test_login_page_names_the_administrators_without_a_data_steward(client):
+    Branding.objects.create()
+
+    html = client.get(LOGIN).content.decode()
+
+    assert "No access yet? Ask the Research Data Management administrators to add you" in html

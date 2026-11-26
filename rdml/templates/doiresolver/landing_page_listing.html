@@ -27,9 +27,14 @@ tr:hover .reveal { visibility: visible; }
         <div class="alert alert-warning">
             Listing {{ resources_public.count }} of {{ resources_all_count }} resources. 
             <br>
+            {% if request.user.is_staff %}
             <a href="{% url 'admin:research_researchresource_changelist' %}?is_public__exact=0">
                 {{ resources_suppressed_count }} resources
-            </a> suppressed because they are marked as <code>not public</code>.
+            </a>
+            {% else %}
+            {{ resources_suppressed_count }} resources
+            {% endif %}
+            suppressed because they are marked as <code>not public</code>.
         </div>
     {% endif %}
 {% endif %}

@@ -192,6 +192,33 @@ RESOURCE_SECTIONS = (
             )
         ),
     ),
+    Section(
+        "curators",
+        _("Curators"),
+        fields=("curators",),
+        intro=logged_in_only(
+            _(
+                "<p>The people who edit this record in <em>My resources</em>. The Research Data Management "
+                "administrators add and remove curators.</p>"
+            )
+        ),
+    ),
+)
+
+# The page of a new resource (administrators): what a resource needs before
+# its curators complete it on the edit page.
+NEW_RESOURCE_SECTIONS = (
+    Section(
+        "new",
+        _("New research resource"),
+        fields=("title_en", "slug", "publisher", "organizational_unit", "curators"),
+        intro=mark_safe(
+            _(
+                "<p>The title, the identifier, who publishes it and the curators. Everything else follows "
+                "on the next page, or the curators fill it in. The resource stays private until you publish it.</p>"
+            )
+        ),
+    ),
 )
 
 # Remote lookups (widget LookupSelectMultiple): field name -> search fields. The
@@ -315,6 +342,9 @@ def readonly_values(resource, issues):
         ),
         "doi": ReadOnlyField(_("DOI"), doi_display(resource)),
         "doi_readiness": ReadOnlyField(_("DOI readiness"), readiness),
+        "curators": ReadOnlyField(
+            _("Curators"), ", ".join(user.get_full_name() or user.email for user in resource.curators.all())
+        ),
     }
 
 

@@ -1,0 +1,51 @@
+{% extends "_base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "New research resource" %} – {% translate "My resources" %}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'dist/edit.css' %}">
+  <script type="module" src="{% static 'dist/edit.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+  <div>
+    <header class="ui-page__head">
+      <h1 class="ui-page-title">{% translate "New research resource" %}</h1>
+    </header>
+
+    {% include "ui/messages.html" %}
+    {% if form.is_bound and sections.error_count or sections.page_errors %}
+      <div class="alert alert-danger" role="alert">
+        <p class="mb-1"><strong>{% translate "Not created." %}</strong>
+        {% blocktranslate count counter=sections.error_count %}{{ counter }} field needs a fix. Fix it, then create again.{% plural %}{{ counter }} fields need a fix. Fix them, then create again.{% endblocktranslate %}</p>
+        {% if sections.page_errors %}<ul class="mb-0">{% for error in sections.page_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="ui-form" autocomplete="off" data-edit-form{% if form.is_bound %} data-unsaved{% endif %}>
+      {% csrf_token %}
+      <div class="ui-sheet">
+        {% for section in sections %}{% include "ui/section.html" %}{% endfor %}
+      </div>
+      <div class="ui-savebar">
+        <span class="ui-savebar__state" data-dirty-message aria-live="polite"></span>
+        <a class="btn btn-outline-secondary" href="{% url 'workspace:home' %}">{% translate "Cancel" %}</a>
+        <button type="submit" class="btn btn-primary" data-save-button>{% translate "Create" %}</button>
+      </div>
+    </form>
+  </div>
+
+  <aside class="ui-page__aside" aria-label="{% translate 'Next steps' %}">
+    <div class="ui-aside__block">
+      <h2 class="ui-aside__title">{% translate "Next steps" %}</h2>
+      <ol>
+        <li>{% translate "Create the resource. Its edit page opens: add more now, or leave it to the curators." %}</li>
+        <li>{% translate "Tell the curators. They log in with their institute email address and password, and find the resource in My resources." %}</li>
+        <li>{% translate "Once the record is complete: publish it and register a DOI." %}</li>
+      </ol>
+    </div>
+  </aside>
+</div>
+{% endblock %}

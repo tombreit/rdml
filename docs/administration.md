@@ -17,19 +17,20 @@ Every layer must be passed:
     - Allowed IP address ranges: {{ ip_ranges_allowed }}
     - Setting: `RDML_EDIT_ALLOWED_IP_RANGES` (`.env`)
 1. **LDAP login**
-    - Username: institute email (LDAP `mail`)
-    - The user is created at the first login.
+    - Username: institute email (LDAP `mail`). LDAP checks the password.
+    - May log in: users Research Data Management knows and who are *Active*.
+    - Unknown users are created at their first login only if they are in `AUTH_LDAP_GROUP_STAFF` or `AUTH_LDAP_GROUP_SUPERUSERS` (administrators). Everybody else is refused until an administrator adds them as a curator, see [Onboard a curator](#onboard-a-curator).
 1. **LDAP groups → user flags**, set at *every* login:
-    - `AUTH_LDAP_GROUP_STAFF`: active + staff (may log in to the backend)
-    - `AUTH_LDAP_GROUP_SUPERUSERS`: active + staff + superuser
-    - In none of these groups: inactive, login fails.
-    - Manual changes of these flags in the backend are overwritten at the next login.
+    - `AUTH_LDAP_GROUP_STAFF`: staff (may log in to the backend)
+    - `AUTH_LDAP_GROUP_SUPERUSERS`: staff + superuser
+    - In none of these groups: neither. Curators need no LDAP group.
+    - Manual changes of these flags in the backend are overwritten at the next login. *Active* is not: Research Data Management manages it, see [Offboard a person](#offboard-a-person).
 1. **Django groups → model permissions**
     - LDAP groups listed in `AUTH_LDAP_MIRROR_GROUPS_LIST` are mirrored as Django groups. Membership is synced at every login.
     - Permissions are assigned to these groups: *Backend › Accounts › Groups*
     - No groups or permissions are created automatically. See [Group permissions](#group-permissions).
 1. **Curators** (per research resource)
-    - A curator may edit this research resource in *My resources* ({{ '[{base_url}/workspace/]({base_url}/workspace/)'.format(base_url=base_url) }}), without any model permission.
+    - A curator may edit this research resource in *My resources* ({{ '[{base_url}/workspace/]({base_url}/workspace/)'.format(base_url=base_url) }}), without any model permission and without staff status.
     - In the backend, being a curator is not sufficient alone. See [Curators](#curators).
 1. **DOI permission**
     - `doimanager | datacite resource | Can register and update DOI records`
@@ -39,7 +40,7 @@ Every layer must be passed:
 
 | Role | LDAP groups | Django group |
 |------|-------------|--------------|
-| *Curator* | `AUTH_LDAP_GROUP_STAFF`; also `rdml-editors` to work in the backend | none; `rdml-editors` for the backend |
+| *Curator* | none; `AUTH_LDAP_GROUP_STAFF` + `rdml-editors` only to work in the backend | none; `rdml-editors` for the backend |
 | *Administrator* | `AUTH_LDAP_GROUP_STAFF` + `rdml-admins` | `rdml-admins` |
 | *Superuser* | `AUTH_LDAP_GROUP_SUPERUSERS` | – |
 
@@ -56,16 +57,18 @@ Group names are examples. They must match the LDAP group names in `AUTH_LDAP_MIR
 
 ### In *My resources* (`/workspace/`)
 
-Being a curator is the only permission needed. A curator (staff via LDAP, see [Access layers](#access-layers)) can, for each research resource they curate:
+Being a curator is the only permission needed: no LDAP group, no staff status. A curator can, for each research resource they curate:
 
-1. Edit all fields except *Is public*, *Slug* and *Curators* (shown read-only).
+1. Edit all fields except *Is public*, *Short identifier* (slug) and *Curators* (shown read-only).
 1. Add, change and remove creators and data files descriptions.
 1. Pick persons, organizations and vocabulary entries from the existing lists. New persons, organizations and keywords: administrators add them in the backend.
 1. See the history of the research resource, its creators and data files.
 
 They cannot add research resources, publish them, register DOIs or edit related resources.
 
-Users with `research | research resource | Can change` (administrators, superusers) can open **every** research resource in the workspace, e.g. to see what a researcher sees. *My resources* lists only the resources they curate themselves; beside the list it shows them the numbers of all research resources (with and without DOI, public and not public), each linked to its list in the backend.
+Users with `research | research resource | Can change` (administrators, superusers) can open **every** research resource in the workspace, e.g. to see what a researcher sees. They also edit the *Short identifier* and the *Curators* there. *My resources* lists only the resources they curate themselves; beside the list it shows them the numbers of all research resources (with and without DOI, public and not public), each linked to its list in the backend.
+
+Users with `research | research resource | Can add` get *New research resource* on *My resources*, see [Add a research resource](#add-a-research-resource).
 
 :::{figure} ./_static/rdml-workspace-home.png
 :alt: My resources of an administrator: two research resources, and the numbers of all research resources on the right
@@ -121,7 +124,20 @@ Curators who only use *My resources* need none of these permissions. `rdml-edito
     - doimanager | datacite resource | Can register and update DOI records
     - doimanager | datacite batch run | Can run DataCite batch metadata updates, see [DataCite batch update](#datacite-batch-update)
 
-## Onboard a new person
+## Onboard a curator
+
+No LDAP group, no backend. In *My resources*:
+
+1. Network: the person must work from an allowed IP range (e.g. via VPN).
+1. Open the research resource (or create it: [Add a research resource](#add-a-research-resource)) › *Curators*.
+1. Type the person's name; someone who has never logged in: type their institute email address and choose *Add … from the institute directory*.
+1. Save. A new person is looked up in the institute directory and gets an account with their name from there. An address the directory does not know is an error; nothing is saved.
+1. Tell the person: they log in with their institute email address and password, and *My resources* lists their research resources.
+1. If the person is also an author: create or check *Backend › Organization › Persons* (name, email, ORCID, organization).
+
+Adding a deactivated user as a curator activates them again.
+
+## Onboard an administrator
 
 1. Network: the person must work from an allowed IP range (e.g. via VPN).
 1. Ask IT to add the person to the LDAP groups of the role, see [Roles](#roles).
@@ -131,14 +147,12 @@ Curators who only use *My resources* need none of these permissions. `rdml-edito
     - *Active*, *Staff status* checked
     - *Groups*: expected Django group
     - Group missing: LDAP group listed in `AUTH_LDAP_MIRROR_GROUPS_LIST`?
-1. If the person is also an author: create or check *Backend › Organization › Persons* (name, email, ORCID, organization).
-1. For each research resource: *WORKFLOW › Curators* › add the user.
-1. The person checks: *My resources* lists their research resources; open and save one.
 
 ## Offboard a person
 
-1. Ask IT to remove the person from the LDAP groups. The account is deactivated at the next login attempt.
-1. Remove the user from *Curators* of their research resources: *Backend › Research resources › filter by curators*.
+1. *Backend › Accounts › Users* › the person › uncheck *Active*. They are logged out at once and cannot log in again. An account disabled in the institute directory cannot log in either.
+1. Remove the user from *Curators* of their research resources: *Curators* on the research resource in *My resources*, or *Backend › Research resources › filter by curators*.
+1. Administrators: also ask IT to remove them from the LDAP groups. Removed from the groups, they lose staff and superuser at their next login, but stay *Active* until unchecked.
 
 ## DataCite batch update
 
@@ -188,10 +202,20 @@ Without a pod (development): `./manage.py run_huey`. Or `HUEY_IMMEDIATE=True` in
 
 ## Add a research resource
 
-1. Check or create:
+Needs `research | research resource | Can add`.
+
+1. Check or create in the backend:
     - *Organization* (publisher)
     - *Organizational unit*
     - *Persons* for all creators
-1. *Backend › Research resources › Add*
-1. Fill in the required fields, add curators, save.
+1. *My resources* › *New research resource*
+1. Title, short identifier (empty: a random one), publisher, organizational unit, curators (as in [Onboard a curator](#onboard-a-curator)) › *Create*.
+1. The edit page of the new research resource opens: add more, or leave it to the curators.
 1. Tell the curators. Further steps: [Onboarding](onboarding).
+
+:::{figure} ./_static/rdml-workspace-new.png
+:alt: The page New research resource: title, short identifier, publisher, organizational unit, and the curators field offering to add an email address from the institute directory
+:width: 100%
+
+*New research resource*: a curator who has never logged in is added by their institute email address.
+:::

@@ -96,11 +96,12 @@ class Camera:
         self.base_url = base_url
         self.client = client
 
-    def shoot(self, url, name, *, user=None, whole_page=True):
+    def shoot(self, url, name, *, user=None, whole_page=True, act=None):
         """Save ``url`` as ``docs/_static/<name>.png``, as ``user`` (``None``: logged out).
 
         ``whole_page``: the window grows to the height of the page, so sticky
         parts stay where they are on screen; otherwise one window full.
+        ``act(page)``: what a user does on the page before the screenshot.
         """
         context = self.browser.new_context(
             base_url=self.base_url,
@@ -130,6 +131,8 @@ class Camera:
                 and (height := page.evaluate("document.documentElement.scrollHeight")) != page.viewport_size["height"]
             ):
                 page.set_viewport_size({"width": WIDTH, "height": height})
+            if act:
+                act(page)
             page.screenshot(path=STATIC / f"{name}.png", animations="disabled")
             assert not errors, errors
         finally:
@@ -215,8 +218,8 @@ def seed():
         )
 
     users = get_user_model().objects
-    mira = users.create_user(email="m.okafor@acme.example", password="not-used")
-    mira.first_name, mira.last_name, mira.is_staff = "Mira", "Okafor", True
+    mira = users.create_user(email="m.okafor@acme.example", password="not-used")  # a curator: not staff
+    mira.first_name, mira.last_name = "Mira", "Okafor"
     mira.save()
     robin = users.create_superuser(email="r.keller@acme.example", password="not-used")
     robin.first_name, robin.last_name = "Robin", "Keller"
@@ -484,3 +487,22 @@ def test_history(camera, acme):
     camera.shoot(
         f"/workspace/resource/{acme.civic.pk}/history/", "rdml-workspace-history", user=acme.mira, whole_page=False
     )
+
+
+def test_new_resource(camera, acme):
+    """An administrator adds a curator who has never logged in, by their address."""
+
+    def fill_in(page):
+        page.fill("#id_title_en", "Neighbourhood Ties Panel")
+        page.fill("#id_slug", "neighbourhood-ties")
+        for name, option in (("publisher", "ACME Institute"), ("organizational_unit", "Comparative Sociology")):
+            page.locator(f"#id_{name}-ts-control").click()
+            page.locator(f"#id_{name}-ts-dropdown .option:has-text('{option}')").click()
+        curators = page.locator("#id_curators-ts-control")
+        curators.click()
+        curators.press_sequentially("okafor")
+        page.locator("#id_curators-ts-dropdown .option:has-text('Mira Okafor')").click()
+        curators.press_sequentially("j.fischer@acme.example")
+        page.wait_for_selector("#id_curators-ts-dropdown .create")
+
+    camera.shoot("/workspace/resource/new/", "rdml-workspace-new", user=acme.robin, act=fill_in)

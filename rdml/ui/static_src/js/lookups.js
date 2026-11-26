@@ -5,6 +5,8 @@
 // Searchable selects (Tom Select). `data-enhance`: all options are in the
 // page, searched in the browser. `data-lookup-url`: options come from the
 // JSON endpoint (rdml.ui.lookups), 20 per page, while the user types.
+// `data-create="email"`: a typed email address can be added as a new value;
+// the server checks it on save (EmailLookupSelectMultiple).
 // Imports name files in dist/: Parcel does not read the package's "exports".
 
 import clearButton from 'tom-select/dist/esm/plugins/clear_button/plugin.js';
@@ -53,6 +55,31 @@ const remoteSettings = (url) => {
   };
 };
 
+// Loose on purpose: the server validates the address.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const emailSettings = () => ({
+  createFilter: (input) => EMAIL.test(input.trim()),
+  create: (input) => {
+    const email = input.trim().toLowerCase();
+    return { id: email, text: email };
+  },
+  // Picked: the next name or address starts from an empty search, not glued to this one.
+  onItemAdd() {
+    this.setTextboxValue('');
+    this.refreshOptions(false);
+  },
+  render: {
+    option_create: (data, escapeHtml) =>
+      `<div class="create">Add <strong>${escapeHtml(data.input.trim())}</strong> from the institute directory</div>`,
+    // An address gets the create option instead. Empty: Tom Select renders nothing.
+    no_results: (data) =>
+      EMAIL.test(data.input.trim())
+        ? ''
+        : '<div class="no-results">No match. Type an institute email address to add someone.</div>',
+  },
+});
+
 const enhance = (select) => {
   if (select.tomselect) return;
   const plugins = [];
@@ -64,6 +91,10 @@ const enhance = (select) => {
   // placeholder, not a choice; clearing posts "" (allowEmptyOption: false).
   const settings = { plugins, maxOptions: null };
   if (url) Object.assign(settings, { placeholder: 'Type to search' }, remoteSettings(url));
+  if (select.dataset.create === 'email') {
+    settings.placeholder = 'Type a name or an email address';
+    Object.assign(settings, emailSettings());
+  }
   new TomSelect(select, settings);
 };
 

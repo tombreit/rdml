@@ -239,9 +239,10 @@ Run the task consumer (DataCite batch updates; in production the pod's `worker` 
 - Deployment specific configuration
     - Copy `env.template` to `.env` and set your environment variables
     - Set the LDAP groups you'd like to use in RDML in your `.env` file: `AUTH_LDAP_MIRROR_GROUPS_LIST`
-    - `AUTH_LDAP_GROUP_STAFF` and `AUTH_LDAP_GROUP_SUPERUSERS` are required
+    - `AUTH_LDAP_GROUP_STAFF` and `AUTH_LDAP_GROUP_SUPERUSERS` are required: the administrators. They are created at their first login.
 - Authentification
     - RDML authenticates users against the local Django user database and a configured LDAP instance (see `env.template`)
+    - Curators need no LDAP group: administrators add them by institute email address in *My resources* (looked up in LDAP), then they can log in. Other LDAP users cannot log in (`rdml/accounts/backends.py`).
 - Runtime specific configuration (Login with your created superuser account)
     - Site: *Home > Sites*
         - Set a Django sites instance that fits your environment

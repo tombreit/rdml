@@ -26,7 +26,7 @@ Research Data Management provides three interfaces:
 | Role | Can |
 |------|-----|
 | *Curator* | Edit the research resources where they are listed as curator, in *My resources* |
-| *Administrator* | Add and edit all research resources, persons, organizations; publish; register DOIs |
+| *Administrator* | Add and edit all research resources, add curators, edit persons and organizations; publish; register DOIs |
 | *Superuser* | Everything, incl. deleting research resources |
 
 ```{note}
@@ -39,11 +39,10 @@ Research Data Management provides three interfaces:
 ## Get access
 
 1. Be in an allowed network (e.g. via VPN). Allowed IP address ranges: {{ ip_ranges_allowed }}
-1. Ask the Research Data Management administrators for access, and tell them which research resources you curate.
-1. Log in once: {{ '[{base_url}/accounts/login/]({base_url}/accounts/login/)'.format(base_url=base_url) }}
+1. Ask the Research Data Management administrators for access, and tell them which research resources you curate. They add you as a curator with your institute email address.
+1. Log in: {{ '[{base_url}/accounts/login/]({base_url}/accounts/login/)'.format(base_url=base_url) }}
     - Email address: *your-institute-email*
     - Password: *your-institute-password*
-1. Tell the Research Data Management administrators that you have logged in. Only then can they add you as a curator.
 1. After logging in you land in *My resources*: it lists the research resources you curate.
 
 ## Edit a research resource

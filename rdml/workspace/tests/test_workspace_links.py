@@ -35,11 +35,11 @@ def test_header_leads_to_my_resources_and_names_the_user(client, curator):
 
 def test_backend_link_only_for_staff(client, curator):
     client.force_login(curator)
-    assert "Backend" in client.get("/workspace/").content.decode()
-
-    curator.is_staff = False
-    curator.save()
     assert "Backend" not in client.get("/workspace/").content.decode()
+
+    curator.is_staff = True
+    curator.save()
+    assert "Backend" in client.get("/workspace/").content.decode()
 
 
 def test_header_names_a_user_without_full_name_by_email(client, other_user):
