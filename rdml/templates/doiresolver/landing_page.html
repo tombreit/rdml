@@ -2,9 +2,7 @@
 
 {% load static %}
 
-{% block title %}
-    Landing page
-{% endblock %}
+{% block title %}{{ resource.title_en }} – {{ organization_abbr }} DOI Resolver{% endblock %}
 
 {% block meta_tags %}
 {% if resource.dataciteresource.doi %}
