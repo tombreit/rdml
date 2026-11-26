@@ -2,12 +2,15 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm
 from django.contrib.auth.models import Group as DjangoGroup
+from django.utils import translation
+from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from .forms import CustomUserCreationForm
 from .models import CustomUser
@@ -55,6 +58,43 @@ class UserAdmin(BaseUserAdmin):
         "groups",
         "user_permissions",
     )
+    actions = ["remove_staff_status"]
+
+    @admin.action(description=_("Remove staff status of selected users"), permissions=["change"])
+    def remove_staff_status(self, request, queryset):
+        """Curators need no staff status. Skips the acting user and superusers:
+        without it neither could log in to the backend any more.
+
+        The directory sets staff status again at the next login of members of
+        AUTH_LDAP_GROUP_STAFF or AUTH_LDAP_GROUP_SUPERUSERS.
+        """
+        staff = queryset.filter(is_staff=True)
+        kept = staff.filter(is_superuser=True) | staff.filter(pk=request.user.pk)
+        changed = list(staff.exclude(pk__in=kept.values("pk")))
+        with translation.override(None):  # Stored untranslated, as the admin's own change messages.
+            field = str(capfirst(CustomUser._meta.get_field("is_staff").verbose_name))
+        for user in changed:
+            user.is_staff = False
+            user.save(update_fields=["is_staff"])
+            self.log_change(request, user, [{"changed": {"fields": [field]}}])
+
+        count = len(changed)
+        self.message_user(
+            request,
+            ngettext(
+                "Removed the staff status of %(count)d user.",
+                "Removed the staff status of %(count)d users.",
+                count,
+            )
+            % {"count": count},
+            messages.SUCCESS if count else messages.INFO,
+        )
+        if skipped := list(kept.values_list("email", flat=True)):
+            self.message_user(
+                request,
+                _("Kept the staff status of yourself and of superusers: %(users)s.") % {"users": ", ".join(skipped)},
+                messages.WARNING,
+            )
 
 
 class Group(DjangoGroup):

@@ -154,6 +154,15 @@ Adding a deactivated user as a curator activates them again.
 1. Remove the user from *Curators* of their research resources: *Curators* on the research resource in *My resources*, or *Backend › Research resources › filter by curators*.
 1. Administrators: also ask IT to remove them from the LDAP groups. Removed from the groups, they lose staff and superuser at their next login, but stay *Active* until unchecked.
 
+## Remove staff status
+
+Curators need no staff status, e.g. former members of `AUTH_LDAP_GROUP_STAFF` who only work in *My resources*.
+
+1. Ask IT to remove them from `AUTH_LDAP_GROUP_STAFF`: members get staff status again at every login.
+1. *Backend › Accounts › Users* › select the users › action *Remove staff status of selected users*.
+
+The action needs `accounts | user | Can change`. It skips yourself and superusers (neither could log in to the backend any more), and records the change in each user's *History*.
+
 ## DataCite batch update
 
 Sends the metadata RDML holds now to DataCite, for every DOI of the active DataCite configuration (draft, registered, findable). DOI states never change. Use it after an RDML update that changes the DataCite metadata (e.g. a new schema version), or after fixing data many DOIs share, e.g. the ROR ID of the publisher.
