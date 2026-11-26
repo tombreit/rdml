@@ -66,10 +66,10 @@
       <p class="ui-aside__link">
         <a href="{% url 'workspace:resource_history' resource.pk %}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <span>{% translate "History of changes" %}</span></a>
       </p>
-      <p class="ui-legend">
-        <span class="ui-marker ui-marker--public"><i class="fa-solid fa-globe" aria-hidden="true"></i> {% translate "Public" %}</span> {% translate "shown on the public landing page;" %}
-        <span class="ui-marker ui-marker--doi"><img class="ui-marker__image" src="{% static 'img/doi-logo.svg' %}" alt=""> {% translate "DOI" %}</span> {% translate "sent to DataCite with the DOI." %}
-      </p>
+      <ul class="ui-legend">
+        <li><span class="ui-marker ui-marker--public"><i class="fa-solid fa-globe" aria-hidden="true"></i> {% translate "Public" %}</span> {% translate "shown on the public landing page" %}</li>
+        <li><span class="ui-marker ui-marker--doi"><img class="ui-marker__image" src="{% static 'img/doi-logo.svg' %}" alt=""> {% translate "DOI" %}</span> {% translate "sent to DataCite with the DOI" %}</li>
+      </ul>
     </div>
     <div class="ui-aside__block ui-aside__toc">
       <h2 class="ui-aside__title">{% translate "Sections" %}</h2>

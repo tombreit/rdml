@@ -40,8 +40,8 @@ class ResourceEditForm(LinkCheckMixin, EditForm):
             "title_de",
             "date_start",
             "date_completed",
-            "organizational_unit",
             "publisher",
+            "organizational_unit",
             "language",
             "website",
             # description
