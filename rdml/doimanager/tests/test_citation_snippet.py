@@ -17,12 +17,7 @@ SNIPPET = (
 )
 
 
-@pytest.fixture(autouse=True)
-def plain_static_storage(settings):
-    settings.STORAGES = {
-        **settings.STORAGES,
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    }
+pytestmark = pytest.mark.usefixtures("plain_static_storage")
 
 
 def test_markup_and_entities_are_kept():

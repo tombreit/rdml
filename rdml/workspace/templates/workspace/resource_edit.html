@@ -10,7 +10,7 @@
 
 {% block content %}
 <div class="ui-page">
-  <div class="ui-page__main">
+  <div>
     <header class="ui-page__head">
       <h1 class="ui-page-title">{{ title }}</h1>
       {% if last_entry %}
@@ -50,7 +50,7 @@
       <div class="ui-sheet">
         {% for section in sections %}{% include "ui/section.html" %}{% endfor %}
       </div>
-      <div class="ui-savebar" data-savebar>
+      <div class="ui-savebar">
         <span class="ui-savebar__state" data-dirty-message aria-live="polite"></span>
         <button type="submit" class="btn btn-primary" data-save-button>{% translate "Save changes" %}</button>
       </div>
@@ -71,7 +71,7 @@
         <li><span class="ui-marker ui-marker--doi"><img class="ui-marker__image" src="{% static 'img/doi-logo.svg' %}" alt=""> {% translate "DOI" %}</span> {% translate "sent to DataCite with the DOI" %}</li>
       </ul>
     </div>
-    <div class="ui-aside__block ui-aside__toc">
+    <div class="ui-aside__block">
       <h2 class="ui-aside__title">{% translate "Sections" %}</h2>
       {% include "ui/toc.html" %}
     </div>

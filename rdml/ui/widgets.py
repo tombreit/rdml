@@ -43,9 +43,5 @@ class LookupWidgetMixin:
         return [(None, options, 0)]
 
 
-class LookupSelect(LookupWidgetMixin, forms.Select):
-    pass
-
-
 class LookupSelectMultiple(LookupWidgetMixin, forms.SelectMultiple):
     pass

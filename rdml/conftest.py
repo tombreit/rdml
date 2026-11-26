@@ -29,6 +29,8 @@ def allow_localhost(monkeypatch):
 
 @pytest.fixture
 def deny_all_ips(monkeypatch):
+    """No IP passes. The middleware computes its IP sets at import time, so
+    ``override_settings(RDML_EDIT_ALLOWED_IP_RANGES=...)`` has no effect."""
     monkeypatch.setattr(middleware, "ips_allowed", set())
     monkeypatch.setattr(middleware, "ips_allowed_all", False)
 

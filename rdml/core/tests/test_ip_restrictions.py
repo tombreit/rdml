@@ -6,24 +6,6 @@ import pytest
 from django.http import HttpResponseForbidden
 from django.urls import reverse
 
-from rdml.core import middleware
-
-
-@pytest.fixture
-def deny_all_ips(monkeypatch):
-    """
-    `middleware.ips_allowed` / `ips_allowed_all` are computed at import time, so
-    `override_settings(RDML_EDIT_ALLOWED_IP_RANGES=...)` has no effect here.
-    """
-    monkeypatch.setattr(middleware, "ips_allowed", set())
-    monkeypatch.setattr(middleware, "ips_allowed_all", False)
-
-
-@pytest.fixture
-def allow_localhost(monkeypatch):
-    monkeypatch.setattr(middleware, "ips_allowed", {"127.0.0.1"})
-    monkeypatch.setattr(middleware, "ips_allowed_all", False)
-
 
 @pytest.mark.django_db
 def test_admin_denied_for_disallowed_ip(client, deny_all_ips):

@@ -1,5 +1,5 @@
 {% load i18n %}
-<nav class="ui-toc" aria-label="{% translate 'Sections' %}" data-toc>
+<nav class="ui-toc" aria-label="{% translate 'Sections' %}">
   <ol class="ui-toc__list">
     {% for section in sections %}
       <li class="ui-toc__item" data-toc-item="{{ section.id }}" data-state="{{ section.state }}">

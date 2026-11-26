@@ -14,14 +14,13 @@ MAX_TERMS = 5
 PER_PAGE = 20
 
 
-def lookup_response(request, queryset, search_fields, label=str):
+def lookup_response(request, queryset, search_fields):
     """The JSON a lookup widget asks for, like the admin's ``AutocompleteJsonView``.
 
     ``?q=`` holds up to five search terms; each must match one of
     ``search_fields`` (``icontains``). ``?page=`` pages through the results.
 
     :param queryset: Already limited to what the user may see.
-    :param label: The text shown for an object.
     :return: ``{"results": [{"id", "text"}], "more": bool}``
     """
     terms = request.GET.get("q", "")[:MAX_QUERY_LENGTH].split()[:MAX_TERMS]
@@ -33,7 +32,7 @@ def lookup_response(request, queryset, search_fields, label=str):
     page = Paginator(queryset, PER_PAGE).get_page(request.GET.get("page"))
     return JsonResponse(
         {
-            "results": [{"id": str(obj.pk), "text": label(obj)} for obj in page],
+            "results": [{"id": str(obj.pk), "text": str(obj)} for obj in page],
             "more": page.has_next(),
         }
     )

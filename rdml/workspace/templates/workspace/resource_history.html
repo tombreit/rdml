@@ -15,9 +15,9 @@
           <li class="ui-history__entry">
             <p class="ui-history__head">
               <time datetime="{{ entry.timestamp|date:'c' }}">{{ entry.timestamp|date:"Y-m-d H:i" }}</time>
-              <span class="ui-history__who">{{ item.who }}</span>
+              <span>{{ item.who }}</span>
             </p>
-            <p class="ui-history__what">{{ item.what }}</p>
+            <p>{{ item.what }}</p>
             {% if item.changes %}
               <table class="table table-sm ui-history__changes">
                 <thead><tr><th scope="col">{% translate "Field" %}</th><th scope="col">{% translate "Before" %}</th><th scope="col">{% translate "After" %}</th></tr></thead>

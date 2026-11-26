@@ -12,47 +12,9 @@ from django.contrib.auth.models import Permission
 from django.http import HttpResponseForbidden
 from django.urls import reverse
 
-from rdml.core import middleware
-from rdml.doimanager.models import DataCiteResource
-from rdml.organization.models import Organization, OrganizationalUnit
-from rdml.research.models import CreatorPerson, ResearchResource
+from rdml.research.models import CreatorPerson
 
-
-@pytest.fixture(autouse=True)
-def allow_localhost(monkeypatch):
-    monkeypatch.setattr(middleware, "ips_allowed", {"127.0.0.1"})
-    monkeypatch.setattr(middleware, "ips_allowed_all", False)
-
-
-@pytest.fixture(autouse=True)
-def plain_static_storage(settings):
-    settings.STORAGES = {
-        **settings.STORAGES,
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    }
-
-
-@pytest.fixture
-def publisher(db):
-    return Organization.objects.create(name="Publisher", slug="publisher")
-
-
-@pytest.fixture
-def organizational_unit(db):
-    return OrganizationalUnit.objects.create(name="Unit", slug="unit")
-
-
-@pytest.fixture
-def resource(db, publisher, organizational_unit):
-    resource = ResearchResource.objects.create(
-        title_en="Resource",
-        slug="resource",
-        language="de",
-        publisher=publisher,
-        organizational_unit=organizational_unit,
-    )
-    DataCiteResource.objects.create(resource=resource)
-    return resource
+pytestmark = pytest.mark.usefixtures("allow_localhost", "plain_static_storage")
 
 
 @pytest.fixture

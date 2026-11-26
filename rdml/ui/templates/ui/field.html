@@ -1,5 +1,5 @@
 {% load i18n static %}
-<div class="ui-field{% if field.errors %} ui-field--invalid{% endif %}" data-field="{{ field.html_name }}"{% if field.recommended %} data-recommended{% endif %}>
+<div class="ui-field" data-field="{{ field.html_name }}"{% if field.recommended %} data-recommended{% endif %}>
   {% if field.widget_type == "checkbox" %}
     <div class="form-check">
       {{ field }}

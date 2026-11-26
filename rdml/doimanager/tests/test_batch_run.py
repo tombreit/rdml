@@ -16,26 +16,13 @@ from django.core.management import call_command
 from django.urls import reverse
 from huey.contrib.djhuey import HUEY
 
-from rdml.core import middleware
 from rdml.doimanager import services, tasks
 from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
 from rdml.doimanager.metadata import build_datacite_attributes
 from rdml.doimanager.models import DataCiteBatchRun, DataCiteConfiguration, DataCiteResource
 from rdml.research.models import ResearchResource
 
-
-@pytest.fixture(autouse=True)
-def allow_localhost(monkeypatch):
-    monkeypatch.setattr(middleware, "ips_allowed", {"127.0.0.1"})
-    monkeypatch.setattr(middleware, "ips_allowed_all", False)
-
-
-@pytest.fixture(autouse=True)
-def plain_static_storage(settings):
-    settings.STORAGES = {
-        **settings.STORAGES,
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    }
+pytestmark = pytest.mark.usefixtures("allow_localhost", "plain_static_storage")
 
 
 @pytest.fixture(autouse=True)

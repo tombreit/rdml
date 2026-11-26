@@ -194,7 +194,7 @@ RESOURCE_SECTIONS = (
     ),
 )
 
-# Remote lookups (widget LookupSelect*): field name -> search fields. The
+# Remote lookups (widget LookupSelectMultiple): field name -> search fields. The
 # queryset is the form field's, so lookups never offer what the form rejects.
 LOOKUPS = {
     "cv_geographic_areas": ("country_name", "country_code", "subdivision_name", "subdivision_code"),
