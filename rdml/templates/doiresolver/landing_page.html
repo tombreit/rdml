@@ -54,7 +54,6 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
     </div>
     <div class="col-detail-content col-12 col-md-9 col-lg-10">
         <h1 class="h3">
-            {# <span style="font-family: monospace; font-size: medium;">EN:</span> #}
             {{ resource.title_en }}
             {% if can_edit %}
             <a
@@ -66,15 +65,6 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             </a>
             {% endif %}
         </h1>
-        {% comment %}
-        {% if resource.title_de %}
-            <hr>
-            <h1 class="h3">
-                <span style="font-family: monospace; font-size: medium;">DE:</span>
-                {{ resource.title_de}}
-            </h1>
-        {% endif %}
-        {% endcomment %}
     </div>
 </div>
 <div class="row-detail row">
@@ -106,7 +96,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
         <span class="badge rounded-pill text-bg-warning mx-2" title="DOI state">
             {{ resource.dataciteresource.get_state_display|default:"Unknown" }}
         </span>
-        <span class="text-muted fade-out" id="copy-doi-status"></span>
+        <span class="text-muted" id="copy-doi-status"></span>
         {% else %}
             <i>Not registered yet</i>
         {% endif %}
@@ -186,28 +176,6 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
     </div>
     <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {{ resource.abstract_en|linebreaks|default:"<i>n/a</i>" }}
-        {% comment %}
-        <table>
-            <tr>
-                <td class="border-0">
-                    <span class="d-inline" style="font-family: monospace; font-size: medium;">EN:</span>
-                </td>
-                <td class="border-0">
-                    <p class="d-inline">{{ resource.abstract_en }}</p>
-                </td>
-            </tr>
-            {% if resource.abstract_de %}
-            <tr>
-                <td>
-                    <span class="d-inline" style="font-family: monospace; font-size: medium;">DE:</span>
-                </td>
-                <td>
-                    <p class="d-inline">{{ resource.abstract_de}}</p>
-                </td>
-            </tr>
-            {% endif %}
-        </table>
-        {% endcomment %}
     </div>
 </div>
 {% include 'doiresolver/includes/row_multiselect_multilang.html' with heading="Keywords" objects=resource.keywords.all %}
@@ -237,16 +205,6 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
                 </td>
             </tr>
 
-            {% comment %}
-            {% if resource.contributorperson_set.all %}
-            <tr>
-                <th scope="row">Contributors</th>
-                <td>
-                    {% include 'doiresolver/includes/contributors.html' with type="contributors" persons=resource.contributorperson_set.all %}
-                </td>
-            </tr>
-            {% endif %}
-            {% endcomment %}
 
             <tr>
                 <th scope="row">Identifiers</th>
@@ -255,28 +213,9 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
                 </td>
             </tr>
 
-            {% include 'doiresolver/includes/row_multiselect_multilang.html' with heading="Area of Research" objects=resource.cv_subject_areas.all %}
             <tr>
-                <th scope="row">Contact</th>
-                <td>
-                    <i>501: Get contact persons</i>
-                    {% comment %}
-                    {% if resource.contact_persons %}
-                        <ol>
-                            {% for contact in resource.contact_persons.all %}
-                                <li>
-                                    {{ contact.last_name }}, {{ contact.first_name }}
-                                    {% if contact.email %} 
-                                    - <a href="mailto:{{ contact.email }}">mailto:{{ contact.email }}</a>
-                                    {% endif %}
-                                </li>
-                            {% endfor %}
-                        </ol>
-                    {% else %}
-                        <i>No contact persons set.</i>
-                    {% endif %}
-                    {% endcomment %}
-                </td>
+                <th scope="row">Area of Research</th>
+                <td>{% for area in resource.cv_subject_areas.all %}<span class="badge text-bg-secondary me-1">{{ area.name_en }}</span>{% endfor %}</td>
             </tr>
         </tbody>
     </table>

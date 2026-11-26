@@ -8,8 +8,6 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from .forms import ResearchResourceAdminForm
-
-# from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
 from .models import (
     ContributionPosition,
     ContributorPerson,
@@ -41,21 +39,6 @@ class ContributorPersonAdmin(admin.ModelAdmin):
         return False
 
 
-# class ContributorPersonInline(admin.TabularInline):
-#     model = ContributorPerson
-#     # fk_name = "related_resource"
-#     extra = 0
-#     classes = ["collapse"]
-
-
-# class ContactPersonInline(admin.TabularInline):
-#     model = Resource.contact_persons.through
-#     extra = 0
-#     classes = ["collapse"]
-#     verbose_name = "Contact person"
-#     verbose_name_plural = "Contact persons"
-
-
 @admin.register(FileInfo)
 class FileInfoAdmin(admin.ModelAdmin):
     pass
@@ -70,7 +53,6 @@ class FileInfoInline(admin.StackedInline):
 
 class CreatorPersonInline(admin.StackedInline):
     model = CreatorPerson
-    # fk_name = "related_resource"
     extra = 0
     classes = ["collapse"]
     autocomplete_fields = ["person", "contribution_position", "person_organization"]
@@ -115,21 +97,8 @@ class HasDoiListFilter(admin.SimpleListFilter):
             return queryset
 
 
-# class ResourceAdminForm(forms.ModelForm):
-#     class Meta:
-#         fields = ('cv_subject_areas',)
-#         widgets = {
-#             'cv_subject_areas': AutocompleteSelectMultiple(
-#                 Resource.cv_subject_areas.field,
-#                 admin.site,
-#                 attrs={'data-dropdown-auto-width': 'true'}
-#             ),
-#         }
-
-
 class ResourceBaseAdmin(admin.ModelAdmin):
     save_on_top = False
-    # form = ResourceAdminForm
     change_form_template = "research/admin/change_form.html"
 
     list_display = [
@@ -146,18 +115,13 @@ class ResourceBaseAdmin(admin.ModelAdmin):
     inlines = [
         FileInfoInline,
         CreatorPersonInline,
-        # ContributorPersonInline,
-        # ContactPersonInline,
         RelatedResourceInline,
     ]
 
     list_filter = [
         "organizational_unit",
         HasDoiListFilter,
-        # 'cv_subject_areas',
-        # 'keywords',
         "is_public",
-        # "datacite_resource_type_general",
         "updated",
         "curators",
     ]
@@ -183,18 +147,7 @@ class ResourceBaseAdmin(admin.ModelAdmin):
 
     filter_horizontal = ("cv_subject_areas",)
 
-    exclude = ("contact_persons",)
-
-    _readonly_fields = []
     readonly_fields = ("get_doi",)
-
-    def get_readonly_fields(self, request, obj=None):
-        """Allow subclasses to define _readonly_fields."""
-        readonly_fields = (
-            *self.readonly_fields,
-            *self._readonly_fields,
-        )
-        return readonly_fields
 
     fieldsets = (
         (
@@ -308,16 +261,6 @@ class ResourceBaseAdmin(admin.ModelAdmin):
 
         return queryset
 
-    # @admin.display(description='Identifiers')
-    # def get_identifiers(self, obj):
-    #     if obj.identifiers.all():
-    #         identifiers = list(obj.identifiers.values_list("identifier", flat=True))
-    #         return format_html_join(
-    #             '',
-    #             '<code style="font-size: smaller; border: 1px solid gray; border-radius: 5px; padding: 1px 3px; white-space: nowrap;">{}</code><br style="margin: 3px;">',
-    #             ((i,) for i in identifiers)
-    #         )
-
     @admin.display(description="Type")
     def get_resource_type(self, obj):
         return format_html(
@@ -337,25 +280,8 @@ class ResourceBaseAdmin(admin.ModelAdmin):
 
     @admin.display(description="DOI")
     def get_doi(self, obj):
-        """
-        TODO: Speed up getting the DOI state. The current DOI state should be saved
-        in the database and updated via a cron job.
-        """
         if obj.dataciteresource.doi:
             doi_img_url = static("img/doi-logo.svg")
-            # datacite_doi_state, datacite_found = DataCiteRESTClient().get_datacite_doi_state(
-            #     doi=obj.dataciteresource.doi
-            # )
-            # <span style="background-color: #e0a800;
-            #     border-radius: 10px;
-            #     font-size: smaller;
-            #     color: black;
-            #     padding: 1px 2px;
-            #     margin: 0 4px;
-            # ">
-            #     {datacite_doi_state.title()}
-            # </span>
-
             return format_html(
                 """<span style="
                     background-color: var(--object-tools-hover-bg); 
@@ -398,9 +324,6 @@ class ResourceBaseAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         if obj and request.user.is_superuser:
             return True
-
-    class Media:
-        css = {"all": ("research/admin/research_admin.css",)}
 
 
 @admin.register(ResearchResource)

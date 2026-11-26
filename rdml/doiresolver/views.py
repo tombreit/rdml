@@ -25,7 +25,6 @@ def landing_page_list(request):
 
 
 def landing_page(request, identifier=None, pk_uuid=None):
-    # print(f"landing_page called with {identifier=}, {pk_uuid=}")
     try:
         resource_qs = Resource.public_objects.select_related(
             "organizational_unit", "dataciteresource", "publisher"

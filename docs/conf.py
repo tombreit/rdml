@@ -10,10 +10,6 @@ from django.conf import settings
 
 sys.path.insert(0, os.path.abspath(".."))
 
-# # Add node_modules/.bin path to path. Only used for mermaid cli atm.
-# node_bin_path = os.path.abspath('../node_modules/.bin')
-# sys.path.append(node_bin_path)
-
 # The docs show values of the deployment (RDML_BASE_URL, the allowed IP ranges),
 # read from the Django settings, which read the environment: locally `make docs`
 # takes them from .env, the image build from the build args that depp passes
@@ -32,14 +28,9 @@ extensions = [
     "sphinx.ext.todo",
     "sphinx.ext.coverage",
     "sphinx.ext.viewcode",
-    # 'sphinx.ext.autosectionlabel',  # sphinx WARNING: duplicate label foo other instance in bar
     "myst_parser",
     "sphinx_design",
-    # 'linkify',
 ]
-
-autosectionlabel_prefix_document = True
-autosectionlabel_maxdepth = 1
 
 templates_path = ["_templates"]
 
@@ -61,16 +52,6 @@ project = "Research Data Management"
 copyright = "2025, Thomas Breitner"
 author = "Thomas Breitner"
 
-# The version info for the project you're documenting, acts as replacement for
-# |version| and |release|, also used in various other places throughout the
-# built documents.
-#
-# The short X.Y version.
-# version = '1.0'
-
-# The full version, including alpha/beta/rc tags.
-# release = '0'
-
 language = "en"
 
 # The name of the Pygments (syntax highlighting) style to use.
@@ -80,10 +61,6 @@ pygments_style = "sphinx"
 todo_include_todos = True
 
 # -- Options for HTML output ----------------------------------------------
-
-# html_css_files = [
-#     "css/custom.css",
-# ]
 
 html_theme = "sphinx_book_theme"
 html_static_path = ["_static"]
@@ -98,8 +75,6 @@ html_theme_options = {
 }
 
 html_title = "Research Data Management Docs"
-# html_logo = "path/to/logo.png"
-# html_favicon = "path/to/favicon.ico"
 
 base_url = settings.RDML_BASE_URL
 
@@ -116,14 +91,6 @@ myst_substitutions = {
     "base_url": base_url,
     "ip_ranges_allowed": ip_ranges_allowed,
 }
-
-
-# Language to be used for generating the HTML full-text search index.
-# Sphinx supports the following languages:
-#   'da', 'de', 'en', 'es', 'fi', 'fr', 'h', 'it', 'ja'
-#   'nl', 'no', 'pt', 'ro', 'r', 'sv', 'tr', 'zh'
-#
-# html_search_language = 'en'
 
 
 myst_enable_extensions = ["colon_fence", "substitution", "attrs_inline", "html_image"]

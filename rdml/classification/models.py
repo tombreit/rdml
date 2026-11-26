@@ -118,11 +118,6 @@ class CVSubjectArea(CVBaseModel):
 # Legal aspects
 #
 
-# class CVDataProtectionConcept(CVBaseModel):
-#     class Meta(CVBaseModel.Meta):
-#         verbose_name = "Data Protection Concept"
-#         verbose_name_plural = "Data Protection Concepts"
-
 
 class CVResearchFundingAgency(CVBaseModel):
     class Meta(CVBaseModel.Meta):

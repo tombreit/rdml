@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from ...classification.models import License
-from ...core.helpers import get_countries_as_choices
+from ...core.helpers import LANGUAGE_CHOICES
 from ...core.models import TimeStampedBaseModel, UUIDBaseModel
 from ...doimanager.metadata import PUBLIC_STATES
 from ...doimanager.models import DataCiteContributorType, DataCiteResourceTypeGeneral
@@ -152,7 +152,7 @@ class FileInfo(ResourceBaseModel):
     language = models.CharField(
         max_length=2,
         blank=True,
-        choices=get_countries_as_choices(),
+        choices=LANGUAGE_CHOICES,
         default="en",
         help_text="Text language (content or labels, e.g. English)",
     )
@@ -242,14 +242,6 @@ class Resource(ResourceBaseModel):
     objects = models.Manager()
     public_objects = PublicResourceManager()
 
-    # class ResourceType(models.TextChoices):
-    #     ""    "
-    #     Upstream Datacite: A description of the resource
-    #     https://schema.datacite.org/meta/kernel-4.4/doc/DataCite-MetadataKernel_v4.4.pdf#page=16
-    #     """
-    #     PROJECT = 'PRJ', _('Project')
-    #     DATASET = 'DTS', _('Dataset')
-
     child_resources = models.ManyToManyField(
         "self",
         through="research.RelatedResource",
@@ -331,7 +323,7 @@ class Resource(ResourceBaseModel):
     )
     language = models.CharField(
         max_length=2,
-        choices=get_countries_as_choices(),
+        choices=LANGUAGE_CHOICES,
         default="de",
         help_text="The primary language of the resource",
     )
@@ -345,11 +337,6 @@ class Resource(ResourceBaseModel):
         through="research.ContributorPerson",
         related_name="contributor_persons",
     )
-    # contact_persons = models.ManyToManyField(
-    #     "organization.Person",
-    #     through="research.ContactPerson",
-    #     related_name="contact_persons",
-    # )
     website = models.URLField(
         blank=True,
         verbose_name="Project website",
@@ -528,15 +515,6 @@ class Resource(ResourceBaseModel):
         verbose_name="Study documentation",
     )
 
-    # file_information = models.ManyToManyField(
-    #     "research.FileInfo",
-    #     blank=True,
-    #     related_name="related_fileinformation",
-    #     # null=True,
-    #     # on_delete=models.PROTECT,
-    #     help_text="Use only for files containing the actual research data, not for auxiliary or metadata files.",
-    # )
-
     @property
     def get_data_collection_duration_weeks(self):
         if self.data_collection_start_at and self.data_collection_end_at:
@@ -568,14 +546,7 @@ class Resource(ResourceBaseModel):
         Returns the admin change url. Whenever this method is called on a concrete
         proxy model it returns the change url of this proxy model.
         """
-        # print(f"{self._meta.label_lower=}")
-        # print(f"{self._meta.model.__name__.lower()=}")
-
-        label = "research_researchresource"
-        # if self.resource_type == Resource.ResourceType.PROJECT.value:
-        #     label = "research_project"
-
-        return reverse(f"admin:{label}_change", args=[self.id])
+        return reverse("admin:research_researchresource_change", args=[self.id])
 
     def __str__(self):
         return f"{self.slug}: {self.title_en}"

@@ -12,7 +12,6 @@ from .base_models import (
     Resource,
 )
 from .proxy_models import (
-    # Project,
     ResearchResource,
 )
 

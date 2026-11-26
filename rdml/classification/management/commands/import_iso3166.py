@@ -38,7 +38,6 @@ class Command(BaseCommand):
             with open(iso31661jsonfile) as iso31661file_json:
                 _country_names_mapping = json.load(iso31661file_json)
                 country_names_mapping = {item["Code"]: item["Name"] for item in _country_names_mapping}
-                # print(country_names_mapping)
 
             # Get country codes with country subdivisions (aka: "Bundesländer" etc.)
             iso31662csvfile = pathlib.Path(options["iso31662csvfile"])
@@ -49,7 +48,6 @@ class Command(BaseCommand):
                 for index, row in enumerate(reader):
                     _country_code = row[0]
                     print(f"Prcocessing country_code {_country_code}")
-                    # print(f"Currently processed country codes: {_country_codes_found}")
 
                     if _country_code not in _country_codes_found:
                         # To get country-wide elements: countries without subdivisions

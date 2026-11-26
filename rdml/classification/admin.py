@@ -98,11 +98,6 @@ class CVTimeDimensionAdmin(CVGesisBaseAdmin):
     pass
 
 
-# @admin.register(CVDataProtectionConcept)
-# class CVDataProtectionConceptAdmin(ClassificationBaseAdmin):
-#     pass
-
-
 @admin.register(CVResearchFundingAgency)
 class CVResearchFundingAgencyAdmin(ClassificationBaseAdmin):
     pass

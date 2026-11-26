@@ -16,7 +16,6 @@ from django.utils import timezone
 
 from ..core.models import TimeStampedBaseModel, UUIDBaseModel
 from .datacite import vocabularies
-from .datacite.rest_client import DataCiteRESTClient
 from .utils import citation_snippet_html
 
 logger = logging.getLogger(__name__)
@@ -102,7 +101,6 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
 
     @property
     def get_datacite_doi_url(self):
-        # print(f"get_doi_admin_url for {self.doi}")
         if self.doi:
             from .models import DataCiteConfiguration
 
@@ -130,10 +128,6 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
         self.state = state
         self.save(update_fields=["state", "updated"])
         return True
-
-    def draft_doi_with_logging(self, metadata=None, doi=None):
-        """Call draft_doi and ensure API communication is logged to this instance."""
-        return DataCiteRESTClient().draft_doi(metadata=metadata, doi=doi, datacite_resource=self)
 
     def __str__(self):
         return f"DOI: {self.doi or 'n/a'} → {self.resource or 'n/a'}"

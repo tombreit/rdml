@@ -1,15 +1,10 @@
 {% load i18n static django_htmx %}
 
 <!DOCTYPE html>
-<html class="no-js" lang="en">
+<html lang="en">
     <head>
         <meta charset="utf-8" />
-        <title>
-            {% block title %}
-                {{ self.title }}
-            {% endblock %}
-        </title>
-        {# <meta name="description" content="" /> #}
+        <title>{% block title %}{% endblock %}</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
 
         {# Global stylesheets #}
@@ -27,8 +22,7 @@
         </style>
     </head>
 
-    <body 
-        class="{% block body_class %}{% endblock %}"
+    <body
         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
     >
 

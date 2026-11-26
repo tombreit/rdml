@@ -174,10 +174,6 @@ DATABASES = {
     }
 }
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/4.0/ref/settings/#default-auto-field
-
-
 # Password validation
 # https://docs.djangoproject.com/en/4.0/ref/settings/#auth-password-validators
 
@@ -314,7 +310,6 @@ HUEY = {
 # Do not add migrations for debug_toolbar
 # https://docs.djangoproject.com/en/6.0/ref/settings/#migration-modules
 MIGRATION_MODULES = {"debug_toolbar": None}
-TOOLBAR_STORE_CLASS = "debug_toolbar.store.MemoryStore"
 
 #######################################################################
 ### RDML settings
@@ -328,13 +323,9 @@ RDML_MORE_WHITENOISE = [
 
 RDML_BASE_URL = env("RDML_BASE_URL", default="http://127.0.0.1:8000")
 
-RDML_EDIT_ALLOWED_IP_RANGES = env.list("RDML_EDIT_ALLOWED_IP_RANGES", default=["*"])
-
-# If .env has `RDML_EDIT_ALLOWED_IP_RANGES=` (no value given),
-# it does not output the given default value.
-_raw = env.list("RDML_EDIT_ALLOWED_IP_RANGES", default=None)
-# if _raw is None (unset) or empty list (blank), fall back to ["*"]
-RDML_EDIT_ALLOWED_IP_RANGES = _raw or ["*"]
+# Unset, or empty in .env (`RDML_EDIT_ALLOWED_IP_RANGES=`, which env.list
+# reads as [] instead of the default): every IP.
+RDML_EDIT_ALLOWED_IP_RANGES = env.list("RDML_EDIT_ALLOWED_IP_RANGES", default=None) or ["*"]
 
 
 ### DEBUG SETTINGS

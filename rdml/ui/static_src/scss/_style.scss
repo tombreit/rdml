@@ -15,12 +15,6 @@ h5, .h5 {
 }
 
 
-.select2.select2-container {
-    width: auto !important;
-    max-width: 100%;
-}
-
-
 // The footer sits at the bottom of the window, also on short pages.
 body {
     display: flex;
@@ -36,10 +30,6 @@ body > header {
     padding-top: 15px;
     margin-bottom: 2em;
     background-color: $mpg-bg-gray;
-
-    .languageswitcher {
-        text-transform: uppercase;
-    }
 }
 
 .navbar-header {

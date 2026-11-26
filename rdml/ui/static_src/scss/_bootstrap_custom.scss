@@ -6,17 +6,13 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-// Required
-// @import "npm:bootstrap/scss/functions";
-@import "npm:bootstrap/scss/variables";
-@import "npm:bootstrap/scss/maps";
-@import "npm:bootstrap/scss/mixins";
+// Bootstrap's components the site uses. Functions, variables, maps and
+// mixins come from _bootstrap_config.scss.
 @import "npm:bootstrap/scss/utilities";
 @import "npm:bootstrap/scss/root";
 @import "npm:bootstrap/scss/reboot";
 
 @import "npm:bootstrap/scss/type";
-@import "npm:bootstrap/scss/images";
 @import "npm:bootstrap/scss/containers";
 @import "npm:bootstrap/scss/grid";
 @import "npm:bootstrap/scss/tables";
@@ -27,13 +23,9 @@
 @import "npm:bootstrap/scss/button-group";
 @import "npm:bootstrap/scss/nav";
 @import "npm:bootstrap/scss/navbar";
-@import "npm:bootstrap/scss/pagination";
 @import "npm:bootstrap/scss/badge";
 @import "npm:bootstrap/scss/alert";
 @import "npm:bootstrap/scss/close";
-@import "npm:bootstrap/scss/tooltip";
-@import "npm:bootstrap/scss/popover";
-@import "npm:bootstrap/scss/spinners";
 
 // Helpers
 @import "npm:bootstrap/scss/helpers";

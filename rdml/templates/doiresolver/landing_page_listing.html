@@ -20,11 +20,6 @@ tr:hover .reveal { visibility: visible; }
         {{ organization_abbr }} Research metadata
     </h2>
 
-    {% comment %}
-    <p class="text-muted d-inline-block ms-4" style="font-size: x-small;">
-        <i class="fa-solid fa-circle-question"></i> Only resources with an assigned DOI listed.
-    </p>
-    {% endcomment %}
 </div>
 
 {% if request.user.is_authenticated %}
@@ -53,7 +48,6 @@ tr:hover .reveal { visibility: visible; }
             <th>
                 <abbr title="Digital Object Identifier">DOI</abbr>
             </th>
-            {# <th>Identifiers</th> #}
         </tr>
     </thead>
 {% for resource in resources_public %}
@@ -80,7 +74,6 @@ tr:hover .reveal { visibility: visible; }
                 <i>n/a</i>
             {% endif %}
         </td>
-        {# <td>{% include 'doiresolver/includes/identifiers.html' %}</td> #}
 
     </tr>
 {% empty %}
