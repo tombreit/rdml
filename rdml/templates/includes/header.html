@@ -3,13 +3,9 @@
 <header>
   <div class="container">
 
-    <div 
-      class="navbar-header"
-      style="background-image: url({% get_media_prefix %}{{ branding_logo }});"
-    >
-      <strong {% if not branding_logo %}style="display: inline-block;"{% endif %}>
-        {{ organization_abbr }}
-      </strong>
+    {# The uploaded logo (Backend › Branding), else the default logo. #}
+    <div class="navbar-header">
+      <img src="{% if branding_logo %}{{ branding_logo.url }}{% else %}{% static 'img/rdml-logo.svg' %}{% endif %}" alt="{{ organization_abbr|default:'Research Data Management' }}">
     </div>
 
     <nav class="navbar navbar-expand-lg">

@@ -34,7 +34,12 @@
             <div class="container">
                 <div class="row">
                     <div class="col-12 col-md-4">
-                        <img src="{% get_media_prefix %}{{ branding_figurative_mark }}" alt="{{ branding_affiliation|default:'' }}">
+                        {# The uploaded figurative mark, else the default logo in white. #}
+                        {% if branding_figurative_mark %}
+                            <img src="{{ branding_figurative_mark.url }}" alt="">
+                        {% else %}
+                            <img class="logo-inverted" src="{% static 'img/rdml-logo.svg' %}" alt="">
+                        {% endif %}
                         {{ branding_affiliation|default:'' }}
                     </div>
                     <div class="col-6 col-md-8 text-start text-md-end">

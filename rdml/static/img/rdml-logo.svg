@@ -1,0 +1,36 @@
+<!--
+SPDX-FileCopyrightText: Thomas Breitner
+
+SPDX-License-Identifier: EUPL-1.2
+-->
+<!-- The default logo: header and footer show it until logo files are uploaded
+     (Backend › Branding). Colour: $institute-green, rdml/ui/static_src/scss/_tokens.scss. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 94 64" width="94" height="64" role="img">
+  <title>Research Data Management</title>
+  <g stroke="#006c66" stroke-linecap="round" fill="none">
+    <!-- Links between the letters -->
+    <g stroke-width="1" stroke-opacity=".3">
+      <path d="M37 19 L53 6 M37 19 L53 32 M38 58 L53 32 M38 58 L53 58 M24 32 L80.4 50.4"/>
+    </g>
+    <!-- R and D -->
+    <g stroke-width="2" stroke-linejoin="round">
+      <path d="M6 58 V6 H24 A13 13 0 0 1 24 32 H6 M24 32 L38 58"/>
+      <path d="M53 6 V58 H62 A26 26 0 0 0 62 6 Z"/>
+    </g>
+  </g>
+  <!-- Nodes on the strokes -->
+  <g fill="#006c66">
+    <circle cx="6" cy="6" r="3"/>
+    <circle cx="6" cy="32" r="3"/>
+    <circle cx="6" cy="58" r="3"/>
+    <circle cx="24" cy="32" r="3"/>
+    <circle cx="37" cy="19" r="3"/>
+    <circle cx="38" cy="58" r="3"/>
+    <circle cx="53" cy="6" r="3"/>
+    <circle cx="53" cy="32" r="3"/>
+    <circle cx="53" cy="58" r="3"/>
+    <circle cx="80.4" cy="13.6" r="3"/>
+    <circle cx="88" cy="32" r="3"/>
+    <circle cx="80.4" cy="50.4" r="3"/>
+  </g>
+</svg>
