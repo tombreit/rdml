@@ -1,0 +1,112 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// The public landing page of a resource (doiresolver/landing_page.html):
+// label/value rows that stack below md, organizations, people, and the
+// tables of the logged-in block. Nothing may widen the page on a phone.
+
+.row-detail {
+    padding-block: 0.5em;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.col-detail-head {
+    font-weight: bold;
+}
+
+// Long URLs, identifiers, file names and keywords wrap.
+.col-detail-content,
+.landing-table td {
+    overflow-wrap: anywhere;
+
+    .badge {
+        white-space: normal;
+        text-align: start;
+    }
+}
+
+// Logos next to identifiers (DOI, ROR, PuRE, ORCID, GND).
+.landing-icon {
+    height: 1.15em;
+    vertical-align: -0.2em;
+}
+
+// Publisher › organizational unit. Wraps onto the next line, which then
+// starts with the separator; a long name wraps inside its box.
+.landing-orgs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    > li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    > li + li::before {
+        content: "›" / "";
+        color: $pencil;
+    }
+}
+
+// People: one per row on phones, side by side where there is room.
+.landing-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem 2rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.landing-person__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+}
+
+// The block only logged-in users see.
+.landing-private {
+    details {
+        padding: 0.5em 1em;
+        margin-bottom: 0.5em;
+        border: 1px solid silver;
+        border-radius: 5px;
+    }
+
+    summary {
+        font-size: larger;
+    }
+}
+
+// Header cell beside its value from md, above it on phones.
+.landing-table {
+    @include media-breakpoint-up(md) {
+        th {
+            width: 1%;
+            white-space: nowrap;
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        tr,
+        th,
+        td {
+            display: block;
+        }
+
+        th {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+    }
+}

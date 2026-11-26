@@ -13,29 +13,6 @@
 {% endblock meta_tags %}
 
 
-{% block extra_css %}
-
-.row-detail {
-    padding-bottom: 0.5em;
-    padding-top: 0.5em;
-    border-bottom: 1px solid var(--bs-border-color);
-}
-.col-detail-head {
-    font-weight: bold;
-}
-
-details {
-    margin-bottom: 0.5em;
-    border: 1px solid silver; 
-    border-radius: 5px; 
-    padding: 0.5em 1em;
-}
-
-summary {
-    font-size: larger;
-}
-{% endblock extra_css %}
-
 
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
@@ -71,13 +48,11 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 
 {% block content %}
 
-<div class="container-fluid">
-
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         Project title
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         <h1 class="h3">
             {# <span style="font-family: monospace; font-size: medium;">EN:</span> #}
             {{ resource.title_en }}
@@ -103,22 +78,20 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         <abbr title="Public identifier/slug">ID</abbr>
     </div>
-    <div class="col-detail-content col-12 col-md-10">
-        <h1 class="h6">
-            <span class="badge rounded-pill text-bg-secondary text-monospace">
-                {{ resource.slug }}
-            </span>
-        </h1>
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
+        <span class="badge rounded-pill text-bg-secondary text-monospace">
+            {{ resource.slug }}
+        </span>
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         <abbr title="Digital Object Identifier">DOI</abbr>
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {% if resource.dataciteresource.doi %}
         <span
             id="copy-doi"
@@ -126,7 +99,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             class="text-monospace"
             data-href="{{ resource.dataciteresource.get_doi_resolver_url }}"
         >
-            <img style="height: 1.2em;" src="{% static 'img/doi-logo.svg' %}">
+            <img class="landing-icon" src="{% static 'img/doi-logo.svg' %}" alt="">
             {{ resource.dataciteresource.doi }}
             <i class="fa-regular fa-copy"></i>
         </span>
@@ -140,10 +113,10 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         Resource type
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         <span class="badge rounded-pill text-bg-secondary" title="Resource type">
             {{ resource.get_datacite_resource_type_general_display }}
             {% if resource.datacite_resource_type_general and resource.datacite_resource_type %} / {% endif %}
@@ -153,20 +126,20 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 </div>
 {% if resource.dataciteresource.citation_snippet %}
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         Citation
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {# Sanitised to a few inline tags, see doimanager.utils.citation_snippet_html #}
         {{ resource.dataciteresource.citation_snippet_html }}
     </div>
 </div>
 {% endif %}
-<div class="row-detail row bg-primary text-white rounded"">
-    <div class="col-detail-head col-12 col-md-2">
+<div class="row-detail row bg-primary text-white rounded">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         <span>Website</span>
     </div> 
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {% if resource.website %}
             <i class="fa-solid fa-globe"></i>
             <a class="text-white" href="{{ resource.website }}">{{ resource.website }}</a>
@@ -176,10 +149,10 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         Timeframe
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {{ resource.date_start|date:"Y" }} – 
         {% if resource.date_completed %}
             {{ resource.date_completed|date:"Y" }}
@@ -189,28 +162,29 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         Organization
     </div>
-    <div class="col-detail-content col-12 col-md-10">
-        {% include 'doiresolver/includes/organization.html' with organization=resource.publisher %}
-        <i class="fa-solid fa-angle-right mx-2"></i>
-        {% include 'doiresolver/includes/organization.html' with organization=resource.organizational_unit %}
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
+        <ul class="landing-orgs">
+            {% if resource.publisher %}<li>{% include 'doiresolver/includes/organization.html' with organization=resource.publisher %}</li>{% endif %}
+            {% if resource.organizational_unit %}<li>{% include 'doiresolver/includes/organization.html' with organization=resource.organizational_unit %}</li>{% endif %}
+        </ul>
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         People
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {% include 'doiresolver/includes/contributors.html' with type="creators" persons=resource.creatorperson_set.all %}
     </div>
 </div>
 <div class="row-detail row">
-    <div class="col-detail-head col-12 col-md-2">
+    <div class="col-detail-head col-12 col-md-3 col-lg-2">
         Abstract
     </div>
-    <div class="col-detail-content col-12 col-md-10">
+    <div class="col-detail-content col-12 col-md-9 col-lg-10">
         {{ resource.abstract_en|linebreaks|default:"<i>n/a</i>" }}
         {% comment %}
         <table>
@@ -243,7 +217,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 
 {% if request.user.is_authenticated %}
 
-<div class="alert alert-warning mt-3">
+<div class="alert alert-warning mt-3 landing-private">
     <p>
         Yellowish tinted information or function is displayed because you are logged in to the system.
         <a href="{% url 'accounts:logout' %}">Log out</a>
@@ -254,11 +228,10 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 <details>
     <summary>Descriptions</summary>
 
-    <div class="table-responsive">
-    <table class="table" style="width: 100%;">
-        <tbody><div class="table-responsive"></div>
+    <table class="table landing-table">
+        <tbody>
             <tr>
-                <th class="text-nowrap">Resource type</th>
+                <th scope="row">Resource type</th>
                 <td>
                     {{ resource.get_datacite_resource_type_general_display }}/{{ resource.datacite_resource_type }}
                 </td>
@@ -267,7 +240,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             {% comment %}
             {% if resource.contributorperson_set.all %}
             <tr>
-                <th>Contributors</th>
+                <th scope="row">Contributors</th>
                 <td>
                     {% include 'doiresolver/includes/contributors.html' with type="contributors" persons=resource.contributorperson_set.all %}
                 </td>
@@ -276,7 +249,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             {% endcomment %}
 
             <tr>
-                <th>Identifiers</th>
+                <th scope="row">Identifiers</th>
                 <td>
                     {% include 'doiresolver/includes/identifiers.html' %}
                 </td>
@@ -284,7 +257,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 
             {% include 'doiresolver/includes/row_multiselect_multilang.html' with heading="Area of Research" objects=resource.cv_subject_areas.all %}
             <tr>
-                <th>Contact</th>
+                <th scope="row">Contact</th>
                 <td>
                     <i>501: Get contact persons</i>
                     {% comment %}
@@ -304,9 +277,9 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
                     {% endif %}
                     {% endcomment %}
                 </td>
+            </tr>
         </tbody>
     </table>
-    </div>
 
 </details>
 
@@ -314,15 +287,14 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
 <details>
     <summary>Legal aspects</summary>
 
-    <div class="table-responsive">
-    <table class="table" style="width: 100%;">
+    <table class="table landing-table">
         <tbody>
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Data Protection Concept" field=resource.data_protection_concept  %}
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Sensitive Information" field=resource.sensitive_information  %}
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Ethical approval" field=resource.ethical_approval %}
 
             <tr>
-                <th>
+                <th scope="row">
                     Funding
                 </th>
                 <td>
@@ -335,7 +307,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
                 </td>
             </tr>
             <tr>
-                <th>
+                <th scope="row">
                     Preregistration
                 </th>
                 <td>
@@ -344,35 +316,31 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             </tr>
         </tbody>
     </table>
-    </div>
 
 </details>
 
 <details>
     <summary>Geographic Area</summary>
 
-    <div class="table-responsive">
-    <table class="table" style="width: 100%;">
+    <table class="table landing-table">
         <tbody>
             {% include 'doiresolver/includes/row_m2m.html' with heading="Geographic Area" objs=resource.cv_geographic_areas.all %}
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Geographic Area (specified)" field=resource.geographic_area_specified %}
         </tbody>
     </table>
-    </div>
 </details>
 
 
 <details>
     <summary>Methods</summary>
 
-    <div class="table-responsive">
-    <table class="table" style="width: 100%;">
+    <table class="table landing-table">
         <tbody>
             {% include 'doiresolver/includes/row_m2m.html' with heading="Time Dimension" objs=resource.cv_time_dimension.all %}
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Time Dimension (specified)" field=resource.time_dimension_specified %}
 
             <tr>
-                <th>Data collection</th>
+                <th scope="row">Data collection</th>
                 <td>
                     Started {{ resource.data_collection_start_at|date:"Y-m"|default:"n/a" }} &rarr;
                     Ended {{ resource.data_collection_end_at|date:"Y-m"|default:"n/a" }}
@@ -391,14 +359,12 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Sample size (specified)" field=resource.sample_size_specified %}
         </tbody>
     </table>
-    </div>
 </details>
 
 <details>
     <summary>Archiving &amp; Access</summary>
 
-    <div class="table-responsive">
-    <table class="table" style="width: 100%;">
+    <table class="table landing-table">
         <tbody>
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Availability" field=resource.archiving_access_availability %}
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Embargo (until)" field=resource.archiving_access_embargo_until %}
@@ -408,10 +374,10 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             {% include 'doiresolver/includes/row_simplefield.html' with heading="Study documentation" field=resource.study_documentation %}
 
             <tr>
-                <th>
+                <th scope="row">
                     Data file descriptions
                     <br>
-                    <i style="font-weight: normal;">Detailed data available in backend.</i>
+                    <i class="fw-normal">Detailed data available in backend.</i>
                 </th>
                 <td>
                     {% include 'doiresolver/includes/fileinfos.html' with fileinfos=resource.fileinfo_set.all %}
@@ -419,7 +385,6 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
             </tr>
         </tbody>
     </table>
-    </div>
 </details>
 
 </div>
