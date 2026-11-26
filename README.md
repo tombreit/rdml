@@ -65,6 +65,8 @@ SPDX-License-Identifier: EUPL-1.2
 
 ## Screenshots
 
+Generated from fictional data by `make screenshots` (see [Development](#development)).
+
 <details>
 <summary>
 Public resource listing
@@ -87,6 +89,38 @@ Backend DOI manager
 </summary>
 
 <img src="./docs/_static/rdml-backend-doi.png" alt="Backend: DOI" width="300" />
+</details>
+
+<details>
+<summary>
+My resources (administrator)
+</summary>
+
+<img src="./docs/_static/rdml-workspace-home.png" alt="My resources of an administrator" width="300" />
+</details>
+
+<details>
+<summary>
+Edit a research resource
+</summary>
+
+<img src="./docs/_static/rdml-workspace-edit.png" alt="Edit page of a research resource" width="300" />
+</details>
+
+<details>
+<summary>
+Open items and warnings
+</summary>
+
+<img src="./docs/_static/rdml-workspace-open-items.png" alt="Edit page: open items and warnings" width="300" />
+</details>
+
+<details>
+<summary>
+History of changes
+</summary>
+
+<img src="./docs/_static/rdml-workspace-history.png" alt="History of changes of a research resource" width="300" />
 </details>
 
 ## DOIs
@@ -212,7 +246,7 @@ Run the task consumer (DataCite batch updates; in production the pod's `worker` 
     - Site: *Home > Sites*
         - Set a Django sites instance that fits your environment
     - Branding: *Home > Organization > Branding*
-        - Set the organization name, logo etc.
+        - Set the organization name, logo etc. Without logo files, header and footer show the default logo (`rdml/static/img/rdml-logo.svg`).
     - Permissions: *Home > Accounts > Groups*
         - See [docs/administration.md](docs/administration.md): access layers, roles, group permissions, onboarding of users
 
@@ -478,6 +512,12 @@ Run tests:
 ```bash
 pip install .[test]
 pytest
+```
+
+Regenerate the screenshots in `docs/_static/` (README.md, docs): fictional data in a throwaway test database, Chromium via Playwright. Needs the `test` extra and npm; `data/db.sqlite3` is not touched.
+
+```bash
+make screenshots
 ```
 
 ## Links
