@@ -108,6 +108,9 @@ def test_invalid_fields_get_bootstrap_invalid_class(resource):
     assert not form.is_valid()
     assert "is-invalid" in str(form["title_en"])
     assert 'aria-invalid="true"' in str(form["title_en"])
+    # Bootstrap's feedback, under the id the widget's aria-describedby names.
+    assert 'aria-describedby="id_title_en_error"' in str(form["title_en"])
+    assert '<div class="invalid-feedback d-block" id="id_title_en_error">' in form["title_en"].as_field_group()
 
 
 @pytest.mark.django_db
@@ -194,6 +197,8 @@ def test_rows_hold_form_fields_and_read_only_values(resource):
     (visibility,) = basics.rows[2]
     assert visibility.is_readonly
     assert visibility.value == "Not public"
+    html = render_to_string("ui/readonly_field.html", {"field": visibility})
+    assert '<div class="form-control-plaintext ui-field__value">Not public</div>' in html
 
 
 @pytest.mark.django_db

@@ -3,7 +3,7 @@
     <span class="form-label">{{ field.label }}</span>
     {% include "ui/field.html#markers" %}
   </div>
-  <div class="ui-field__value">{{ field.value|default:"–" }}</div>
+  <div class="form-control-plaintext ui-field__value">{{ field.value|default:"–" }}</div>
   {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-  {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+  {% if field.errors %}<div class="invalid-feedback d-block">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
 </div>

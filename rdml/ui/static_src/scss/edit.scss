@@ -6,8 +6,9 @@
 
 // Bundle for pages with an edit form, loaded after app.css.
 
-@import "tokens";
-@import "npm:tom-select/dist/css/tom-select.bootstrap5.css";
+@import "bootstrap_config";
+// Tom Select's Bootstrap 5 theme, compiled with our Bootstrap settings.
+@import "npm:tom-select/dist/scss/tom-select.bootstrap5.scss";
 
 @import "edit_page";
 @import "sections";

@@ -5,6 +5,17 @@
  */
 
 // Fields (ui/field.html, ui/readonly_field.html), rows, markers, inline rows.
+// Bootstrap does the form controls (.form-control, .form-select,
+// .form-check, .invalid-feedback, .form-text, .form-control-plaintext);
+// this file only lays them out.
+
+// Errors Django renders as lists (non-field errors of a form or row).
+.ui-form .errorlist {
+    padding: 0;
+    margin: 0 0 0.75rem;
+    color: $form-invalid-color;
+    list-style: none;
+}
 
 .ui-field {
     margin-bottom: 1.25rem;
@@ -21,13 +32,6 @@
         font-size: 0.875rem;
     }
 
-    .errorlist {
-        padding: 0;
-        margin: 0.3rem 0 0;
-        color: $error;
-        font-size: 0.875rem;
-        list-style: none;
-    }
 
     textarea.form-control {
         field-sizing: content;
@@ -178,18 +182,14 @@
     height: 0.8rem;
 }
 
-// Tom Select: same height and radius as the other inputs.
-
-.ts-wrapper.form-select,
-.ts-wrapper.form-control {
-    padding: 0;
-    border: 0;
+// Tom Select (Bootstrap 5 theme, see edit.scss). The wrapper carries the
+// select's classes (.form-select, .is-invalid) and the border; the theme puts
+// the focus ring on the inner control, so the wrapper's border follows here.
+.ts-wrapper.form-select.focus,
+.ts-wrapper.form-control.focus {
+    border-color: $input-focus-border-color;
 }
 
-.ts-wrapper .ts-control {
-    border-radius: $radius-input;
-}
-
-.ts-wrapper.is-invalid .ts-control {
-    border-color: $error;
+.ts-wrapper.is-invalid.focus {
+    border-color: $form-invalid-border-color;
 }

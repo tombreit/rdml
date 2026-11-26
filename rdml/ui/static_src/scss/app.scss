@@ -4,21 +4,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-@import "bootstrap/scss/functions";
-
-
-@import "tokens";
-
-$primary: $institute-green;
-
-// $theme-colors: map-merge(
-//   (
-//     "primary": $institute-green
-//   ),
-//   $theme-colors
-// );
-
-$link-decoration: underline;
+@import "bootstrap_config";
 
 /*--- Fonts -------------------------------------------------------- */
 $fa-font-path: "npm:@fortawesome/fontawesome-free/webfonts";
@@ -29,7 +15,6 @@ $fa-font-path: "npm:@fortawesome/fontawesome-free/webfonts";
 @import "npm:@fontsource/merriweather/400.css";
 
 /*--- Bootstrap ---------------------------------------------------- */
-@import "bootstrap/scss/variables";
 
 // Bootstrap: Include any default map overrides here
 @import "_bootstrap_custom";

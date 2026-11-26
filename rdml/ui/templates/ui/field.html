@@ -15,7 +15,10 @@
     {{ field }}
   {% endif %}
   {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
-  {{ field.errors }}
+  {% if field.errors %}
+    {# The id is what Django puts into the widget's aria-describedby. #}
+    <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>
+  {% endif %}
 </div>
 {% partialdef markers %}{% for marker in field.markers %}
   <span class="ui-marker ui-marker--{{ marker.key }}">{% if marker.image %}<img class="ui-marker__image" src="{% static marker.image %}" alt="">{% elif marker.icon %}<i class="fa-solid fa-{{ marker.icon }}" aria-hidden="true"></i>{% endif %} {{ marker.label }}<span class="visually-hidden">: {{ marker.description }}</span></span>

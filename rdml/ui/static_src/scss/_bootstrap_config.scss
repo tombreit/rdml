@@ -1,0 +1,21 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+// Bootstrap with the site's settings, without CSS output: functions, our
+// tokens and overrides, variables, maps, mixins. Both bundles start here, so
+// Bootstrap-based parts (app.scss: Bootstrap itself; edit.scss: Tom Select's
+// Bootstrap 5 theme) share one theme, e.g. $primary for focus and active states.
+
+@import "npm:bootstrap/scss/functions";
+
+@import "tokens";
+
+$primary: $institute-green;
+$link-decoration: underline;
+
+@import "npm:bootstrap/scss/variables";
+@import "npm:bootstrap/scss/maps";
+@import "npm:bootstrap/scss/mixins";

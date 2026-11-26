@@ -479,6 +479,15 @@ Second round:
 11. The *DOI* marker shows the project's DOI logo (`img/doi-logo.svg`): `Marker` got an optional `image` (static path) next to `icon`.
 12. **Pitfall 7, corrected**: the open animation of sections transitioned `content-visibility`; while that runs, fields of a just opened section are not focusable, so for a section closed since page load the browser logged "An invalid form control … is not focusable" and showed nothing. The earlier check passed only because that section had just been closed and was still mid-transition. Now only the opacity fades in; checked for a field in a closed section, a collapsed row, and a collapsed row in a closed section.
 
+Third round: Bootstrap 5 form rendering, reviewed:
+
+13. **Tom Select selects had no border**: Tom Select's Bootstrap 5 theme keeps the border on the wrapper (`.ts-wrapper.form-select`, the select's classes) and removes it from the inner `.ts-control`; an override of mine (`border: 0` on the wrapper) then removed both. Override gone.
+14. The theme is now compiled from Tom Select's **SCSS** with our Bootstrap settings instead of using its prebuilt CSS, which hard-coded Bootstrap's default blue for focus rings and active chips. A new `_bootstrap_config.scss` (functions, tokens, `$primary`, variables, maps, mixins; no CSS output) is shared by `app.scss` and `edit.scss`; `app.css` is byte-identical to before. The wrapper's border follows the focus and invalid states (the theme puts the ring on the inner control).
+15. **Empty option**: with `allowEmptyOption: true`, "- Select an option -" was a choice in the dropdown and the clear button (×) selected it as an item, so a cleared field looked like it had a value. Now Tom Select's default: the empty option is the placeholder, clearing shows the placeholder and posts `""` (checked).
+16. The edit form has `autocomplete="off"`: browsers (Firefox) restore form values on reload, which showed stale values next to a disabled *Save changes* and confused Tom Select.
+17. Field errors use Bootstrap's `.invalid-feedback` (with the `<id>_error` id that Django puts into the widget's `aria-describedby`), read-only values `.form-control-plaintext` (aligned with the inputs next to them). Remaining Django error lists (non-field errors of a form or row) are styled in Bootstrap's invalid colour. Already Bootstrap before: `.form-label`, `.form-text`, `.form-control`, `.form-select`, `.form-check(-input)`, `.is-invalid`.
+18. Checked in the browser: single and multi Tom Selects with borders like the native selects, the green focus ring, and a server-side error on a Tom Select (red border, invalid icon, row opened with its error badge).
+
 ### For you to check
 
 - The texts: section intros (`rdml/workspace/resources.py`), labels and help texts (`rdml/workspace/forms.py`), docs (`docs/onboarding.md`, `docs/administration.md`).

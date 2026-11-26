@@ -60,13 +60,11 @@ const enhance = (select) => {
   else if (!select.required) plugins.push('clear_button');
   const url = select.dataset.lookupUrl;
   if (url) plugins.push('virtual_scroll');
-  new TomSelect(select, {
-    plugins,
-    maxOptions: null,
-    allowEmptyOption: !select.required,
-    placeholder: url ? 'Type to search' : undefined,
-    ...(url ? remoteSettings(url) : {}),
-  });
+  // The select's empty option ("- Select an option -") becomes the
+  // placeholder, not a choice; clearing posts "" (allowEmptyOption: false).
+  const settings = { plugins, maxOptions: null };
+  if (url) Object.assign(settings, { placeholder: 'Type to search' }, remoteSettings(url));
+  new TomSelect(select, settings);
 };
 
 export function init(root) {

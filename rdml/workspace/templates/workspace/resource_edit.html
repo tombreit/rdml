@@ -43,7 +43,8 @@
     </div>
 
     {# data-unsaved: an invalid POST shown again holds changes that are not saved. #}
-    <form method="post" class="ui-form" data-edit-form{% if form.is_bound %} data-unsaved{% endif %}>
+    {# autocomplete="off": browsers must not restore edits from an earlier visit; the page shows what is stored. #}
+    <form method="post" class="ui-form" autocomplete="off" data-edit-form{% if form.is_bound %} data-unsaved{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="open" value="{{ open_ids }}" data-open-state>
       <input type="hidden" name="anchor" value="" data-anchor-state>
