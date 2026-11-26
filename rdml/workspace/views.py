@@ -12,7 +12,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist
 from django.core.paginator import Paginator
 from django.db import models, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.forms import all_valid
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -96,9 +96,38 @@ def person_name(user):
     return user.get_full_name() or user.email
 
 
+def resource_totals():
+    """How many resources there are, each number a link to its list (was the dashboard).
+
+    For My resources of users who may edit every resource. ``{block: [ReadOnlyField]}``.
+    """
+    totals = ResearchResource.objects.aggregate(
+        all=Count("pk"),
+        with_doi=Count("pk", filter=Q(dataciteresource__doi__isnull=False)),
+        public=Count("pk", filter=Q(is_public=True)),
+    )
+    backend = reverse("admin:research_researchresource_changelist")
+
+    def line(label, count, url):
+        return ReadOnlyField(label, format_html('<a href="{}">{}</a>', url, count))
+
+    return {
+        "backend": [
+            line(_("Resources"), totals["all"], backend),
+            line(_("With DOI"), totals["with_doi"], f"{backend}?has_doi=True"),
+            line(_("Without DOI"), totals["all"] - totals["with_doi"], f"{backend}?has_doi=False"),
+        ],
+        "public": [
+            line(_("Public"), totals["public"], reverse("doiresolver:doi-list")),
+            line(_("Not public"), totals["all"] - totals["public"], f"{backend}?is_public__exact=0"),
+        ],
+    }
+
+
 @workspace_page
 def home(request):
-    """My resources: the resources the user curates (admins see only theirs as well)."""
+    """My resources: the resources the user curates (admins see only theirs as well),
+    and for admins the numbers of all resources."""
     resources = (
         ResearchResource.objects.filter(curators=request.user)
         .select_related("organizational_unit", "dataciteresource", "archiving_access_availability")
@@ -109,7 +138,10 @@ def home(request):
         {"resource": resource, "doi": doi_display(resource), "completeness": count_recommended(resource)}
         for resource in resources
     ]
-    return TemplateResponse(request, "workspace/home.html", {"rows": rows})
+    context = {"rows": rows}
+    if request.user.has_perm("research.change_researchresource"):
+        context["totals"] = resource_totals()
+    return TemplateResponse(request, "workspace/home.html", context)
 
 
 def edit_url(resource, open_ids=(), anchor=""):

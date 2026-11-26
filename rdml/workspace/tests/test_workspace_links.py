@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-"""Links into the workspace from the header, the landing page and the dashboard."""
+"""Links into the workspace from the header and the landing page."""
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -42,13 +42,13 @@ def test_backend_link_only_for_staff(client, curator):
     assert "Backend" not in client.get("/workspace/").content.decode()
 
 
-def test_header_for_admins_also_leads_to_the_dashboard(client, other_user):
+def test_header_names_a_user_without_full_name_by_email(client, other_user):
     other_user.user_permissions.add(Permission.objects.get(codename="change_researchresource"))
     client.force_login(other_user)
     html = client.get("/workspace/").content.decode()
 
-    assert reverse("dashboard:dashboard") in html
-    assert "other@example.org" in html  # no full name: the email names the user
+    assert "other@example.org" in html
+    assert "Dashboard" not in html
 
 
 def test_header_for_visitors_links_the_login(client):
@@ -71,8 +71,8 @@ def test_landing_page_edit_link_only_for_those_who_may_edit(client, curator, oth
     assert f'href="{reverse("accounts:logout")}"' in other_html
 
 
-def test_dashboard_links_my_resources(client, other_user):
-    other_user.user_permissions.add(Permission.objects.get(codename="change_researchresource"))
-    client.force_login(other_user)
+def test_old_dashboard_url_leads_to_my_resources(client):
+    response = client.get("/dashboard/")
 
-    assert 'href="/workspace/"' in client.get(reverse("dashboard:dashboard")).content.decode()
+    assert response.status_code == 302
+    assert response.url == "/workspace/"

@@ -49,49 +49,6 @@
     }
 }
 
-.ui-aside__block {
-    padding-bottom: 1.25rem;
-    margin-bottom: 1.25rem;
-    border-bottom: 1px solid $hairline;
-
-    &:last-child {
-        border-bottom: 0;
-    }
-
-    p:last-child {
-        margin-bottom: 0;
-    }
-}
-
-.ui-aside__title {
-    margin: 0 0 0.6rem;
-    color: $ink;
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.ui-status {
-    margin: 0 0 0.75rem;
-}
-
-.ui-status__line {
-    display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: 0.5rem;
-    padding: 0.15rem 0;
-
-    dt {
-        color: $pencil;
-        font-weight: normal;
-    }
-
-    dd {
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
-}
-
 .ui-aside__link {
     margin: 0.75rem 0;
 

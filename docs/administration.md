@@ -13,7 +13,7 @@ For Research Data Management administrators. For users see [Onboarding](onboardi
 Every layer must be passed:
 
 1. **IP range**
-    - Restricts: backend, login, dashboard, DOI manager. Not the public frontend.
+    - Restricts: backend, login, workspace (*My resources*), DOI manager. Not the public frontend.
     - Allowed IP address ranges: {{ ip_ranges_allowed }}
     - Setting: `RDML_EDIT_ALLOWED_IP_RANGES` (`.env`)
 1. **LDAP login**
@@ -65,7 +65,7 @@ Being a curator is the only permission needed. A curator (staff via LDAP, see [A
 
 They cannot add research resources, publish them, register DOIs or edit related resources.
 
-Users with `research | research resource | Can change` (administrators, superusers) can open **every** research resource in the workspace, e.g. to see what a researcher sees. *My resources* lists only the resources they curate themselves.
+Users with `research | research resource | Can change` (administrators, superusers) can open **every** research resource in the workspace, e.g. to see what a researcher sees. *My resources* lists only the resources they curate themselves; beside the list it shows them the numbers of all research resources (with and without DOI, public and not public), each linked to its list in the backend.
 
 Other users get a *404* for research resources they may not edit. These rules are covered by `rdml/workspace/tests/`.
 

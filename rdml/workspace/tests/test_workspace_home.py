@@ -6,6 +6,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 
+from rdml.doimanager.models import DataCiteResource
 from rdml.research.models import ResearchResource
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage")]
@@ -37,6 +38,31 @@ def test_admins_see_only_what_they_curate(client, other_user, resource):
 
     assert "You are not a curator of any research resource yet." in html
     assert reverse("workspace:resource_edit", args=[resource.pk]) not in html
+
+
+def test_admins_see_the_numbers_of_all_resources(client, other_user, resource, publisher):
+    public = ResearchResource.objects.create(title_en="Public", slug="public", publisher=publisher, is_public=True)
+    DataCiteResource.objects.create(resource=public, doi="10.12345/abc")  # `resource` has one without a DOI
+    other_user.user_permissions.add(Permission.objects.get(codename="change_researchresource"))
+    client.force_login(other_user)
+
+    html = client.get(HOME).content.decode()
+    backend = reverse("admin:research_researchresource_changelist")
+
+    assert f'<a href="{backend}">2</a>' in html
+    assert f'<a href="{backend}?has_doi=True">1</a>' in html
+    assert f'<a href="{backend}?has_doi=False">1</a>' in html
+    assert f'<a href="{reverse("doiresolver:doi-list")}">1</a>' in html
+    assert f'<a href="{backend}?is_public__exact=0">1</a>' in html
+
+
+def test_curators_see_no_numbers_of_all_resources(client, curator, resource):
+    client.force_login(curator)
+
+    html = client.get(HOME).content.decode()
+
+    assert "Public pages" not in html
+    assert "has_doi" not in html
 
 
 def test_anonymous_users_are_sent_to_the_login(client):

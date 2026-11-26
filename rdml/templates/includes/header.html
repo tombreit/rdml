@@ -37,14 +37,6 @@
                   My resources
                 </a>
               </li>
-              {% if perms.research.change_researchresource %}
-                <li class="nav-item">
-                  <a class="nav-link" href="{% url 'dashboard:dashboard' %}">
-                    <i class="fa-solid fa-house" aria-hidden="true"></i>
-                    Dashboard
-                  </a>
-                </li>
-              {% endif %}
               {% if user.is_staff %}
                 <li class="nav-item">
                   <a class="nav-link" href="{% if resource.get_proxyadmin_change_url %}{{ resource.get_proxyadmin_change_url }}{% elif project.get_proxyadmin_change_url %}{{ project.get_proxyadmin_change_url }}{% else %}{% url 'admin:research_researchresource_changelist' %}{% endif %}">

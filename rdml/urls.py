@@ -16,7 +16,8 @@ urlpatterns = [
     path("accounts/", include("rdml.accounts.urls")),
     path("resource/", include("rdml.doiresolver.urls")),
     path("doimanager/", include("rdml.doimanager.urls")),
-    path("dashboard/", include("rdml.dashboard.urls")),
+    # The dashboard's numbers are on My resources now (for administrators).
+    path("dashboard/", RedirectView.as_view(pattern_name="workspace:home", permanent=False)),
     path("workspace/", include("rdml.workspace.urls")),
 ]
 
