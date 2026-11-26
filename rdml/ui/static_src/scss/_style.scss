@@ -21,6 +21,17 @@ h5, .h5 {
 }
 
 
+// The footer sits at the bottom of the window, also on short pages.
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+body > main {
+    flex: 1 0 auto;
+}
+
 body > header {
     padding-top: 15px;
     margin-bottom: 2em;

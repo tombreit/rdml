@@ -4,18 +4,9 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-// Pages built from rdml.ui: the desk, the sheet, titles, lists, history,
-// log in and out. In the site bundle, so pages without an edit form need no second
+// Pages built from rdml.ui: the sheet, titles, lists, history, log in and
+// out. In the site bundle, so pages without an edit form need no second
 // stylesheet. The edit form's components live in edit.scss.
-
-.ui-page-body {
-    background-color: $desk;
-    color: $ink;
-
-    > header {
-        background-color: $desk;
-    }
-}
 
 .ui-narrow {
     max-width: 52rem;
@@ -183,7 +174,7 @@
     margin: 1rem 0;
 }
 
-// Log in, log out: one narrow column, centred on the desk.
+// Log in, log out: one narrow column, centred.
 
 .ui-auth {
     max-width: 26rem;

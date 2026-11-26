@@ -493,6 +493,7 @@ Third round: Bootstrap 5 form rendering, reviewed:
     - The admin has no logout confirmation (its *Log out* posts directly). So the wording comes from the admin's confirmation pages (*Yes, I’m sure*, *No, take me back*) and its stock `registration/logged_out.html` ("Thanks for spending some quality time with the web site today."); Django's catalogs translate these strings once a locale is active (all but the question itself).
     - *No, take me back*: the admin uses `history.back()` (JS). Here it is the Referer, if it is a page of this site, else *My resources*: no JS, no `?next=` on every header link, and the edit page's current `?open=` comes along (the JS keeps it in the URL). Checked in the browser.
     - `LOGOUT_REDIRECT_URL = "/"` stays, for the admin's own logout; the new view always shows "Logged out". A GET while logged out shows "Logged out" too (e.g. *Back* after logging out).
+21. One page shell for all pages: grey header band (`$mpg-bg-gray`), white content, green footer, as on the public pages. The workspace's greenish-grey desk (`desk` in *Visual design*) is gone: header and desk had nearly the same tone, so header and content merged (worst on the login page). The sheet, list and history panels keep their hairline border, so they still read as panels on white; the body text colour is `$ink` site-wide (`$body-color`). The content is a `<main>` that grows, so the footer sits at the bottom of the window on short pages too.
 
 ### For you to check
 
