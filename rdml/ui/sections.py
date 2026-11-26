@@ -38,7 +38,7 @@ class Marker:
     """A label next to a field's label; its meaning is the page's business.
 
     :param key: CSS hook (``ui-marker--<key>``).
-    :param description: For screen readers, instead of a tooltip.
+    :param description: The tooltip, and for screen readers.
     :param icon: A Font Awesome icon name, e.g. ``"globe"``.
     :param image: Instead of ``icon``: a static file, e.g. ``"img/doi-logo.svg"``.
     """

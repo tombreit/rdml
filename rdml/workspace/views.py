@@ -17,6 +17,7 @@ from django.forms import all_valid
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
@@ -228,11 +229,24 @@ def resource_edit(request, resource):
     last_entry = (
         resource_log_entries(resource).filter(action__in=[LogEntry.Action.CREATE, LogEntry.Action.UPDATE]).first()
     )
+    # Status: the icons of the field markers, once the resource is public / has a DOI.
     if resource.is_public:
         landing_page = reverse("doiresolver:landing-page", args=[resource.pk])
-        visibility = ReadOnlyField(_("Visibility"), format_html('<a href="{}">{}</a>', landing_page, _("Public")))
+        visibility = ReadOnlyField(
+            _("Visibility"),
+            format_html(
+                '<i class="fa-solid fa-globe" aria-hidden="true"></i> <a href="{}">{}</a>', landing_page, _("Public")
+            ),
+        )
     else:
         visibility = readonly["is_public"]
+    doi = readonly["doi"]
+    datacite = getattr(resource, "dataciteresource", None)  # Not every resource has one.
+    if datacite and datacite.doi:
+        doi = ReadOnlyField(
+            doi.label,
+            format_html('<img class="ui-marker__image" src="{}" alt=""> {}', static("img/doi-logo.svg"), doi.value),
+        )
     context = {
         "resource": resource,
         "title": title,
@@ -242,7 +256,7 @@ def resource_edit(request, resource):
         "visibility": visibility,
         "status": [
             visibility,
-            readonly["doi"],
+            doi,
             ReadOnlyField(_("Curators"), ", ".join(person_name(user) for user in curators)),
         ],
         "is_admin_view": request.user not in curators,

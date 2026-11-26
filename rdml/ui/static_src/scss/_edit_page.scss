@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-// The edit page: main column with the sheet, aside with status and TOC
-// (from $breakpoint-wide), a sticky bar with the TOC dialog below that.
+// The edit page: main column with the sheet, aside with status and a sticky
+// TOC (from $breakpoint-wide), a sticky bar with the TOC dialog below that.
 
 @media (prefers-reduced-motion: no-preference) {
     html:has(.ui-page) {
@@ -39,14 +39,20 @@
     display: none;
 
     @media (min-width: $breakpoint-wide) {
-        position: sticky;
-        top: 1rem;
         display: block;
-        align-self: start;
-        max-height: calc(100vh - 2rem);
-        overflow-y: auto;
         font-size: 0.9rem;
     }
+}
+
+// The block that stays in view while the page scrolls. The aside stretches
+// to the height of the main column, so it travels the whole page. It must be
+// the aside's last block: later blocks would slide under it. Scrolls itself
+// only when it alone is taller than the window.
+.ui-aside__block--sticky {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
 }
 
 .ui-aside__link {
@@ -62,7 +68,7 @@
     }
 }
 
-// Progress (ui/progress.html): a thin bar with its count.
+// Progress (ui/progress.html): a thin bar under its label and count.
 .ui-progress {
     display: grid;
     gap: 0.25rem;
@@ -71,6 +77,10 @@
 
 .ui-progress__label {
     color: $pencil;
+
+    &[title] {
+        cursor: help;
+    }
 }
 
 .ui-progress__bar {
@@ -94,29 +104,6 @@
     &::-moz-progress-bar {
         background-color: $institute-green;
         border-radius: 999px;
-    }
-}
-
-.ui-progress__count {
-    font-size: 0.8rem;
-}
-
-// One marker per line, with what it means.
-.ui-legend {
-    padding: 0;
-    margin: 0;
-    color: $pencil;
-    font-size: 0.8rem;
-    list-style: none;
-
-    li {
-        display: flex;
-        align-items: baseline;
-        gap: 0.4rem;
-    }
-
-    li + li {
-        margin-top: 0.35rem;
     }
 }
 

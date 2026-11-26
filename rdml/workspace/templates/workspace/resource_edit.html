@@ -61,23 +61,19 @@
     <div class="ui-aside__block">
       <h2 class="ui-aside__title">{% translate "Status" %}</h2>
       {% include "ui/status.html" with items=status %}
-      {% translate "Completeness" as completeness_label %}{% translate "recommended fields" as completeness_unit %}
-      {% include "ui/progress.html" with name="recommended" label=completeness_label value=sections.recommended_filled max=sections.recommended_total unit=completeness_unit %}
+      {% translate "Completeness" as completeness_label %}{% translate "Recommended fields filled in" as completeness_title %}
+      {% include "ui/progress.html" with name="recommended" label=completeness_label value=sections.recommended_filled max=sections.recommended_total title=completeness_title %}
       <p class="ui-aside__link">
         <a href="{% url 'workspace:resource_history' resource.pk %}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <span>{% translate "History of changes" %}</span></a>
       </p>
-      <ul class="ui-legend">
-        <li><span class="ui-marker ui-marker--public"><i class="fa-solid fa-globe" aria-hidden="true"></i> {% translate "Public" %}</span> {% translate "shown on the public landing page" %}</li>
-        <li><span class="ui-marker ui-marker--doi"><img class="ui-marker__image" src="{% static 'img/doi-logo.svg' %}" alt=""> {% translate "DOI" %}</span> {% translate "sent to DataCite with the DOI" %}</li>
-      </ul>
+      <p class="ui-aside__link">
+        <a href="/docs/onboarding.html"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> <span>{% translate "Guide for curators" %}</span></a>
+      </p>
     </div>
-    <div class="ui-aside__block">
+    {# Sticky, so it stays the last block. #}
+    <div class="ui-aside__block ui-aside__block--sticky">
       <h2 class="ui-aside__title">{% translate "Sections" %}</h2>
       {% include "ui/toc.html" %}
-    </div>
-    <div class="ui-aside__block">
-      <h2 class="ui-aside__title">{% translate "Need help?" %}</h2>
-      <p>{% blocktranslate %}Read the <a href="/docs/onboarding.html">guide for curators</a>, or ask the Research Data Management administrators.{% endblocktranslate %}</p>
     </div>
   </aside>
 </div>
