@@ -36,3 +36,19 @@ def test_uploaded_logo_files_replace_the_default_logo(client):
     assert DEFAULT_LOGO not in html
     assert 'src="/media/branding/acme-logo.svg"' in html
     assert 'src="/media/branding/acme-mark.svg"' in html
+
+
+def test_footer_links_the_data_steward(client):
+    Branding.objects.create(data_steward_email="datasteward@acme.example")
+
+    html = client.get(reverse("doiresolver:doi-list")).content.decode()
+
+    assert 'href="mailto:datasteward@acme.example"' in html
+
+
+def test_footer_without_data_steward_email_has_no_data_steward(client):
+    Branding.objects.create()
+
+    html = client.get(reverse("doiresolver:doi-list")).content.decode()
+
+    assert "Data steward" not in html

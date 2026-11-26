@@ -246,7 +246,7 @@ Run the task consumer (DataCite batch updates; in production the pod's `worker` 
     - Site: *Home > Sites*
         - Set a Django sites instance that fits your environment
     - Branding: *Home > Organization > Branding*
-        - Set the organization name, logo etc. Without logo files, header and footer show the default logo (`rdml/static/img/rdml-logo.svg`).
+        - Set the organization name, logo etc., and the data steward's email (shown in the footer). Without logo files, header and footer show the default logo (`rdml/static/img/rdml-logo.svg`).
     - Permissions: *Home > Accounts > Groups*
         - See [docs/administration.md](docs/administration.md): access layers, roles, group permissions, onboarding of users
 

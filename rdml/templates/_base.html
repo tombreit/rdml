@@ -42,13 +42,16 @@
                         {% endif %}
                         {{ branding_affiliation|default:'' }}
                     </div>
-                    <div class="col-6 col-md-8 text-start text-md-end">
-                        &copy; {% now "Y" %} {{ organization_abbr }}
+                    <div class="col-12 col-md-8 text-start text-md-end">
+                        {% if branding_data_steward_email %}
+                            <a class="link-light me-3" href="mailto:{{ branding_data_steward_email }}"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i> Data steward</a>
+                        {% endif %}
+                        <span class="text-nowrap">&copy; {% now "Y" %} {{ organization_abbr }}</span>
                     </div>
                 </div>
             </div>
         </footer>
-        
+
 
         {# Global javascript #}
         <script src="{% static 'dist/app.js' %}"></script>

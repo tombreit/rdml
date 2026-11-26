@@ -250,6 +250,12 @@ class Branding(SingletonBaseModel):
         verbose_name="Affiliation",
         help_text="E.g. the name of a higher-level institution. Displayed in the footer of the website.",
     )
+    data_steward_email = models.EmailField(
+        blank=True,
+        verbose_name="Data steward (email)",
+        help_text="The person who coordinates research data management at the organization. "
+        "Displayed in the footer of the website.",
+    )
 
     def __str__(self):
         return "Branding configuration"

@@ -18,6 +18,7 @@ def branding(request):
             "branding_logo": branding.organization_logo,
             "branding_figurative_mark": branding.organization_figurative_mark,
             "branding_affiliation": branding.organization_affiliation,
+            "branding_data_steward_email": branding.data_steward_email,
         }
     except (Branding.DoesNotExist, AttributeError):
         branding_meta = Branding._meta
