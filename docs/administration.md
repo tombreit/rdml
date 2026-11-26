@@ -67,6 +67,13 @@ They cannot add research resources, publish them, register DOIs or edit related 
 
 Users with `research | research resource | Can change` (administrators, superusers) can open **every** research resource in the workspace, e.g. to see what a researcher sees. *My resources* lists only the resources they curate themselves; beside the list it shows them the numbers of all research resources (with and without DOI, public and not public), each linked to its list in the backend.
 
+:::{figure} ./_static/rdml-workspace-home.png
+:alt: My resources of an administrator: two research resources, and the numbers of all research resources on the right
+:width: 100%
+
+*My resources* of an administrator: the numbers of all research resources beside the list.
+:::
+
 Other users get a *404* for research resources they may not edit. These rules are covered by `rdml/workspace/tests/`.
 
 ### In the backend

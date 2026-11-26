@@ -41,6 +41,8 @@ dev = [
 test = [
     "pytest",
     "pytest-django",
+    # Screenshots for the docs: `make screenshots` (docs/screenshots.py).
+    "playwright",
 ]
 # The WSGI server of the container image (Containerfile, requirements.txt).
 container = [

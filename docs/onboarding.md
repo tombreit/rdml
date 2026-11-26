@@ -48,6 +48,13 @@ Research Data Management provides three interfaces:
 
 ## Edit a research resource
 
+:::{figure} ./_static/rdml-workspace-edit.png
+:alt: The edit page of a research resource: the Basics section open, the other sections closed, status and the list of sections on the right
+:width: 100%
+
+A research resource in *My resources*: *Basics* open, *Status* and the list of sections on the right.
+:::
+
 1. *My resources* › click the title of a research resource.
 1. The page is one record in sections: *Basics*, *Creators*, *Description*, *Methods*, *Geographic coverage*, *Data files*, *Legal and ethics*, *Archiving and access*, *Publication and DOI*. Click a section title to open or close it. Each section says at the top what belongs there and who sees it.
 1. Next to a section title:
@@ -65,6 +72,20 @@ Research Data Management provides three interfaces:
 1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable.
 1. Your name in the top right corner opens a menu with *Log out*; it asks once more before logging you out.
 1. Links to a section work: `…/workspace/resource/<id>/#methods` opens *Methods*; `?open=methods,legal` opens several sections.
+
+:::{figure} ./_static/rdml-workspace-open-items.png
+:alt: Creators and Description open; Description lists two open items; the list of sections shows half-filled dots and one warning
+:width: 100%
+
+Open items in *Description*; the list of sections on the right shows open items and a warning (*Publication and DOI*).
+:::
+
+:::{figure} ./_static/rdml-workspace-history.png
+:alt: The history of changes of a research resource, newest first, each with date, person and the changed fields
+:width: 100%
+
+*History of changes*: who changed what and when, newest first.
+:::
 
 ### What only the Research Data Management administrators do
 
