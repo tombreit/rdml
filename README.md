@@ -543,6 +543,5 @@ pytest
 - Build with the [Django](https://www.djangoproject.com/) webframework
 - Database: [SQlite](https://www.sqlite.org/)
 - UI: [Bootstrap](https://getbootstrap.com/)
-- Some [htmx](https://htmx.org/)
 - The Datacite Python rest client code (BSD licensed) is taken from https://github.com/inveniosoftware/datacite
 - …and countless other Open Source and Free Software components: see `requirements.txt` and `package-lock.json`

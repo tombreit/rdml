@@ -100,9 +100,6 @@ DJANGO_APPS = [
     "django.contrib.sites",
 ]
 THIRD_PARTY_APPS = [
-    "crispy_forms",
-    "crispy_bootstrap5",
-    "django_htmx",
     "auditlog",
     "huey.contrib.djhuey",
 ]
@@ -137,7 +134,6 @@ MIDDLEWARE = [
     "rdml.core.middleware.admin_ip_restriction_middleware",
     "rdml.core.middleware.more_whitenoise_middleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django_htmx.middleware.HtmxMiddleware",
     "auditlog.middleware.AuditlogMiddleware",
 ]
 
@@ -281,9 +277,6 @@ MESSAGE_STORAGE = "rdml.core.messages.DedupSessionStorage"
 #######################################################################
 ### Third party extensions
 #######################################################################
-
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
-CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 # WhiteNoise
 WHITENOISE_INDEX_FILE = True

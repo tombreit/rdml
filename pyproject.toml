@@ -18,15 +18,11 @@ classifiers = [
 dependencies = [
     "django==6.1.2",
     "django-environ",
-    "django-crispy-forms",
-    "crispy-bootstrap5",
     "django-auth-ldap",
     "django-auditlog",
-    "django-htmx",
     "huey",
     "whitenoise",
     "requests",
-    "pygments",
     "Sphinx",
     "sphinx-book-theme",
     "myst_parser",  # currently not working: myst_parser[linkify]

@@ -12,7 +12,6 @@
     "@parcel/transformer-sass": "^2.15.4",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.7",
-    "htmx.org": "^2.0.6",
     "parcel": "^2.15.4",
     "sass": "^1.108.1",
     "tom-select": "^2.7.0"

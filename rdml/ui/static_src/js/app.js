@@ -2,11 +2,9 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-// Site-wide bundle, loaded on every page. Both packages register themselves on
-// import: Bootstrap its data API (the header's navbar collapse), htmx its
-// attribute processing. Bootstrap pulls in Popper itself.
+// Site-wide bundle, loaded on every page. Bootstrap registers its data API on
+// import (the header's navbar collapse and user menu); it pulls in Popper.
 import 'bootstrap';
-import 'htmx.org';
 import { init as initListFilter } from './list-filter.js';
 
 initListFilter(document);

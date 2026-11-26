@@ -1,4 +1,4 @@
-{% load i18n static django_htmx %}
+{% load i18n static %}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -22,9 +22,7 @@
         </style>
     </head>
 
-    <body
-        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-    >
+    <body>
 
         {% include 'includes/header.html' %}
 
@@ -49,7 +47,6 @@
 
         {# Global javascript #}
         <script src="{% static 'dist/app.js' %}"></script>
-        {% django_htmx_script %}
 
         {% block extra_js %}
             {# Override this in templates to add extra javascript #}

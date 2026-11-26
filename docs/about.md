@@ -51,5 +51,4 @@ Web based research metadata managment tool & DOI manager & DOI landing pages gen
 
 - Build with webframework [Django](https://www.djangoproject.com/)
 - Database: SQlite or PostgreSQL
-- Some [htmx](https://htmx.org/)
 - Backend accessible via authorized request and only from valid IP range (when enforced at the webserver level)
