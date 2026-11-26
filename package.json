@@ -1,6 +1,7 @@
 {
   "name": "rdml",
   "version": "0.2.0",
+  "private": true,
   "config": {
     "srcdir": "rdml/ui/static_src",
     "distdir": "rdml/static/dist"
@@ -31,10 +32,11 @@
     "lint:fix": "biome check --write"
   },
   "repository": {
+    "type": "git",
     "url": "https://gitlab.gwdg.de/t.breitner/rdml"
   },
   "author": "Thomas Breitner",
-  "license": "ISC",
+  "license": "EUPL-1.2",
   "allowScripts": {
     "@parcel/watcher": false,
     "@swc/core": false,
