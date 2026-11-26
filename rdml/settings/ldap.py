@@ -17,13 +17,6 @@ from django_auth_ldap.config import (
 
 from .base import env
 
-# Logging stanza
-# Comment out when not needed:
-logger = logging.getLogger("django_auth_ldap")
-logger.addHandler(logging.StreamHandler())
-logger.setLevel(logging.DEBUG)
-
-
 AUTH_LDAP_SERVER_URI = env.str("AUTH_LDAP_SERVER_URI")
 AUTH_LDAP_BIND_DN = env.str("AUTH_LDAP_BIND_DN")
 AUTH_LDAP_BIND_PASSWORD = env.str("AUTH_LDAP_BIND_PASSWORD")
@@ -64,5 +57,11 @@ AUTH_LDAP_USER_FLAGS_BY_GROUP = {
     "is_superuser": (LDAPGroupQuery(env.str("AUTH_LDAP_GROUP_SUPERUSERS"))),
 }
 
+# django-auth-ldap logs to a NullHandler only. Warnings and errors (e.g. an
+# unreachable server) go to stderr; with DEBUG every lookup and bind too,
+# plus python-ldap's own trace.
+logger = logging.getLogger("django_auth_ldap")
+logger.addHandler(logging.StreamHandler())
+logger.setLevel(logging.DEBUG if env.bool("DEBUG") else logging.WARNING)
 if env.bool("DEBUG"):
     ldap.set_option(ldap.OPT_DEBUG_LEVEL, 255)
