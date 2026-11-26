@@ -72,7 +72,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
         <abbr title="Public identifier/slug">ID</abbr>
     </div>
     <div class="col-detail-content col-12 col-md-9 col-lg-10">
-        <span class="badge rounded-pill text-bg-secondary text-monospace">
+        <span class="badge rounded-pill text-bg-secondary font-monospace">
             {{ resource.slug }}
         </span>
     </div>
@@ -86,7 +86,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
         <span
             id="copy-doi"
             title="Copy DOI link to clipboard"
-            class="text-monospace"
+            class="font-monospace"
             data-href="{{ resource.dataciteresource.get_doi_resolver_url }}"
         >
             <img class="landing-icon" src="{% static 'img/doi-logo.svg' %}" alt="">
@@ -96,7 +96,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
         <span class="badge rounded-pill text-bg-warning mx-2" title="DOI state">
             {{ resource.dataciteresource.get_state_display|default:"Unknown" }}
         </span>
-        <span class="text-muted" id="copy-doi-status"></span>
+        <span class="text-body-secondary" id="copy-doi-status"></span>
         {% else %}
             <i>Not registered yet</i>
         {% endif %}
@@ -147,7 +147,7 @@ document.getElementById('copy-doi')?.addEventListener('click', function() {
         {% if resource.date_completed %}
             {{ resource.date_completed|date:"Y" }}
         {% else %}
-            <i class="text-muted">ongoing</i>
+            <i class="text-body-secondary">ongoing</i>
         {% endif %}
     </div>
 </div>

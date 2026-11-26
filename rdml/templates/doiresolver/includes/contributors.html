@@ -8,13 +8,13 @@
             <span class="d-block fw-semibold">{{ person.person.last_name }}, {{ person.person.first_name }}</span>
 
             {% if type == "creators" and person.contribution_position %}
-                <span class="d-block small text-muted">{{ person.contribution_position.name }}</span>
+                <span class="d-block small text-body-secondary">{{ person.contribution_position.name }}</span>
             {% elif type == "contributors" and person.datacite_contributor_type %}
-                <span class="d-block small text-muted">{{ person.datacite_contributor_type }}</span>
+                <span class="d-block small text-body-secondary">{{ person.datacite_contributor_type }}</span>
             {% endif %}
 
             {% if person.person_organization %}
-                <span class="d-block small text-muted">{{ person.person_organization }}</span>
+                <span class="d-block small text-body-secondary">{{ person.person_organization }}</span>
             {% endif %}
 
             {% if person.person.email or person.person.cone_id or person.person.orcid_id or person.person.gnd_id %}

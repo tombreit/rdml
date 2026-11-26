@@ -112,12 +112,12 @@ details[open] summary::marker {
             <div class="my-3">
             {% if datacite_doi_state == state %}
                 {% if datacite_doi_state == 'unset' %}
-                    <span class="text-monospace">{{ doi }}</span>
+                    <span class="font-monospace">{{ doi }}</span>
                     {% include 'doimanager/includes/transitions.html' %}
                 {% else %}
                     <img src="{% static 'img/data-cite-logo.webp' %}" style="height: 1.2em;">
                     <a 
-                        class="text-monospace"
+                        class="font-monospace"
                         target="_blank"
                         href="{{ datacite.get_datacite_doi_url }}"
                     >
