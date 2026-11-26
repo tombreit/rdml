@@ -28,35 +28,58 @@
         {% endif %}
       
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
-            <ul class="navbar-nav ms-auto">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
           {% if request.ip_allowed %}
             {% if user.is_authenticated %}
-              <a class="nav-link" href="{% url 'workspace:home' %}">
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'workspace:home' %}">
                   <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
                   My resources
-              </a>
+                </a>
+              </li>
               {% if perms.research.change_researchresource %}
-                <a class="nav-link" href="{% url 'dashboard:dashboard' %}">
+                <li class="nav-item">
+                  <a class="nav-link" href="{% url 'dashboard:dashboard' %}">
                     <i class="fa-solid fa-house" aria-hidden="true"></i>
                     Dashboard
-                </a>
-                <a class="nav-link" href="{% if resource.get_proxyadmin_change_url %}{{ resource.get_proxyadmin_change_url }}{% elif project.get_proxyadmin_change_url %}{{ project.get_proxyadmin_change_url }}{% else %}{% url 'admin:research_researchresource_changelist' %}{% endif %}">
+                  </a>
+                </li>
+              {% endif %}
+              {% if user.is_staff %}
+                <li class="nav-item">
+                  <a class="nav-link" href="{% if resource.get_proxyadmin_change_url %}{{ resource.get_proxyadmin_change_url }}{% elif project.get_proxyadmin_change_url %}{{ project.get_proxyadmin_change_url }}{% else %}{% url 'admin:research_researchresource_changelist' %}{% endif %}">
                     <i class="fa-solid fa-gear" aria-hidden="true"></i>
                     Backend
-                </a>
+                  </a>
+                </li>
               {% endif %}
             {% endif %}
-              <a class="nav-link" href="/docs/">
+              <li class="nav-item">
+                <a class="nav-link" href="/docs/">
                   <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
                   Docs
-              </a>
+                </a>
+              </li>
             {% if user.is_authenticated %}
-              {% include "includes/logout_link.html" %}
+              {# The signed-in user, with Log out in a menu (Bootstrap dropdown). #}
+              <li class="nav-item dropdown">
+                <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+                  {{ user.get_full_name|default:user.email }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><span class="dropdown-item-text small text-body-secondary">Signed in as<br>{{ user.email }}</span></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li>{% include "includes/logout_link.html" with button_class="dropdown-item" %}</li>
+                </ul>
+              </li>
             {% else %}
-              <a class="nav-link" href="{% url 'accounts:login' %}">
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'accounts:login' %}">
                   <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
                   Log in
-              </a>
+                </a>
+              </li>
             {% endif %}
           {% endif %}
           </ul>

@@ -459,6 +459,19 @@ Question → decision (step).
 - `pre-commit run --all-files` (reuse, ruff, ruff-format, django-upgrade, biome), `./manage.py check`, `makemigrations --check` (no migrations), `npm run build`, `make docs`.
 - Manual, in headless Chromium with `DEBUG=False` (CSP enforced) on a copy of the dev database, logged in as a curator: no CSP violations on edit page, *My resources*, history, login. Checked: Tom Select local and remote lookups, adding a creator row, the unsaved-changes line, live open-item counters (section header and both TOCs), native validation inside a closed section (pitfall 7: the section opens, the field gets focus), server-side errors, scrollspy, *My resources* filter, and at 375 px the sticky bar with the TOC `<dialog>` (invoker commands). Screenshots reviewed at 1280 px and 375 px. The public landing page looks unchanged.
 
+### Follow-up changes after review (2026-11-26)
+
+Requested after the first review of the running pages:
+
+1. *Completeness* in the sidebar is a thin progress bar (native `<progress>`, `ui/progress.html`) with "N of N recommended fields"; it updates live while typing (`counters.js`), as does the count in the small-screen bar.
+2. *Visibility: Public* in the sidebar links to the public landing page; the *View public page* button under the title is gone.
+3. *History of changes* moved from under the title into the sidebar's *Status* block.
+4. *Expand all* / *Collapse all* are two small icon buttons (Bootstrap `btn-group btn-group-sm`, native `title` tooltips, `aria-label`) at the top right of the sections (`ui/sections_actions.html`), in the bar above the sheet; on small screens that bar also holds *Sections* and the status, and sticks to the top.
+5. *Save changes* is disabled until something changes (`dirty.js`). Without JS it stays enabled; an invalid form shown again (`data-unsaved`) starts enabled, says "Not saved yet" and warns before leaving.
+6. The breadcrumb above the title is gone (edit and history page); the history page links its resource in the lead sentence instead.
+7. *Backend* in the header shows only for `is_staff` users (*Dashboard* still needs the change permission). Note: curators get staff status from LDAP, so most logged-in users see it.
+8. The logged-in user appears in the header as a Bootstrap dropdown: name (or email), the menu shows "Signed in as <email>" and *Log out* (POST form). The header items are now proper `<li class="nav-item">` elements.
+
 ### For you to check
 
 - The texts: section intros (`rdml/workspace/resources.py`), labels and help texts (`rdml/workspace/forms.py`), docs (`docs/onboarding.md`, `docs/administration.md`).

@@ -22,23 +22,33 @@ def public_resource(resource):
     return resource
 
 
-def test_header_for_curators_leads_to_my_resources_only(client, curator):
+def test_header_leads_to_my_resources_and_names_the_user(client, curator):
     client.force_login(curator)
     html = client.get("/workspace/").content.decode()
 
     assert 'href="/workspace/"' in html
-    assert "Backend" not in html
     assert "Dashboard" not in html
+    assert "Cleo Curator" in html
+    assert "curator@example.org" in html
     assert f'action="{reverse("accounts:logout")}"' in html
 
 
-def test_header_for_admins_also_leads_to_dashboard_and_backend(client, other_user):
+def test_backend_link_only_for_staff(client, curator):
+    client.force_login(curator)
+    assert "Backend" in client.get("/workspace/").content.decode()
+
+    curator.is_staff = False
+    curator.save()
+    assert "Backend" not in client.get("/workspace/").content.decode()
+
+
+def test_header_for_admins_also_leads_to_the_dashboard(client, other_user):
     other_user.user_permissions.add(Permission.objects.get(codename="change_researchresource"))
     client.force_login(other_user)
     html = client.get("/workspace/").content.decode()
 
-    assert "Backend" in html
     assert reverse("dashboard:dashboard") in html
+    assert "other@example.org" in html  # no full name: the email names the user
 
 
 def test_header_for_visitors_links_the_login(client):

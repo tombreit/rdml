@@ -6,15 +6,8 @@
 
 {% block content %}
 <div class="ui-narrow">
-  <nav class="ui-breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
-    <a href="{% url 'workspace:home' %}">{% translate "My resources" %}</a>
-    <span aria-hidden="true">›</span>
-    <a href="{% url 'workspace:resource_edit' resource.pk %}">{{ resource.title_en }}</a>
-    <span aria-hidden="true">›</span>
-    <span aria-current="page">{% translate "History" %}</span>
-  </nav>
   <h1 class="ui-page-title">{% translate "History" %}</h1>
-  <p class="ui-lead">{% translate "Every saved change of this resource, its creators and its data files, newest first." %}</p>
+  <p class="ui-lead">{% blocktranslate with url=edit_url title=resource.title_en %}Every saved change of <a href="{{ url }}">{{ title }}</a>, its creators and its data files, newest first.{% endblocktranslate %}</p>
 
   {% if entries %}
     <ol class="ui-history">

@@ -35,22 +35,6 @@
     color: $pencil;
 }
 
-.ui-breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-bottom: 0.75rem;
-    color: $pencil;
-    font-size: 0.875rem;
-
-    [aria-current] {
-        overflow: hidden;
-        max-width: 40ch;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-}
-
 .ui-sheet {
     background-color: $sheet;
     border: 1px solid $hairline;

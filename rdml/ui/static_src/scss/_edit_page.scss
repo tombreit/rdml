@@ -33,12 +33,6 @@
     font-size: 0.875rem;
 }
 
-.ui-page__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
 // Aside
 
 .ui-page__aside {
@@ -98,34 +92,100 @@
     }
 }
 
+.ui-aside__link {
+    margin: 0.75rem 0;
+
+    // Underline the words only, not the gap after the icon.
+    a {
+        text-decoration: none;
+    }
+
+    span {
+        text-decoration: underline;
+    }
+}
+
+// Progress (ui/progress.html): a thin bar with its count.
+.ui-progress {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.75rem 0;
+}
+
+.ui-progress__label {
+    color: $pencil;
+}
+
+.ui-progress__bar {
+    width: 100%;
+    height: 0.4rem;
+    overflow: hidden;
+    appearance: none;
+    background-color: $hairline;
+    border: 0;
+    border-radius: 999px;
+
+    &::-webkit-progress-bar {
+        background-color: $hairline;
+    }
+
+    &::-webkit-progress-value {
+        background-color: $institute-green;
+        border-radius: 999px;
+    }
+
+    &::-moz-progress-bar {
+        background-color: $institute-green;
+        border-radius: 999px;
+    }
+}
+
+.ui-progress__count {
+    font-size: 0.8rem;
+}
+
 .ui-legend {
     color: $pencil;
     font-size: 0.8rem;
     line-height: 1.8;
 }
 
-// Below $breakpoint-wide: a sticky bar opens the TOC in a dialog.
+// Above the sections. Below $breakpoint-wide it sticks to the top and holds
+// the button for the TOC dialog and the status; always expand/collapse all.
 
-.ui-mobilebar {
-    position: sticky;
-    top: 0;
-    z-index: 10;
+.ui-sheet-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 1rem;
-    padding: 0.5rem 0;
-    margin-bottom: 0.75rem;
-    background-color: $desk;
+    margin-bottom: 0.5rem;
     font-size: 0.875rem;
 
+    @media (max-width: calc($breakpoint-wide - 1px)) {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        padding: 0.5rem 0;
+        background-color: $desk;
+    }
+}
+
+.ui-sheet-bar__narrow {
     @media (min-width: $breakpoint-wide) {
         display: none;
     }
 }
 
-.ui-mobilebar__status {
+.ui-sheet-bar__status {
     color: $pencil;
+}
+
+.ui-sections-actions {
+    margin-left: auto;
+
+    &[hidden] {
+        display: none;
+    }
 }
 
 .ui-dialog {

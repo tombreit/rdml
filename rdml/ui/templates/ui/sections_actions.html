@@ -1,0 +1,10 @@
+{% load i18n %}
+{# Expand or collapse all sections (sections.js). Hidden without JS. #}
+<div class="btn-group btn-group-sm ui-sections-actions" role="group" aria-label="{% translate 'All sections' %}" data-sections-actions hidden>
+  <button type="button" class="btn btn-outline-secondary" data-sections-expand title="{% translate 'Expand all sections' %}" aria-label="{% translate 'Expand all sections' %}">
+    <i class="fa-solid fa-angles-down" aria-hidden="true"></i>
+  </button>
+  <button type="button" class="btn btn-outline-secondary" data-sections-collapse title="{% translate 'Collapse all sections' %}" aria-label="{% translate 'Collapse all sections' %}">
+    <i class="fa-solid fa-angles-up" aria-hidden="true"></i>
+  </button>
+</div>

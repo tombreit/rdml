@@ -12,21 +12,11 @@
 {% block content %}
 <div class="ui-page">
   <div class="ui-page__main">
-    <nav class="ui-breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
-      <a href="{% url 'workspace:home' %}">{% translate "My resources" %}</a>
-      <span aria-hidden="true">›</span>
-      <span aria-current="page">{{ title }}</span>
-    </nav>
-
     <header class="ui-page__head">
       <h1 class="ui-page-title">{{ title }}</h1>
       {% if last_entry %}
         <p class="ui-page__meta">{% blocktranslate with when=last_entry.timestamp|date:"j M Y, H:i" who=last_editor %}Last saved {{ when }} by {{ who }}{% endblocktranslate %}</p>
       {% endif %}
-      <p class="ui-page__actions">
-        {% if resource.is_public %}<a class="btn btn-outline-primary btn-sm" href="{% url 'doiresolver:landing-page' resource.pk %}">{% translate "View public page" %}</a>{% endif %}
-        <a class="btn btn-outline-primary btn-sm" href="{% url 'workspace:resource_history' resource.pk %}">{% translate "History" %}</a>
-      </p>
     </header>
 
     {% include "ui/messages.html" %}
@@ -44,13 +34,16 @@
       <ul class="ui-notices">{% for notice in sections.page_notices %}<li class="ui-notice ui-notice--{{ notice.level }}">{{ notice.message }}</li>{% endfor %}</ul>
     {% endif %}
 
-    <div class="ui-mobilebar">
-      <button type="button" class="btn btn-outline-primary btn-sm" commandfor="toc-dialog" command="show-modal">{% translate "Sections" %}</button>
-      <span class="ui-mobilebar__status">{{ visibility.value }}</span>
-      <span class="ui-mobilebar__status">{{ completeness.value }}</span>
+    {# Above the sections: on small screens (sticky) the TOC dialog and the status; always expand/collapse all. #}
+    <div class="ui-sheet-bar">
+      <button type="button" class="btn btn-outline-primary btn-sm ui-sheet-bar__narrow" commandfor="toc-dialog" command="show-modal">{% translate "Sections" %}</button>
+      <span class="ui-sheet-bar__narrow ui-sheet-bar__status">{{ visibility.value }}</span>
+      <span class="ui-sheet-bar__narrow ui-sheet-bar__status">{% blocktranslate with value=sections.recommended_filled max=sections.recommended_total %}<span data-progress-value="recommended">{{ value }}</span> of {{ max }} recommended fields{% endblocktranslate %}</span>
+      {% include "ui/sections_actions.html" %}
     </div>
 
-    <form method="post" class="ui-form" data-edit-form>
+    {# data-unsaved: an invalid POST shown again holds changes that are not saved. #}
+    <form method="post" class="ui-form" data-edit-form{% if form.is_bound %} data-unsaved{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="open" value="{{ open_ids }}" data-open-state>
       <input type="hidden" name="anchor" value="" data-anchor-state>
@@ -59,7 +52,7 @@
       </div>
       <div class="ui-savebar" data-savebar>
         <span class="ui-savebar__state" data-dirty-message aria-live="polite"></span>
-        <button type="submit" class="btn btn-primary">{% translate "Save changes" %}</button>
+        <button type="submit" class="btn btn-primary" data-save-button>{% translate "Save changes" %}</button>
       </div>
     </form>
   </div>
@@ -68,6 +61,11 @@
     <div class="ui-aside__block">
       <h2 class="ui-aside__title">{% translate "Status" %}</h2>
       {% include "ui/status.html" with items=status %}
+      {% translate "Completeness" as completeness_label %}{% translate "recommended fields" as completeness_unit %}
+      {% include "ui/progress.html" with name="recommended" label=completeness_label value=sections.recommended_filled max=sections.recommended_total unit=completeness_unit %}
+      <p class="ui-aside__link">
+        <a href="{% url 'workspace:resource_history' resource.pk %}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <span>{% translate "History of changes" %}</span></a>
+      </p>
       <p class="ui-legend">
         <span class="ui-marker ui-marker--public"><i class="fa-solid fa-globe" aria-hidden="true"></i> {% translate "Public" %}</span> {% translate "shown on the public landing page;" %}
         <span class="ui-marker ui-marker--doi"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> {% translate "DOI" %}</span> {% translate "sent to DataCite with the DOI." %}

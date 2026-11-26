@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 // Open items, live: while the user fills in recommended fields
-// ([data-recommended]), their notices hide and the section's open-item
-// counters (section header and both TOCs) and node state follow. Errors
-// and warnings change on save only.
+// ([data-recommended]), their notices hide, and the section's open-item
+// counters (section header and both TOCs), its node state and the
+// completeness bar ([data-progress="recommended"]) follow. Errors and
+// warnings change on save only.
 
 const isEmpty = (field) => {
   const control = field.querySelector('select, textarea, input:not([type="hidden"])');
@@ -40,12 +41,21 @@ const refresh = (root, section) => {
   for (const item of root.querySelectorAll(`[data-toc-item="${section.id}"]`)) item.dataset.state = state;
 };
 
+const refreshProgress = (root, form) => {
+  const filled = [...form.querySelectorAll('[data-recommended]')].filter((field) => !isEmpty(field)).length;
+  for (const bar of root.querySelectorAll('progress[data-progress="recommended"]')) bar.value = filled;
+  for (const number of root.querySelectorAll('[data-progress-value="recommended"]'))
+    number.textContent = String(filled);
+};
+
 export function init(root) {
   const form = root.querySelector('[data-edit-form]');
   if (!form) return;
   const onChange = (event) => {
     const section = event.target.closest('details[data-section]');
-    if (section?.querySelector('[data-recommended]')) refresh(root, section);
+    if (!section?.querySelector('[data-recommended]')) return;
+    refresh(root, section);
+    refreshProgress(root, form);
   };
   form.addEventListener('input', onChange);
   form.addEventListener('change', onChange);

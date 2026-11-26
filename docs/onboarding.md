@@ -54,14 +54,15 @@ RDML provides three interfaces:
     - red: errors from the last save, fix them and save again
     - *warning*: something a DOI needs is missing
     - *open*: a recommended field is still empty, or something only the RDML administrators can add (e.g. a ROR ID)
-1. The list of sections (on the right; on small screens behind *Sections*) shows the same: a filled dot means nothing is left to do, a half-filled dot means open items or warnings, a red dot means errors.
+1. The list of sections (on the right; on small screens behind *Sections*) shows the same: a filled dot means nothing is left to do, a half-filled dot means open items or warnings, a red dot means errors. The two small buttons above the sections open or close all of them.
+1. *Status* on the right: *Visibility* links to the public landing page once the resource is published; *Completeness* counts the recommended fields filled in; *History of changes* lists every saved change.
 1. Labels next to a field tell where its value appears:
     - *Public* (*Public once published*): on the public landing page
     - *DOI*: sent to DataCite with the DOI; DataCite's metadata is public
     - no label: only RDML colleagues who are logged in see it
 1. *Creators* and *Data files* hold one entry per person or file: *Add creator*, *Add data file*; tick *Remove* to delete an entry when saving.
-1. *Save changes* saves the whole page. Links (e.g. *Project website*) are checked: they must be reachable.
-1. *History* lists every saved change: who changed what, and when.
+1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable.
+1. Your name in the top right corner opens a menu with *Log out*.
 1. Links to a section work: `…/workspace/resource/<id>/#methods` opens *Methods*; `?open=methods,legal` opens several sections.
 
 ### What only the RDML administrators do

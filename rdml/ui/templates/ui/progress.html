@@ -1,0 +1,11 @@
+{% load i18n %}
+{% comment %}
+A progress bar with its count, e.g. "7 of 8 recommended fields".
+Parameters: label, value, max, unit; name: hook for scripts that update it
+([data-progress=name] on the bar, [data-progress-value=name] on the number).
+{% endcomment %}
+<div class="ui-progress">
+  <span class="ui-progress__label" id="progress-{{ name }}-label">{{ label }}</span>
+  <progress class="ui-progress__bar" value="{{ value }}" max="{{ max }}" aria-labelledby="progress-{{ name }}-label" data-progress="{{ name }}"></progress>
+  <span class="ui-progress__count">{% blocktranslate %}<span data-progress-value="{{ name }}">{{ value }}</span> of {{ max }} {{ unit }}{% endblocktranslate %}</span>
+</div>

@@ -18,6 +18,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -160,24 +161,22 @@ def resource_edit(request, resource):
     last_entry = (
         resource_log_entries(resource).filter(action__in=[LogEntry.Action.CREATE, LogEntry.Action.UPDATE]).first()
     )
-    completeness = ReadOnlyField(
-        _("Completeness"),
-        _("%(filled)s of %(total)s recommended fields")
-        % {"filled": sections.recommended_filled, "total": sections.recommended_total},
-    )
+    if resource.is_public:
+        landing_page = reverse("doiresolver:landing-page", args=[resource.pk])
+        visibility = ReadOnlyField(_("Visibility"), format_html('<a href="{}">{}</a>', landing_page, _("Public")))
+    else:
+        visibility = readonly["is_public"]
     context = {
         "resource": resource,
         "title": title,
         "form": form,
         "sections": sections,
         "open_ids": ",".join(section.id for section in sections if section.is_open),
-        "visibility": readonly["is_public"],
-        "completeness": completeness,
+        "visibility": visibility,
         "status": [
-            readonly["is_public"],
+            visibility,
             readonly["doi"],
             ReadOnlyField(_("Curators"), ", ".join(person_name(user) for user in curators)),
-            completeness,
         ],
         "is_admin_view": request.user not in curators,
         "last_entry": last_entry,
@@ -210,6 +209,7 @@ def resource_history(request, resource):
     ]
     context = {
         "resource": resource,
+        "edit_url": reverse("workspace:resource_edit", args=[resource.pk]),
         "page": page,
         "entries": entries,
     }

@@ -82,7 +82,7 @@ What a curator without further permissions gets:
 1. No *Audit*. Needs `auditlog | log entry | Can view`.
 1. Cannot add research resources. Needs `research | research resource | Can add`.
 1. Cannot delete research resources. Superusers only, regardless of permissions.
-1. The header shows *Dashboard* and *Backend* only to users with `research | research resource | Can change`.
+1. The header shows *Backend* only to staff users, *Dashboard* only to users with `research | research resource | Can change`.
 
 These rules are covered by `rdml/research/tests/test_curator_permissions.py`.
 

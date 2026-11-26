@@ -268,6 +268,31 @@ def test_errors_open_their_section(curator_client, resource):
     assert 'name="open" value="basics,legal"' in html
 
 
+# Page parts
+
+
+def test_sidebar_links_the_public_page_and_the_history(curator_client, resource):
+    html = curator_client.get(edit_url(resource)).content.decode()
+
+    landing_page = reverse("doiresolver:landing-page", args=[resource.pk])
+    assert f'href="{landing_page}"' not in html  # not public yet
+    assert f'href="{history_url(resource)}"' in html
+    assert '<progress class="ui-progress__bar" value="0" max="8"' in html
+
+    resource.is_public = True
+    resource.save()
+    html = curator_client.get(edit_url(resource)).content.decode()
+    assert f'<a href="{landing_page}">Public</a>' in html
+
+
+def test_only_an_invalid_post_marks_the_form_unsaved(curator_client, resource):
+    assert "data-unsaved" not in curator_client.get(edit_url(resource)).content.decode()
+
+    response = curator_client.post(edit_url(resource), post_data(resource, title_en=""))
+
+    assert "data-edit-form data-unsaved" in response.content.decode()
+
+
 # Open sections
 
 
