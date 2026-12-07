@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-# One image, two roles in the pod (deploy/kube.yaml):
+# One image, two roles in the pod (depp/kube.yaml):
 #   serve   migrate, then gunicorn on 127.0.0.1:8000 (behind Caddy)
 #   worker  huey: DataCite batch runs and the nightly DOI state sync
 # Anything else runs as a command: `depp exec -- python3 manage.py createsuperuser`.

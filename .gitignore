@@ -19,6 +19,6 @@ node_modules/
 /data/
 /build/
 # depp: local copies of the volume (`depp backup`), data to import (`depp restore`)
-/deploy/backups/
-/deploy/import/
+/depp/backups/
+/depp/import/
 /rdml/static/dist/*

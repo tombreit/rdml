@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: CC0-1.0
 
 # Build context of the image (depp: project_root). Keep out what is local, built
-# again in the image, or secret: deploy/ holds .env, .env.* the local settings.
+# again in the image, or secret: depp/ holds .env and backups/, .env.* the local
+# settings.
 .git
-/deploy
+/depp
 /data
 /build
 /tmp

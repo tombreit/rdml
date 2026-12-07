@@ -199,10 +199,10 @@ Long running jobs (the DataCite batch update) run in a separate process, the [Hu
 
 Every night (03:00 UTC) the consumer also stores the DataCite state (draft, registered, findable) of every DOI. Landing pages show this stored state and never ask DataCite themselves. The DOI manager and batch runs (dry runs included) refresh it as well, so after the first deployment a dry run fills it at once.
 
-In production the consumer is the container `worker` of the RDML pod (`deploy/kube.yaml`): the same image as the web application, the same settings and the same volume, both write to `data/`. It starts with the pod and waits until the web application has migrated the database. Its log, run from the project directory on the deploying machine:
+In production the consumer is the container `worker` of the RDML pod (`depp/kube.yaml`): the same image as the web application, the same settings and the same volume, both write to `data/`. It starts with the pod and waits until the web application has migrated the database. Its log, run from the project directory on the deploying machine:
 
 ```bash
-depp exec --host -- podman logs -f --tail 200 rdml-worker
+depp logs -f -n 200 --container worker
 ```
 
 Every `depp deploy` restarts the pod, the consumer included. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one.

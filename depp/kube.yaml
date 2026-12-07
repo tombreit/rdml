@@ -12,7 +12,7 @@
 # All share the volume rdml-data (caddy read-only): SQLite database, huey's queue,
 # media (branding).
 #
-# depp passes a ConfigMap "rdml-config", rendered from deploy/.env, with
+# depp passes a ConfigMap "rdml-config", rendered from depp/.env, with
 # --configmap; app and worker receive it through envFrom.
 #
 # LDAPS trust comes from the host, as for lotse: the domain controllers chain to
@@ -63,7 +63,7 @@ spec:
           mountPath: /srv/data
           readOnly: true
 
-    # Named "app" so that `depp exec` lands here.
+    # Named "app" so that `depp exec` and `depp logs` land here.
     - name: app
       image: localhost/rdml:latest
       args: ["serve"]

@@ -254,37 +254,46 @@ Run the task consumer (DataCite batch updates; in production the pod's `worker` 
 ### Deployment (depp)
 
 RDML runs as a rootless Podman pod, deployed with [depp](https://github.com/tombreit/depp) to the
-host in `deploy/depp.toml`. Apache on that host terminates TLS and proxies to the pod on a loopback
+host in `depp/depp.toml`. Apache on that host terminates TLS and proxies to the pod on a loopback
 port; see [Reverse proxy](#reverse-proxy) for the whole chain. depp builds the image locally, on the
-machine you deploy from, and needs a version that knows `[build.args]` (not yet in release 26.9.12).
+machine you deploy from, and needs a version after 26.9.12 (config dir `depp/`, `[build.args]`).
+
+`depp/` is depp's config dir: run depp from the project root, it reads `./depp/depp.toml` and the
+files next to it.
 
 | File | What |
 |---|---|
-| `Containerfile` | Three stages: Node builds JS, CSS and fonts (Parcel); Debian 13 builds the venv (python-ldap is compiled) from `requirements.txt`; a slim runtime image. Static files and the docs are built into it |
+| `Containerfile` | Three stages: Node builds JS, CSS and fonts (Parcel); Debian 13 builds the venv (python-ldap is compiled) from `requirements.txt`; a slim runtime image. Static files and the docs are built into it; depp's `VERSION`/`COMMIT` build args come last, so the layers before them stay cached |
 | `container/entrypoint.sh` | `serve`: migrate, then gunicorn. `worker`: the Huey task consumer, waits for the migrations. Anything else runs as a command |
-| `deploy/kube.yaml` | The pod: `caddy` (serves `/media/`, proxies the rest to gunicorn), `app`, `worker`; volume `rdml-data` (`/app/data`: SQLite, Huey queue, media); the host's CA bundle for LDAPS |
-| `deploy/depp.toml` | Host, loopback port, account `rdml`, health check on `/healthz/`; `[build.args]`: the values rendered into the docs |
-| `deploy/env.template` | All production settings; copy to `deploy/.env` (gitignored, `chmod 600`) and fill in |
+| `depp/kube.yaml` | The pod: `caddy` (serves `/media/`, proxies the rest to gunicorn), `app`, `worker`; volume `rdml-data` (`/app/data`: SQLite, Huey queue, media); the host's CA bundle for LDAPS |
+| `depp/depp.toml` | Build context (`project_root = ".."`), host, loopback port, account `rdml`, health check on `/healthz/`; `[build.args]`: the values rendered into the docs |
+| `depp/env.template` | All production settings; copy to `depp/.env` (gitignored, `chmod 600`) and fill in |
 
 ```bash
-cp deploy/env.template deploy/.env && chmod 600 deploy/.env   # then fill in
+# depp after 26.9.12 (config dir depp/); replace the commit with the next release tag once there is one
+python3 -m venv ~/.venvs/depp && ~/.venvs/depp/bin/python -m pip install "git+https://github.com/tombreit/depp.git@d39f0e57d791f8274f94555d09930974939983f8"
+cp depp/env.template depp/.env && chmod 600 depp/.env   # then fill in
 depp provision          # once per host, needs sudo there: podman, account, Apache vhost, certificate
 depp doctor             # checks without changing anything
 depp deploy             # needs a clean, committed tree: builds, transfers, restarts, waits for /healthz/
 ```
 
 - **Migrations** run when the pod starts (container `app`, before gunicorn); the worker waits for them.
+- **Releases**: depp keeps the last five. `depp rollback` puts back the previous one (`--to VERSION` an
+  older one), and a deploy that never answers on `/healthz/` is rolled back by itself. The volume is
+  not rolled back: migrations the new release applied stay, so roll back the schema first (or
+  `depp restore` a backup) when the older code cannot use it.
 - **Docs** (`/docs/`) are built into the image. They show `RDML_BASE_URL` and
   `RDML_EDIT_ALLOWED_IP_RANGES`, which depp passes as build args from `[build.args]` in
-  `deploy/depp.toml` (not secret: they stay in the image's history). The allowed IP ranges are
-  enforced from `deploy/.env` at runtime: change both together.
+  `depp/depp.toml` (not secret: they stay in the image's history). The allowed IP ranges are
+  enforced from `depp/.env` at runtime: change both together.
 - **Task consumer**: the container `worker`, see [docs/administration.md](docs/administration.md#task-consumer).
 - Build the image locally, with the same build args: `make image`.
 
 #### Operating the deployment (depp)
 
-Run everything from the project root on the machine you deploy from; depp finds
-`deploy/depp.toml` itself. `depp exec` runs a command in the `app` container, `depp exec --host`
+Run everything from the project root on the machine you deploy from; depp reads
+`./depp/depp.toml`. `depp exec` runs a command in the `app` container, `depp exec --host`
 on the host as the deploy account `rdml`, which owns the pod. Put `--` before the command.
 
 Deploy:
@@ -292,23 +301,25 @@ Deploy:
 ```bash
 depp doctor                                              # checks project, SSH and host, changes nothing
 depp deploy                                              # every release; needs a clean, committed tree
+depp rollback                                            # the release before the current one
+depp restart                                             # restart the pod, wait for /healthz/
 ```
 
 Status:
 
 ```bash
-depp exec --host -- podman ps -a --pod                   # containers: up, restarting, exited
-depp exec --host -- systemctl --user status rdml         # the pod's systemd unit
+depp status                                              # systemd unit, containers, releases, deploy history
 curl -fsS https://rdml.apps.csl.mpg.de/healthz/          # 200 when Django and the database answer
 ```
 
 Logs:
 
 ```bash
-depp exec --host -- podman logs --tail 200 rdml-app      # migrate, gunicorn, Django
-depp exec --host -- podman logs --tail 200 rdml-worker   # Huey
-depp exec --host -- podman logs --tail 200 rdml-caddy    # Caddy: /media/, errors reaching gunicorn
-depp exec --host -- podman pod logs -f --tail 100 rdml   # all containers, follow (Ctrl-C ends)
+depp logs -n 200                                         # app: migrate, gunicorn, Django
+depp logs -n 200 --container worker                      # Huey
+depp logs -n 200 --container caddy                       # Caddy: /media/, errors reaching gunicorn
+depp logs -f                                             # follow the app (Ctrl-C ends)
+depp exec --host -- podman pod logs -f --tail 100 rdml   # all containers, follow
 depp exec --host -- journalctl --user -u rdml -n 100     # starts and stops of the pod
 ```
 
@@ -325,18 +336,20 @@ depp exec                                                # interactive shell in 
 Backups of the volume `rdml-data` (database, Huey queue, media):
 
 ```bash
-depp backup                                              # → deploy/backups/<fqdn>/<timestamp>/
-depp restore deploy/depp.toml deploy/backups/rdml.apps.csl.mpg.de/<timestamp>/
+depp backup                                              # → depp/backups/<fqdn>/<timestamp>/
+depp restore depp/backups/rdml.apps.csl.mpg.de/<timestamp>/
 ```
 
-`depp restore` backs up the volume first, stops the pod, copies the files in and starts the pod
-again. It adds and replaces files but never deletes any; `depp reset` empties the volume first.
+`depp restore` backs up the volume first, stops the pod, copies the files in, starts the pod
+again and waits until it answers on `/healthz/`. It adds and replaces files but never deletes any;
+`depp reset` empties the volume first.
 
 **A deploy fails at the health check with 502**: Caddy runs, gunicorn does not, because `app`
-does not start. `podman logs rdml-app` (above) tells why. A variable missing from `deploy/.env`
-reads `ImproperlyConfigured: Set the … environment variable`: compare with `deploy/env.template`,
-fix `deploy/.env`, and `depp deploy` again. The worker then only logs "waiting for migrations",
-because it waits for `app`.
+does not start. depp then puts the previous release back, and the failed containers and their logs
+go with it. `depp deploy --no-rollback` keeps the failed release running: `depp logs` tells why,
+then `depp rollback`. A variable missing from `depp/.env` reads `ImproperlyConfigured: Set the …
+environment variable`: compare with `depp/env.template`, fix `depp/.env`, and `depp deploy` again.
+The worker then only logs "waiting for migrations", because it waits for `app`.
 
 #### Moving from the former mod_wsgi installation
 
@@ -345,15 +358,15 @@ A one-time import of the database and the media, after the first `depp deploy`. 
 
 ```bash
 OLD=u-prx-rd_csl_mpg_de@rd.apps.csl.mpg.de
-mkdir -p deploy/import/rdml-data
+mkdir -p depp/import/rdml-data
 # A consistent copy of the database, also while the old app is running
 ssh $OLD "python3 -c 'import sqlite3,sys; sqlite3.connect(sys.argv[1]).backup(sqlite3.connect(sys.argv[2]))' <old-data-dir>/db.sqlite3 /tmp/rdml-import.sqlite3"
-rsync -a $OLD:/tmp/rdml-import.sqlite3 deploy/import/rdml-data/db.sqlite3
-rsync -a $OLD:<old-data-dir>/media deploy/import/rdml-data/
-depp restore deploy/depp.toml deploy/import
+rsync -a $OLD:/tmp/rdml-import.sqlite3 depp/import/rdml-data/db.sqlite3
+rsync -a $OLD:<old-data-dir>/media depp/import/rdml-data/
+depp restore depp/import
 ```
 
-`depp restore` backs up the volume first, stops the pod, copies `deploy/import/rdml-data/` into the
+`depp restore` backs up the volume first, stops the pod, copies `depp/import/rdml-data/` into the
 volume `rdml-data` and starts the pod again; `serve` then migrates the imported database to the
 current schema. The copy is additive: running the import again replaces `db.sqlite3` and adds new
 media. Then check `depp exec -- python3 manage.py migrate --check`, an LDAP login, the branding logo,
@@ -390,7 +403,7 @@ RDML takes its *first* entry. `mod_proxy` *appends* to a client-supplied value,
 so the public reverse proxy must discard it first — otherwise a client can
 prepend an allowed IP and bypass the restriction. Behind it, the depp host's
 Apache and Caddy only append (Caddy because it trusts private addresses,
-`deploy/kube.yaml`), so the first entry stays the one the reverse proxy set.
+`depp/kube.yaml`), so the first entry stays the one the reverse proxy set.
 A client that talks to the depp host directly, bypassing the reverse proxy,
 can still choose that first entry, just as it could with the old mod_wsgi server.
 
@@ -492,7 +505,7 @@ Some classification models could be populated via a CSV/JSON import:
 ### Backup
 
 In production `depp backup` copies the volume `rdml-data` (SQLite database, task queue, uploaded
-media) to `deploy/backups/`; together with `deploy/.env` that is a complete backup. In a local
+media) to `depp/backups/`; together with `depp/.env` that is a complete backup. In a local
 installation the same lives in:
 
 ```bash

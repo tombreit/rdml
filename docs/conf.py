@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.abspath(".."))
 # The docs show values of the deployment (RDML_BASE_URL, the allowed IP ranges),
 # read from the Django settings, which read the environment: locally `make docs`
 # takes them from .env, the image build from the build args that depp passes
-# from [build.args] in deploy/depp.toml (Containerfile).
+# from [build.args] in depp/depp.toml (Containerfile).
 os.environ["DJANGO_SETTINGS_MODULE"] = "rdml.settings.base"
 django.setup()
 

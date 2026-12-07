@@ -7,13 +7,17 @@
 #   depp provision      # once per host (sudo): podman, the account, Apache vhost, certificate
 #   depp doctor
 #   depp deploy         # build, transfer, restart, health check; repeat for every release
+#   depp status         # unit, pod, releases;  depp logs [-f] [--container worker]
+#   depp rollback       # the release before the current one
 #
-# Everything depp reads sits in this directory: this file, kube.yaml and .env
-# (secrets, gitignored; start from env.template). README → "Deployment (depp)".
+# depp/ is depp's config dir: without -c, depp reads ./depp/depp.toml. Everything
+# it reads sits here: this file, kube.yaml and .env (secrets, gitignored; start
+# from env.template). README → "Deployment (depp)".
 
 [app]
 name = "rdml"
-# project_root defaults to ".." because this file lives in deploy/.
+# The build context: the project, one level up from this config dir.
+project_root = ".."
 # image_name defaults to name ("rdml"); kube.yaml and `depp exec` rely on it.
 # listen_port stays at depp's default 80: the Caddy sidecar (kube.yaml), which
 # serves /media/ and proxies everything else to gunicorn.
@@ -47,11 +51,11 @@ health_timeout = 90
 [build.args]
 # Rendered into the docs (/docs/) when depp builds the image (Containerfile, via
 # the Django settings that docs/conf.py reads). Not secret: build args stay in
-# the image's history. The IP ranges are enforced at runtime from deploy/.env
+# the image's history. The IP ranges are enforced at runtime from depp/.env
 # (RDML_EDIT_ALLOWED_IP_RANGES): change both together.
 RDML_BASE_URL = "https://rd.csl.mpg.de"
 RDML_EDIT_ALLOWED_IP_RANGES = "10.1,10.8,130.183.252.11,10.5.2.2"
 
 # No [backup] section: depp backs up every persistentVolumeClaim in kube.yaml,
-# here rdml-data (database, huey queue, media). Backups land in deploy/backups/
+# here rdml-data (database, huey queue, media). Backups land in depp/backups/
 # (gitignored).

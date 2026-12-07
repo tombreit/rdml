@@ -31,8 +31,8 @@ screenshots: assets
 	.venv/bin/playwright install --only-shell chromium
 	.venv/bin/pytest docs/screenshots.py
 
-# The same build args as `depp deploy`: [build.args] from deploy/depp.toml, shell-quoted.
-BUILD_ARGS = $(shell python3 -c 'import shlex, tomllib; args = tomllib.load(open("deploy/depp.toml", "rb")).get("build", {}).get("args", {}); print(shlex.join(w for k, v in args.items() for w in ("--build-arg", f"{k}={v}")))')
+# The same build args as `depp deploy`: [build.args] from depp/depp.toml, shell-quoted.
+BUILD_ARGS = $(shell python3 -c 'import shlex, tomllib; args = tomllib.load(open("depp/depp.toml", "rb")).get("build", {}).get("args", {}); print(shlex.join(w for k, v in args.items() for w in ("--build-arg", f"{k}={v}")))')
 
 image:
 	podman build --build-arg VERSION=$$(git rev-parse HEAD) --build-arg COMMIT=$$(git rev-parse HEAD) $(BUILD_ARGS) -t localhost/rdml:latest .

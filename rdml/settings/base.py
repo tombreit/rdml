@@ -51,7 +51,7 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
 # plain HTTP to the pod, so Django learns the scheme from `X-Forwarded-Proto`.
 # That Apache always *sets* the header (a client value never gets through), the
 # pod listens on the host's loopback only, and the Caddy sidecar passes the
-# header on unchanged (`trusted_proxies`, deploy/kube.yaml).
+# header on unchanged (`trusted_proxies`, depp/kube.yaml).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
 
