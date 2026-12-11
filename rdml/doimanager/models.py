@@ -11,7 +11,7 @@ from auditlog.models import AuditlogHistoryField
 from auditlog.registry import auditlog
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import CASCADE, ProtectedError, Q
 from django.utils import timezone
 
 from ..core.models import TimeStampedBaseModel, UUIDBaseModel
@@ -33,6 +33,24 @@ DataCiteContributorType = models.TextChoices(
 )
 
 
+def keep_resource_with_doi(collector, field, sub_objs, using):
+    """``on_delete`` of :py:attr:`DataCiteResource.resource`.
+
+    A DOI that left *draft* resolves to the resource's landing page and cannot
+    be deleted at DataCite: its resource stays (``ProtectedError``; the admin's
+    delete page lists the DOI as protected). So does a DOI of unknown state.
+    Without a DOI, or with a draft, the record goes with its resource; a draft
+    stays at DataCite, where it can be deleted.
+    """
+    protected = [obj for obj in sub_objs if obj.doi and obj.state != DataCiteResource.State.DRAFT]
+    if protected:
+        raise ProtectedError(
+            "The resource has a registered or findable DOI, which must keep resolving to its landing page.",
+            set(protected),
+        )
+    CASCADE(collector, field, sub_objs, using)
+
+
 class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
     class State(models.TextChoices):
         DRAFT = "draft", "Draft"
@@ -51,7 +69,7 @@ class DataCiteResource(TimeStampedBaseModel, UUIDBaseModel):
         "research.Resource",
         blank=False,
         null=True,
-        on_delete=models.SET_NULL,
+        on_delete=keep_resource_with_doi,
     )
     doi = models.CharField(
         max_length=255,

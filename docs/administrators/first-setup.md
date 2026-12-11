@@ -94,7 +94,7 @@ See [Settings](notifications.md#settings).
 - [ ] Emails arrive at the test drive address.
 - [ ] Publish the test resource. It looks right in *My resources* and on its landing page.
 - [ ] Register a *draft* DOI for it on the DataCite TEST instance. Stop at *draft*: a *registered* or *findable* DOI keeps the resource public for good.
-- [ ] Unpublish the test resource: uncheck *Is public*.
+- [ ] Delete the test resource (superusers only), or unpublish it: uncheck *Is public*.
 - [ ] Switch the DataCite configuration to `PROD`.
 - [ ] Empty *Test drive addresses*. Now emails go to their recipients.
 - [ ] Switch on reminders: see [Reminders](notifications.md#reminders).

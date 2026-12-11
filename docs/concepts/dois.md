@@ -17,7 +17,7 @@ RDML registers DOIs with [DataCite](https://datacite.org/). Each DOI points to t
 - A research resource has zero or one DOI.
 - A DOI belongs to one research resource.
 - RDML never deletes a DOI. A DOI must always point to a working landing page.
-- Only public research resources get a DOI. A resource with a *registered* or *findable* DOI must stay public: RDML refuses to unpublish it.
+- Only public research resources get a DOI. A resource with a *registered* or *findable* DOI must stay public: RDML refuses to unpublish it, and to delete it.
 
 ## DOI states
 

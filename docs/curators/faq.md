@@ -39,7 +39,7 @@ Fields with the label *Public* are on the landing page. Fields with the label *D
 :::
 
 :::{dropdown} Can I delete a research resource?
-No. Only the Research Data Management administrators can delete a research resource. Ask them, and tell them why. If the research resource has a DOI, deleting it needs care: a DOI cannot be deleted, and it must keep leading to a page.
+No. Only the Research Data Management administrators can delete a research resource. Ask them, and tell them why. A research resource with a registered or findable DOI cannot be deleted: the DOI must keep leading to its landing page.
 :::
 
 :::{dropdown} I get too many reminders.

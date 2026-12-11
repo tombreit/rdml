@@ -86,4 +86,6 @@ A person's email address is public on the landing page of every public resource 
 
 - Each research resource: *History of changes* in *My resources*, or {guilabel}`History` in the backend.
 - Everything: {menuselection}`Backend --> Auditlog --> Log entries`. Needs `auditlog | log entry | Can view`.
-- Only superusers delete research resources.
+- Only superusers delete research resources: {menuselection}`Backend --> Research resources` › the resource › {guilabel}`Delete`.
+- A research resource with a *registered* or *findable* DOI cannot be deleted: the DOI must keep leading to its landing page. The delete page then lists the DOI as protected.
+- A *draft* DOI does not block the delete. The draft stays at DataCite: delete it there, if needed.
