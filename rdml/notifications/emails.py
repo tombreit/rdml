@@ -74,7 +74,7 @@ def email_context(notification):
         "organization": branding.organization_name if branding else "",
         "data_steward_email": branding.data_steward_email if branding else "",
         "home_url": absolute_url(reverse("workspace:home")),
-        "guide_url": absolute_url("/docs/onboarding.html"),
+        "guide_url": absolute_url("/docs/curators/"),
         "settings_url": absolute_url(reverse("admin:notifications_notificationsettings_changelist")),
     }
     if resource is not None:

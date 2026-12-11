@@ -283,7 +283,7 @@ def test_sidebar_links_the_public_page_and_the_history(curator_client, resource)
     landing_page = reverse("doiresolver:landing-page", args=[resource.pk])
     assert f'href="{landing_page}"' not in html  # not public yet
     assert f'href="{history_url(resource)}"' in html
-    assert 'href="/docs/onboarding.html"' in html
+    assert 'href="/docs/curators/"' in html
     assert '<progress class="ui-progress__bar" value="0" max="8"' in html
 
     resource.is_public = True

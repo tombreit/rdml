@@ -4,7 +4,7 @@
 
 """
 Documents what `Resource.curators` grants in the admin, and which model
-permissions a curator additionally needs. See docs/administration.md.
+permissions a curator additionally needs. See docs/administrators/permissions.md.
 """
 
 import pytest
