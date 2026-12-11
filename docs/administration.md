@@ -210,7 +210,7 @@ depp logs -f -n 200 --container worker
 
 Every `depp deploy` restarts the pod, the consumer included. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one.
 
-The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every Sunday (05:00 UTC) it deletes notifications older than a year.
+The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every day at 06:00 UTC it sends the due [reminders](#reminders); every Sunday (05:00 UTC) it deletes notifications older than a year.
 
 Without a pod (development): `./manage.py run_huey`. Or `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
 
@@ -223,6 +223,7 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 | New research resource | a research resource was created, in *My resources* or in the backend | data steward |
 | You are now a curator | a user became curator of a research resource | that user |
 | DOI registered | the DOI manager made a DOI *registered* or *findable* (drafts: nothing) | curators, data steward |
+| Reminder: recommended fields | daily, while recommended fields are empty, see [Reminders](#reminders) | curators |
 
 - **Data steward**: the address *Data steward email* in *Backend › Organization › Branding*. Without it, nothing is sent to the administrators; the backend warns about it.
 - Whoever did it is not told: an administrator who adds themselves as a curator gets no email. The data steward is a shared address: it hears of every new research resource, also of its own.
@@ -236,7 +237,25 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 *Backend › Notifications › Notification settings*, needs the permission `notifications | notification settings | Can configure notifications and recommended fields`.
 
 - *Recommended fields*: what a complete record has. Any field the curators edit (except required ones), plus *At least one creator* and *Every creator has an affiliation and a position*. The chosen ones are marked *recommended* on the edit page, give an open item while empty, and are counted as *Completeness* (edit page, *My resources*). Nothing blocks saving. Default: project start, English abstract, subject areas, keywords, countries and regions, data protection concept, availability, license.
+- *Reminders*: see [Reminders](#reminders).
 - *Active notifications*: switch a kind off. While off, no notification of that kind is created: none is listed, none is sent, and switching it on again does not send them later.
+
+### Reminders
+
+Curators of a record with recommended fields still empty get a reminder: the open items, and a link that opens their sections. Every resource, public or not, with or without a DOI.
+
+- The first comes *First reminder after (days)* (default 14) after the resource was created, then one every *Repeat after (days)* (default 30; 0: no repeats), at most *Reminders at most* (default 3). They stop once the recommended fields are filled in.
+- The count is per resource: a curator added later gets the next reminder, not the earlier ones. A resource without an active curator gets none; the preview lists it.
+- The edit page recalls the latest reminder as long as items are open.
+- The task consumer checks daily at 06:00 UTC.
+- After a year the reminders are deleted with the other notifications: a record still incomplete then gets a new series.
+
+Switching them on:
+
+1. *Notification settings* › check the recommended fields and the timings › *Save*.
+1. The preview *Reminders: preview* at the bottom lists the reminders due now and the resources without curators. `./manage.py notifications_due` lists the same.
+1. Check *Send reminders* › *Save*. Records older than the delay are not all reminded at once: their first reminder comes *First reminder after (days)* after this moment (*Reminders on since*).
+1. To send the due reminders at once instead of at 06:00 UTC: `./manage.py notifications_due --send`.
 
 ### Was it sent?
 

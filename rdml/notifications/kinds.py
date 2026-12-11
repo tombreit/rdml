@@ -45,6 +45,11 @@ KINDS = {
             _("DOI registered"),
             _("The DOI %(doi)s of “%(title)s” is now %(state)s."),
         ),
+        Kind(
+            "fields_reminder",
+            _("Reminder: recommended fields"),
+            _("Reminder: “%(title)s” has %(open_items)s."),
+        ),
     )
 }
 

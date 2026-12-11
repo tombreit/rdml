@@ -5,6 +5,7 @@
 import datetime
 
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -36,8 +37,46 @@ class NotificationSettings(SingletonBaseModel):
     # Keys of rdml.workspace.completeness.catalog(): the recommended fields (D4).
     recommended_checks = models.JSONField(default=default_recommended_checks, blank=True)
 
+    # Reminders to complete a record (rdml.notifications.reminders). Off until
+    # an administrator switches them on: no flood of reminders on deploy.
+    reminders_enabled = models.BooleanField(
+        _("Send reminders"),
+        default=False,
+        help_text=_("Daily at 06:00 UTC: remind the curators of records with recommended fields still empty."),
+    )
+    reminders_active_since = models.DateTimeField(
+        _("Reminders on since"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=_(
+            "Set when reminders are first switched on: no first reminder comes earlier than the delay after it."
+        ),
+    )
+    reminder_first_after_days = models.PositiveSmallIntegerField(
+        _("First reminder after (days)"),
+        default=14,
+        help_text=_("Days after the resource was created."),
+    )
+    reminder_repeat_after_days = models.PositiveSmallIntegerField(
+        _("Repeat after (days)"),
+        default=30,
+        help_text=_("Days after the previous reminder; 0: no repeats."),
+    )
+    reminder_max_count = models.PositiveSmallIntegerField(
+        _("Reminders at most"),
+        default=3,
+        validators=[MinValueValidator(1)],
+        help_text=_("Per resource, the first one included."),
+    )
+
     def __str__(self):
         return "Notification settings"
+
+    def save(self, *args, **kwargs):
+        if self.reminders_enabled and self.reminders_active_since is None:
+            self.reminders_active_since = timezone.now()
+        super().save(*args, **kwargs)
 
     def is_active(self, kind):
         return kind not in self.disabled_kinds

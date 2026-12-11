@@ -1,0 +1,45 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% comment %}The settings page, plus a read-only preview of the daily reminder job.{% endcomment %}
+
+{% block after_field_sets %}
+{{ block.super }}
+{% if preview %}
+<fieldset class="module" id="reminder-preview">
+  <h2>{% translate "Reminders: preview" %}</h2>
+  <div class="form-row">
+    <p>
+      {% if not preview.reminders_enabled %}<strong>{% translate "Reminders are off." %}</strong>{% endif %}
+      {% blocktranslate count count=preview.due_count %}{{ count }} reminder due now: the daily job sends it at 06:00 UTC while reminders are on.{% plural %}{{ count }} reminders due now: the daily job sends them at 06:00 UTC while reminders are on.{% endblocktranslate %}
+      {% translate "As saved: save changes first to see their effect." %}
+    </p>
+    {% if preview.due %}
+    <table>
+      <thead><tr><th>{% translate "Research resource" %}</th><th>{% translate "Reminder" %}</th><th>{% translate "Curators" %}</th><th>{% translate "Open items" %}</th></tr></thead>
+      <tbody>
+      {% for reminder in preview.due %}
+        <tr>
+          <td><a href="{% url 'admin:research_researchresource_change' reminder.resource.pk %}">{{ reminder.resource.title_en }}</a></td>
+          <td>{{ reminder.number }}</td>
+          <td>{% for curator in reminder.curators %}{{ curator.address }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td>{% for check in reminder.missing %}{{ check.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if preview.due_count > preview.due|length %}<p>{% blocktranslate with shown=preview.due|length total=preview.due_count %}The first {{ shown }} of {{ total }}.{% endblocktranslate %}</p>{% endif %}
+    {% endif %}
+  </div>
+  {% if preview.without_curators %}
+  <div class="form-row">
+    <p>{% blocktranslate count count=preview.without_curators_count %}{{ count }} resource has open items but no curator to remind:{% plural %}{{ count }} resources have open items but no curator to remind:{% endblocktranslate %}</p>
+    <ul>
+      {% for resource in preview.without_curators %}
+        <li><a href="{% url 'admin:research_researchresource_change' resource.pk %}">{{ resource.title_en }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</fieldset>
+{% endif %}
+{% endblock %}

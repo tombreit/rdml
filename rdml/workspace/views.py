@@ -19,15 +19,18 @@ from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from rdml.core.decorators import enforce_csp, restrict_to_ip_range
 from rdml.notifications import events
 from rdml.notifications.models import Notification
+from rdml.notifications.reminders import latest_reminder
 from rdml.notifications.services import dismiss
 from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.lookups import lookup_response
@@ -220,6 +223,13 @@ def resource_edit(request, resource):
     checks = active_checks()
     compound = [check for check in checks if not check.is_simple]
     compound_unmet = unmet(resource, compound)
+    if (reminder := latest_reminder(resource)) and (still_open := len(unmet(resource, checks))):
+        message = ngettext(
+            "Reminder of %(date)s: %(count)d recommended item is still open.",
+            "Reminder of %(date)s: %(count)d recommended items are still open.",
+            still_open,
+        ) % {"date": timezone.localdate(reminder.created).isoformat(), "count": still_open}
+        notices.append(Notice(OPEN, message))
     pointed_out = {notice.target for notice in notices}  # e.g. "A DOI needs at least one creator."
     notices += [
         Notice(OPEN, str(check.message), check.section) for check in compound_unmet if check.section not in pointed_out

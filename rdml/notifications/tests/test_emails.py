@@ -22,6 +22,13 @@ CONTEXT = {
     "state": "registered",
     "doi_url": "https://doi.org/10.12345/abcd-efgh",
 }
+REMINDER = {
+    "missing": ["Abstract (English)", "Every creator has an affiliation and a position"],
+    "open": ["description", "creators"],
+    "open_items": "2 open items",
+    "number": 2,
+    "max_count": 3,
+}
 
 
 def sent_email(kind, recipient, resource, mailoutbox, **context):
@@ -77,7 +84,8 @@ def test_a_data_steward_email(resource, steward, mailoutbox):
 @pytest.mark.parametrize("to", ["curator", "data steward"])
 def test_every_kind_renders_for_every_recipient(kind, to, resource, curator, steward):
     recipient = Recipient(user=curator) if to == "curator" else Recipient(email="steward@example.org")
-    (notification,) = services.notify(kind, recipients=[recipient], key="k", resource=resource, context=CONTEXT)
+    context = {**CONTEXT, **REMINDER} if kind == "fields_reminder" else CONTEXT
+    (notification,) = services.notify(kind, recipients=[recipient], key="k", resource=resource, context=context)
 
     message = build_message(notification)
 

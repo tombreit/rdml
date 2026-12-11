@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **In progress**: P1, P2 implemented 2026-12-11; next: P3 |
+| Status | **In progress**: P1–P3 implemented 2026-12-11; next: P4 |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -213,6 +213,8 @@ for each resource with ≥ 1 active curator and ≥ 1 unmet active check:
 - Resources without curators get no reminder. They are counted in the preview (and in the weekly `no_curators` list).
 - The email links to the edit page with the sections of the missing checks open (`edit_url(resource, open_ids)`).
 - v1 sends one email per resource and curator; there is no digest.
+- *Implemented:* the count comes from the stored reminders (keys `<pk>:reminder:<n>`). The purge deletes them after 12 months, so a record still incomplete then starts a new series. Reminders never switched on count as switched on *now* (nothing due), so the preview shows nothing before the first switch-on. `notifications_due --send` refuses while reminders are off.
+- *Implemented:* *My resources* shows no separate *Open items: N*: *Completeness X of Y* says the same.
 
 ### 8.4 URL checks (D11)
 
@@ -417,7 +419,7 @@ Each phase can ship on its own.
 - [x] **P0** Review this plan; settle the [open questions](#open-questions) (2026-12-11)
 - [x] **P1 Core + events:** the app, models, kinds, channels, `notify`/`deliver`, the Huey delivery task with the delivery audit (§9.1: `attempt_log`, error classes, *Deliveries* admin, warnings, *Send again*, re-queueing at startup), the settings admin with its permission, the notification log; `resource_created`, `doi_registered` and `curator_added`; the *Notifications* block and dismiss views in *My resources*; tests; docs
 - [x] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
-- [ ] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
+- [x] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
 - [ ] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs
 - [ ] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators`
 

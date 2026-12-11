@@ -188,7 +188,13 @@ def test_the_settings_offer_the_checks_by_section(configurator):
 def test_choosing_the_checks(configurator):
     response = configurator.post(
         settings_url(),
-        {"recommended_checks": ["keywords", "creators", "website"], "active_kinds": ["resource_created"]},
+        {
+            "recommended_checks": ["keywords", "creators", "website"],
+            "active_kinds": ["resource_created"],
+            "reminder_first_after_days": "14",
+            "reminder_repeat_after_days": "30",
+            "reminder_max_count": "3",
+        },
     )
 
     assert response.status_code == 302

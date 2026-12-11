@@ -1,0 +1,16 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}The record of a research resource you curate still has
+recommended fields to fill in.
+
+  Resource:  {{ context.title }}
+
+Still open:
+{% for label in context.missing %}  - {{ label }}
+{% endfor %}
+Fill in what you know; nothing is required. The sections with
+open items open with this link:
+{{ edit_url }}
+
+Reminder {{ context.number }} of at most {{ context.max_count }}: reminders stop once the recommended
+fields are filled in.
+{% endblock %}

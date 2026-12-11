@@ -19,6 +19,7 @@ from rdml.notifications.recipients import Recipient
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage", "no_linkcheck")]
 
 HOME = reverse("workspace:home")
+REMINDER_TIMINGS = {"reminder_first_after_days": "14", "reminder_repeat_after_days": "30", "reminder_max_count": "3"}
 DISMISS_ALL = reverse("workspace:notifications_dismiss_all")
 
 
@@ -186,7 +187,7 @@ def test_switching_a_kind_off(client, staff, resource):
 
     response = client.post(
         reverse("admin:notifications_notificationsettings_change", args=[settings.pk]),
-        {"active_kinds": ["curator_added", "doi_registered"]},
+        {**REMINDER_TIMINGS, "active_kinds": ["curator_added", "doi_registered", "fields_reminder"]},
     )
 
     assert response.status_code == 302

@@ -11,6 +11,8 @@ Templates, all wrapped in ``{% autoescape off %}`` (plain text, not HTML):
 - ``notifications/email/signature.txt``: appended after the ``-- `` delimiter
 """
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.contrib.sites.models import Site
 from django.core.mail import EmailMessage
@@ -47,6 +49,12 @@ def data_steward_email():
     return branding.data_steward_email if branding else ""
 
 
+def open_query(notification):
+    """``?open=<section ids>``: the edit page opens the sections the notification is about."""
+    sections = notification.context.get("open") or []
+    return "?" + urlencode({"open": ",".join(sections)}, safe=",") if sections else ""
+
+
 def email_context(notification):
     from ..organization.models import Branding
 
@@ -68,7 +76,9 @@ def email_context(notification):
         context.update(
             {
                 "resource": resource,
-                "edit_url": absolute_url(reverse("workspace:resource_edit", args=[resource.pk])),
+                "edit_url": absolute_url(
+                    reverse("workspace:resource_edit", args=[resource.pk]) + open_query(notification)
+                ),
                 "admin_url": absolute_url(reverse("admin:research_researchresource_change", args=[resource.pk])),
                 "landing_page_url": absolute_url(reverse("doiresolver:landing-page", args=[resource.pk])),
             }

@@ -17,7 +17,7 @@ from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from . import services
+from . import reminders, services
 from .emails import data_steward_email
 from .kinds import KINDS, kind_choices
 from .models import Delivery, Notification, NotificationSettings
@@ -122,7 +122,7 @@ class NotificationSettingsForm(forms.ModelForm):
 
     class Meta:
         model = NotificationSettings
-        fields = []
+        fields = ["reminders_enabled", "reminder_first_after_days", "reminder_repeat_after_days", "reminder_max_count"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -145,8 +145,23 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
     form = NotificationSettingsForm
     fieldsets = (
         (_("Recommended fields"), {"fields": ("recommended_checks",)}),
+        (
+            _("Reminders"),
+            {
+                "fields": (
+                    "reminders_enabled",
+                    "reminders_active_since",
+                    "reminder_first_after_days",
+                    "reminder_repeat_after_days",
+                    "reminder_max_count",
+                )
+            },
+        ),
         (_("Notifications"), {"fields": ("active_kinds",)}),
     )
+    readonly_fields = ("reminders_active_since",)
+    # How many due reminders and resources without curators the preview lists.
+    PREVIEW_ROWS = 50
 
     def has_module_permission(self, request):
         return request.user.has_perm(CONFIGURE_PERMISSION)
@@ -179,7 +194,20 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
                     _("Recommended fields that no longer exist, dropped when you save: %(keys)s")
                     % {"keys": ", ".join(unknown)},
                 )
+            extra_context = {**(extra_context or {}), "preview": self.preview()}
         return super().change_view(request, object_id, form_url, extra_context)
+
+    def preview(self):
+        """What the daily reminder job would do now."""
+        settings = NotificationSettings.load()
+        due, without_curators = reminders.due_reminders(settings=settings)
+        return {
+            "reminders_enabled": settings.reminders_enabled,
+            "due": due[: self.PREVIEW_ROWS],
+            "due_count": len(due),
+            "without_curators": without_curators[: self.PREVIEW_ROWS],
+            "without_curators_count": len(without_curators),
+        }
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):

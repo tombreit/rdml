@@ -7,7 +7,7 @@
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task, db_task, on_startup
 
-from . import services
+from . import reminders, services
 
 # Transient errors (mail server down, greylisting): three more attempts, 15 minutes apart.
 RETRIES = 3
@@ -30,3 +30,9 @@ def requeue_pending_deliveries():
 def purge_notifications():
     """Weekly (Sunday 05:00 UTC): delete notifications older than a year, see :py:func:`services.purge`."""
     services.purge()
+
+
+@db_periodic_task(crontab(hour="6", minute="0"))
+def send_due_reminders():
+    """Daily (06:00 UTC, 07:00 in Berlin): reminders to complete a record, see :py:mod:`.reminders`."""
+    reminders.send_due_reminders()
