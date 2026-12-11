@@ -40,7 +40,6 @@ KIND_CONTEXT = {
     "fields_reminder": REMINDER,
     "url_unreachable": UNREACHABLE,
     "embargo_ending": {"until": "2027-01-10", "days": 30, "open": ["access"]},
-    "doi_metadata_outdated": {"changed": ["Title (English)", "Creators"]},
     "no_curators": {"count": 1, "resources": [{"title": "Orphan", "url": "https://example.com/admin/x/"}]},
 }
 

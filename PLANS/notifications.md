@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **Implemented**: P1–P5, 2026-12-11. Open: manual checks (§14) on a test system |
+| Status | **Implemented**: P1–P5, 2026-12-11. Reviewed before the merge (merge review, security audit): fixes and D19, one initial migration. Open: manual checks (§14) on a test system |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -66,7 +66,7 @@ A reminder is an event *about* a condition. The email lists what was missing whe
 | `resource_published` | `is_public` changes from false to true | curators | *My resources* | log | P5 |
 | `embargo_ending` | Daily job: 30 days before `archiving_access_embargo_until` | curators + data steward | *My resources*, edit page | log | P5 |
 | `no_curators` | Weekly job: one list of the resources without curators, which reminders cannot reach; sent only if there are any | data steward | – | preview | P5 |
-| `doi_metadata_outdated` | A save changes a DOI field (`DATACITE_SOURCE_FIELDS`, creators included) of a resource with a registered or findable DOI: DataCite still has the old metadata. Once until the metadata is next sent. | data steward | – | log | P5 |
+| ~~`doi_metadata_outdated`~~ (dropped, D19) | A save changes a DOI field (`DATACITE_SOURCE_FIELDS`, creators included) of a resource with a registered or findable DOI: DataCite still has the old metadata. Once until the metadata is next sent. | data steward | – | log | P5 |
 
 `curator_added` replaces the manual step "Tell the person …" in `docs/administration.md` (*Onboard a curator*, *Add a research resource*). It is in P1, because it uses the same code path as `CuratorsFormMixin`. `record_complete` was proposed and dropped (D13).
 
@@ -180,14 +180,14 @@ The actor is known at the call site, and imports, shell sessions, fixtures and t
 | `doi_registered` | `rdml/doimanager/views.py: datacite_transition`, success branch, `transition_to in PUBLIC_STATES` |
 | `curator_added` | `rdml/workspace/forms.py: CuratorsFormMixin._save_m2m` (curators before vs. after: *New research resource* and the admin's edit form); `rdml/research/admin.py: ResourceAdmin.save_related` (the same comparison) |
 | `resource_published` | `rdml/research/admin.py: ResourceAdmin.save_model`, when `is_public` is among the changed fields and now true. Only the Django admin can set `is_public`. |
-| `doi_metadata_outdated` | `rdml/workspace/views.py: resource_edit` and `rdml/research/admin.py` after saving: changed fields (form and creator rows) ∩ `DATACITE_SOURCE_FIELDS`, and the DOI state is in `PUBLIC_STATES`. Key: `<pk>:outdated:<when DataCite last received metadata>`, so it is sent once until the next push. |
+| ~~`doi_metadata_outdated`~~ (dropped, D19) | `rdml/workspace/views.py: resource_edit` and `rdml/research/admin.py` after saving: changed fields (form and creator rows) ∩ `DATACITE_SOURCE_FIELDS`, and the DOI state is in `PUBLIC_STATES`. Key: `<pk>:outdated:<when DataCite last received metadata>`, so it is sent once until the next push. |
 
 All go through `transaction.on_commit`. The actor is excluded where they are a user recipient: an admin who adds themselves as curator gets no `curator_added`. The data steward address is never excluded (D14).
 
 *Implemented (P5):*
 
 - `resource_published` also fires when a resource is added in the backend as public. Its key holds the time, so publishing again after unpublishing notifies again.
-- `doi_metadata_outdated` keys on `<pk>:outdated:<state>:<last_pushed_at>`. Both the DOI manager's *Update metadata at DataCite* and batch runs set `last_pushed_at`, and the one remaining transition (registered → findable) changes the state. Changed fields are the form's `changed_data` ∩ `DATACITE_SOURCE_FIELDS`, plus *Creators* / *Contributors* when an inline row was added, deleted or changed in a DOI field.
+- (Dropped, D19.) `doi_metadata_outdated` keyed on `<pk>:outdated:<state>:<last_pushed_at>`. Both the DOI manager's *Update metadata at DataCite* and batch runs set `last_pushed_at`, and the one remaining transition (registered → findable) changes the state. Changed fields are the form's `changed_data` ∩ `DATACITE_SOURCE_FIELDS`, plus *Creators* / *Contributors* when an inline row was added, deleted or changed in a DOI field.
 - `embargo_ending` fires for embargoes ending in 0–30 days, keyed by date, so a missed day loses nothing and a changed date notifies again.
 - `no_curators` is keyed by ISO week (`no_curators:2026-W50`). The settings preview lists every resource without an active curator.
 
@@ -402,7 +402,7 @@ My resources works only from the institute network or via VPN.
 
 **New:**
 
-- `rdml/notifications/`: see §5, plus `migrations/0001_initial.py`, `templates/notifications/email/*.txt` and `tests/`
+- `rdml/notifications/`: see §5, plus `migrations/0001_initial.py` (one initial migration: the four of P1–P4 were squashed before the first deploy), `templates/notifications/email/*.txt` and `tests/`
 - `rdml/workspace/completeness.py`
 
 **Changed:**
@@ -429,7 +429,7 @@ Each phase can ship on its own.
 - [x] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
 - [x] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
 - [x] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs
-- [x] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators`
+- [x] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `no_curators`; `doi_metadata_outdated` was implemented, then dropped in the review (D19)
 
 ## 14. Testing and verification
 
@@ -492,12 +492,13 @@ All answered on 2026-12-11; the decisions are in the [decision log](#decision-lo
 | D7 | 2026-12-11 | Every attempt to send is audited: each `Delivery` keeps an append-only `attempt_log`, and errors are classified as transient or permanent. Failures are logged and listed in the Django admin, with warnings and a recorded *Send again* (§9.1). |
 | D8 | 2026-12-11 | `doi_registered` is sent when a DOI becomes *registered* and when it becomes *findable*, at most once per state and DOI (key `<doi>:<state>`). Drafts send nothing: they can still be deleted. (Q1) |
 | D9 | 2026-12-11 | Reminder defaults: the first 14 days after creation (or after reminders are enabled, if later), then every 30 days, at most 3. Admins can change them on the settings page. (Q2) |
-| D10 | 2026-12-11 | Reminders go out for all resources: public ones and ones with a DOI too. When curators fill in DOI fields later, DataCite keeps the old metadata until an admin re-sends it (see the proposed `doi_metadata_outdated`). (Q3) |
+| D10 | 2026-12-11 | Reminders go out for all resources: public ones and ones with a DOI too. When curators fill in DOI fields later, DataCite keeps the old metadata until an admin re-sends it (`doi_metadata_outdated` was dropped, D19: a batch dry run shows outdated DOIs). (Q3) |
 | D11 | 2026-12-11 | The daily URL check covers every URL field of a resource, `website` and `preregistration`, the same fields as the save-time check. The kind is renamed `url_unreachable`; recipients as in D3. (Q4) |
 | D12 | 2026-12-11 | The daily jobs send one email per resource and recipient; there is no digest. Accepted risk: a mass outage (e.g. the institute web server) sends the data steward one email per affected resource. If that hurts, add a digest later: the per-resource notifications go in-app only, and one `digest` notification per recipient and job run carries the email. No model change needed. (Q5) |
-| D13 | 2026-12-11 | Extras kept: `curator_added` (P1); `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators` (P5). `record_complete` is dropped. (Q6) |
+| D13 | 2026-12-11 | Extras kept: `curator_added` (P1); `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators` (P5). `record_complete` is dropped. (Q6) `doi_metadata_outdated` was dropped later (D19). |
 | D14 | 2026-12-11 | `resource_created` always emails the data steward address, whoever created the resource: the mailbox records every new resource. Actor exclusion (§8.1) applies only to user recipients, never to the data steward address. (Q7) |
 | D15 | 2026-12-11 | Emails are in English, the interface's language. Texts are marked for translation, so German can follow together with a German interface. (Q8) |
 | D16 | 2026-12-11 | The Django admin index shows a *Recent notifications* block: the 10 latest, all kinds and recipients, with their delivery status. It sits next to the D7 delivery warnings. (Q9) |
 | D17 | 2026-12-11 | Only an explicit *Dismiss* or *Dismiss all* marks a curator's notification as read; opening the resource does not. *Dismiss* is offered wherever an unread notification is shown (*My resources*, the edit page's aside). (Q10) |
 | D18 | 2026-12-11 | Emails use standard Django 6.1 tools, checked against the 6.1 docs: their own `notifications` mailer with a timeout, `EmailMessage(...).send(using="notifications")`, one recipient per message, `render_to_string()` with `.txt` templates in `{% autoescape off %}`, `locmem` and `mailoutbox` in tests. No deprecated APIs. Nicely formatted plain text for now; HTML possibly later (§9.2). |
+| D19 | 2026-12-11 | Pre-merge review. **Reminders** keep their behaviour: the weekly purge deletes notifications older than a year, reminders included, so a record still incomplete after a year gets a new series (documented). **`doi_metadata_outdated` is dropped for v1**: its key on `last_pushed_at` missed edits after a push that changed nothing (UNCHANGED does not bump it), and edits outside the two save paths (contributor popups, persons, organizations) never reached it. A DataCite batch *dry run* shows the outdated DOIs instead (docs). If it is wanted again: a nightly comparison like the dry run, not save hooks. |

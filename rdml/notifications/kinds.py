@@ -66,11 +66,6 @@ KINDS = {
             _("The embargo of “%(title)s” ends on %(until)s."),
         ),
         Kind(
-            "doi_metadata_outdated",
-            _("DOI metadata outdated"),
-            _("DataCite has outdated metadata of “%(title)s” (%(doi)s): send it again."),
-        ),
-        Kind(
             "no_curators",
             _("Resources without curators"),
             _("Research resources without a curator: %(count)s."),

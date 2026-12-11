@@ -170,6 +170,8 @@ The action needs `accounts | user | Can change`. It skips yourself and superuser
 
 Sends the metadata RDML holds now to DataCite, for every DOI of the active DataCite configuration (draft, registered, findable). DOI states never change. Use it after an RDML update that changes the DataCite metadata (e.g. a new schema version), or after fixing data many DOIs share, e.g. the ROR ID of the publisher.
 
+DataCite keeps a DOI's metadata until it is sent again: edits to fields marked *DOI*, to creators, contributors, persons or organizations do not reach it by themselves, and RDML sends no notification about them. A *Dry run* shows which DOIs DataCite has outdated metadata for (*would update*, with the changed fields).
+
 1. Requirements:
     - permission `doimanager | datacite batch run | Can run DataCite batch metadata updates`
     - the [task consumer](#task-consumer) is running
@@ -227,7 +229,6 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 | Unreachable link | the *Project website* or *Preregistration* failed the daily check twice in a row, see [Unreachable links](#unreachable-links) | curators, data steward |
 | Resource published | *Is public* was checked in the backend | curators |
 | Embargo ending | the embargo (*Embargo until*) ends within 30 days; once per date | curators, data steward |
-| DOI metadata outdated | a save changed fields marked *DOI* of a resource with a *registered* or *findable* DOI: DataCite keeps the old metadata until it is sent again (DOI manager › *Update metadata at DataCite*, or a [batch update](#datacite-batch-update)); once until then | data steward |
 | Resources without curators | weekly (Mondays): the list of resources without an active curator, which nobody gets reminders or notices about; only if there are any | data steward |
 
 - **Data steward**: the address *Data steward email* in *Backend › Organization › Branding*. Without it, nothing is sent to the administrators; the backend warns about it.

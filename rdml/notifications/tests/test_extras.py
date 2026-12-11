@@ -2,20 +2,17 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-"""P5: published, DOI metadata outdated, embargo ending, resources without curators."""
+"""P5: published, embargo ending, resources without curators (doi_metadata_outdated dropped: D19)."""
 
 import datetime
-from types import SimpleNamespace
 
 import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from rdml.doimanager.models import DataCiteResource
-from rdml.notifications import events, jobs, services, tasks
+from rdml.notifications import jobs, services, tasks
 from rdml.notifications.models import Notification
-from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
-from rdml.workspace.forms import ResourceEditForm
+from rdml.research.models import ResearchResource
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage", "no_linkcheck")]
 
@@ -66,70 +63,6 @@ def test_publishing_tells_the_curators(admin_client, resource, curator, steward)
 
     admin_client.post(url, admin_post_data(admin_client.get(url)))  # saved again, still public
     assert notified("resource_published") == ["curator@example.org"]
-
-
-# DOI metadata outdated
-
-
-@pytest.fixture
-def datacite(resource):
-    datacite = DataCiteResource.objects.get(resource=resource)
-    datacite.doi, datacite.state = "10.12345/abc", DataCiteResource.State.FINDABLE
-    datacite.save()
-    return datacite
-
-
-def edited(resource, **changes):
-    """A saved ResourceEditForm with ``changes``."""
-    initial = ResourceEditForm(instance=resource)
-    data = {name: initial[name].value() for name in initial.fields}
-    data = {name: value for name, value in data.items() if value is not None}
-    form = ResourceEditForm({**data, **changes}, instance=resource)
-    assert form.is_valid(), form.errors
-    form.save()
-    return form
-
-
-def rows(model, *, new=(), deleted=(), changed=()):
-    return SimpleNamespace(
-        model=model, new_objects=list(new), deleted_objects=list(deleted), changed_objects=list(changed)
-    )
-
-
-def test_changed_doi_fields(resource):
-    form = edited(resource, title_en="Renamed", website="https://example.org")
-
-    assert events.changed_doi_fields(form, []) == ["Title (English)"]  # the website is not sent to DataCite
-    assert events.changed_doi_fields(form, [rows(CreatorPerson, new=["row"])]) == ["Title (English)", "Creators"]
-    assert events.changed_doi_fields(form, [rows(CreatorPerson, changed=[("row", ["contribution_position"])])]) == [
-        "Title (English)"
-    ]
-    assert events.changed_doi_fields(form, [rows(FileInfo, new=["file"])]) == ["Title (English)"]
-
-
-def test_outdated_metadata_is_told_once_until_it_is_sent_again(resource, datacite, steward, curator):
-    events.doi_metadata_changed(resource, ["Title (English)"], curator)
-    events.doi_metadata_changed(resource, ["Abstract (English)"], curator)
-
-    (notification,) = Notification.objects.filter(kind="doi_metadata_outdated")
-    assert notification.recipient_email == "steward@example.org"
-    assert notification.context["changed"] == ["Title (English)"]
-    assert notification.summary == "DataCite has outdated metadata of “Resource” (10.12345/abc): send it again."
-
-    datacite.last_pushed_at = NOW  # sent again
-    datacite.save()
-    events.doi_metadata_changed(resource, ["Abstract (English)"], curator)
-    assert notified("doi_metadata_outdated") == ["steward@example.org", "steward@example.org"]
-
-
-@pytest.mark.parametrize(("doi", "state"), [("10.12345/abc", "draft"), ("", "findable")])
-def test_drafts_and_resources_without_doi_are_not_outdated(resource, datacite, steward, doi, state):
-    datacite.doi, datacite.state = doi, state
-    datacite.save()
-
-    events.doi_metadata_changed(resource, ["Title (English)"], None)
-
-    assert notified("doi_metadata_outdated") == []
 
 
 # Embargo ending

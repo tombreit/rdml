@@ -350,7 +350,7 @@ class ResourceAdmin(ResourceBaseAdmin):
 
     def save_related(self, request, form, formsets, change):
         """Saves the curators (m2m) and the inlines, then notifies: new resource, new curators,
-        published, DOI metadata outdated."""
+        published."""
         from rdml.notifications import events
 
         resource = form.instance
@@ -361,5 +361,3 @@ class ResourceAdmin(ResourceBaseAdmin):
         events.curators_changed(resource, curators_before, request.user)
         if "is_public" in form.changed_data and resource.is_public:
             events.resource_published(resource, request.user)
-        if change:
-            events.doi_metadata_changed(resource, events.changed_doi_fields(form, formsets), request.user)
