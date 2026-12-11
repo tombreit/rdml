@@ -267,7 +267,7 @@ Switching them on:
 Every day at 04:00 UTC the task consumer fetches the *Project website* and the *Preregistration* of every research resource, as saving does. A link that fails twice in a row counts as unreachable:
 
 - The curators and the data steward get one email per outage.
-- The edit page warns on the field, *My resources* shows *Unreachable* on the resource, until a daily check reaches the link again.
+- The edit page warns on the field, *My resources* shows *Unreachable* on the resource, until a daily check reaches the link again or the link is changed.
 - *Backend › Research resources* › filter *By unreachable URL*; the bottom of *Notification settings* lists them.
 - Some sites refuse automated requests; such a link counts as unreachable although it works in a browser. A changed link starts over.
 

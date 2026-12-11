@@ -228,7 +228,7 @@ for each resource with ≥ 1 active curator and ≥ 1 unmet active check:
 - `linkchecker(url)` runs daily for every filled-in URL field of a resource: `website` and `preregistration`, the same fields the save-time check covers (`LinkCheckMixin`).
 - Two consecutive failures: `broken_since` is set to the first failure, and the curators and the data steward are notified **once** per broken period (key `<pk>:<field>:<broken_since date>`).
 - When the site is reachable again: `failures = 0`, `broken_since = None`, no email; the notices disappear.
-- A changed URL resets the row. The save-time check (`LinkCheckMixin`) already rejects unreachable new URLs.
+- A changed URL resets the row; until the next check, a row whose URL is no longer the resource's does not count as unreachable (`LinkCheckQuerySet.broken()`, `unreachable()`; review finding). The save-time check (`LinkCheckMixin`) already rejects unreachable new URLs.
 - The email says "RDML could not reach … from its server": some sites block automated requests.
 - *Implemented:* `LinkCheck` stores `failing_since` (the first failure of the current run) and `failures`; "broken" means `failures >= LinkCheck.BROKEN_AFTER` (2), so the key date is `failing_since`. A field emptied since drops its row. No admin of its own: the settings page lists the unreachable links, and *Research resources* has the filter.
 

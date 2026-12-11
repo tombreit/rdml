@@ -182,6 +182,32 @@ def test_one_failure_shows_nowhere(client, curator, resource, broken):
     assert client.get(reverse("workspace:home")).context["rows"][0]["unreachable"] == []
 
 
+@pytest.mark.parametrize("website", ["https://new.example.org/", ""])
+def test_a_changed_or_emptied_url_is_no_longer_unreachable(client, curator, resource, broken, website):
+    """Until the next daily check starts over, the old URL's failures must not show."""
+    resource.website = website
+    resource.save()
+    client.force_login(curator)
+
+    assert linkchecks.unreachable(resource) == {}
+    assert not LinkCheck.objects.broken().exists()
+    assert client.get(reverse("workspace:home")).context["rows"][0]["unreachable"] == []
+    response = client.get(reverse("workspace:resource_edit", args=[resource.pk]))
+    basics = next(section for section in response.context["sections"] if section.id == "basics")
+    assert [notice for notice in basics.notices if notice.level == "warning"] == []
+
+
+def test_the_backend_filter_ignores_a_changed_url(client, resource, broken, django_user_model):
+    resource.website = "https://new.example.org/"
+    resource.save()
+    superuser = django_user_model.objects.create_superuser(email="root@example.org", password="secret")
+    client.force_login(superuser)
+
+    response = client.get(reverse("admin:research_researchresource_changelist") + "?unreachable_url=yes")
+
+    assert list(response.context["cl"].result_list) == []
+
+
 def test_the_backend_filters_resources_with_unreachable_links(
     client, resource, broken, publisher, organizational_unit, django_user_model
 ):

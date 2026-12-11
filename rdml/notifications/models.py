@@ -200,7 +200,12 @@ class Delivery(TimeStampedBaseModel, UUIDBaseModel):
 
 class LinkCheckQuerySet(models.QuerySet):
     def broken(self):
-        return self.filter(failures__gte=LinkCheck.BROKEN_AFTER)
+        """The checks that count as unreachable now: failed often enough, and the
+        resource still has the URL checked (a changed or emptied field is no outage)."""
+        still_current = models.Q()
+        for field in LinkCheck.FIELDS:
+            still_current |= models.Q(field=field, url=models.F(f"resource__{field}"))
+        return self.filter(still_current, failures__gte=LinkCheck.BROKEN_AFTER)
 
 
 class LinkCheck(models.Model):
@@ -209,6 +214,8 @@ class LinkCheck(models.Model):
     # Consecutive failed checks before a URL counts as unreachable: one
     # failure may be a short outage.
     BROKEN_AFTER = 2
+    # The URL fields of a resource, as LinkCheckMixin checks them when saving.
+    FIELDS = ("website", "preregistration")
 
     objects = LinkCheckQuerySet.as_manager()
 
@@ -228,4 +235,5 @@ class LinkCheck(models.Model):
 
     @property
     def is_broken(self):
+        """Failed often enough (whether the resource still has this URL is up to the caller)."""
         return self.failures >= self.BROKEN_AFTER

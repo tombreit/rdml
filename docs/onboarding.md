@@ -60,7 +60,7 @@ RDML emails you, and lists the same notification in *My resources*:
 - *DOI registered*: the DOI of a research resource you curate is now registered or findable.
 - *Now public*: the Research Data Management administrators published a research resource you curate; the email links to its landing page.
 - *Embargo ends*: the embargo of a research resource you curate ends within 30 days. Check *Archiving and access*: from then on, access follows it.
-- *Unreachable link*: the project website or the preregistration of a research resource you curate could not be reached in two daily checks in a row. The edit page warns on the field until a check reaches it again. Some sites refuse automated requests: if the link works in your browser, nothing needs to be done.
+- *Unreachable link*: the project website or the preregistration of a research resource you curate could not be reached in two daily checks in a row. The edit page warns on the field until a check reaches it again, or until you change the link. Some sites refuse automated requests: if the link works in your browser, nothing needs to be done.
 - *Reminder: complete the record*: recommended fields are still empty. The email lists them and links to the record with their sections open; the edit page recalls the reminder. Reminders come a few times at most, and stop once the recommended fields are filled in. Fill in what you know: nothing is required.
 
 You get no email about what you did yourself. *Dismiss* (or *Dismiss all*) removes a notification from *My resources*; the edit page of the research resource keeps listing its latest notifications. Replies to the emails reach the Research Data Management administrators.

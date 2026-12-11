@@ -19,8 +19,7 @@ from .recipients import curators, data_steward
 from .services import notify
 
 KIND = "url_unreachable"
-# The URL fields of a resource, as LinkCheckMixin checks them when saving.
-FIELDS = ("website", "preregistration")
+FIELDS = LinkCheck.FIELDS
 
 
 def field_label(field):
@@ -94,5 +93,13 @@ def check_urls(now=None):
 
 
 def unreachable(resource):
-    """``{field: LinkCheck}`` of the URLs of ``resource`` that count as unreachable now."""
-    return {row.field: row for row in resource.link_checks.all() if row.is_broken}
+    """``{field: LinkCheck}`` of the URLs of ``resource`` that count as unreachable now.
+
+    Like :py:meth:`LinkCheckQuerySet.broken`: a URL changed or emptied since the
+    last check is no longer unreachable (the next check starts over).
+    """
+    return {
+        row.field: row
+        for row in resource.link_checks.all()
+        if row.is_broken and row.url == getattr(resource, row.field, None)
+    }
