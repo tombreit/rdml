@@ -8,7 +8,10 @@ Templates, all wrapped in ``{% autoescape off %}`` (plain text, not HTML):
 
 - ``notifications/email/<kind>_subject.txt``: one line
 - ``notifications/email/<kind>.txt``: the body, extending ``base.txt``
-- ``notifications/email/signature.txt``: appended after the ``-- `` delimiter
+- ``notifications/email/signature.txt``: the common footer, appended after the
+  ``-- `` delimiter: who sends, why the recipient gets the email, the data
+  steward address, the main link, the guide, and (only with restricted
+  networks) where the links work
 
 During a test drive (D20) the email goes to the test drive addresses instead,
 tagged, without Reply-To, and starting with whom it was meant for.
@@ -73,9 +76,13 @@ def email_context(notification):
         "recipient_name": (user.get_full_name() if user else "") or "",
         "organization": branding.organization_name if branding else "",
         "data_steward_email": branding.data_steward_email if branding else "",
+        "site_url": absolute_url("/"),
         "home_url": absolute_url(reverse("workspace:home")),
-        "guide_url": absolute_url("/docs/curators/"),
+        # The guide of the recipient's role, in the docs this installation serves.
+        "guide_url": absolute_url("/docs/curators/" if user is not None else "/docs/administrators/"),
         "settings_url": absolute_url(reverse("admin:notifications_notificationsettings_changelist")),
+        # As ips_allowed_all in core/middleware.py, but read when rendering.
+        "network_restricted": settings.RDML_EDIT_ALLOWED_IP_RANGES != ["*"],
     }
     if resource is not None:
         context.update(

@@ -28,6 +28,7 @@ Rules:
 - Each notification goes out once per person. Saving again sends nothing.
 - Curators see their unread notifications in *My resources*, and the latest five on the edit page, until they click {guilabel}`Dismiss`.
 - The emails are plain text, in English. Replies to curators' emails go to the data steward.
+- Every email ends with the same footer: the organization and the address of RDML, why the recipient gets the email, the data steward address, the main link (curators: *My resources*; data steward: *Notification settings*) and the guide of the recipient's role. If the allowed networks are restricted, the footer also says that these links work only from there.
 
 ## Test drive
 

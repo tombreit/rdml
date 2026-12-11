@@ -76,8 +76,11 @@ def test_a_curator_email(resource, curator, steward, settings, mailoutbox):
     assert message.body.startswith("Hello Cleo Curator,\n\nMona Manager added you as a curator")
     assert "  Resource:  Health & Safety <Panel>\n" in message.body
     assert f"https://example.com/workspace/resource/{resource.pk}/\n" in message.body
-    assert f"\n{SIGNATURE_DELIMITER}\nResearch Data Management, ACME Institute\n" in message.body
-    assert "or write to\nsteward@example.org." in message.body
+    assert f"\n{SIGNATURE_DELIMITER}\nResearch Data Management, ACME Institute\nhttps://example.com/\n" in message.body
+    assert "You get this email as a curator of a research resource." in message.body
+    assert "write to the data steward:\nsteward@example.org\n" in message.body
+    assert "My resources:\nhttps://example.com/workspace/\n" in message.body
+    assert "Guide for curators:\nhttps://example.com/docs/curators/" in message.body
     assert_plain_text(message.body)
     message.message()  # serializes: headers are valid
 
@@ -89,7 +92,34 @@ def test_a_data_steward_email(resource, steward, mailoutbox):
     assert message.reply_to == []  # it would be their own address
     assert message.body.startswith("Hello,\n\nA new research resource was created")
     assert f"/admin/research/researchresource/{resource.pk}/change/" in message.body
-    assert "This address is the data steward" in message.body
+    assert "You get this email at the data steward address:\nsteward@example.org\n" in message.body
+    assert "Notification settings:\nhttps://example.com/admin/notifications/notificationsettings/\n" in message.body
+    assert "Guide for administrators:\nhttps://example.com/docs/administrators/" in message.body
+    assert "Questions?" not in message.body
+    assert_plain_text(message.body)
+
+
+def test_the_footer_names_the_allowed_networks_only_if_restricted(resource, curator, steward, settings):
+    (notification,) = services.notify(
+        "curator_added", recipients=[Recipient(user=curator)], key="k", resource=resource, context=CONTEXT
+    )
+    note = "My resources works only from the allowed networks: see the guide."
+
+    settings.RDML_EDIT_ALLOWED_IP_RANGES = ["*"]
+    assert note not in build_message(notification).body
+
+    settings.RDML_EDIT_ALLOWED_IP_RANGES = ["10.1"]
+    body = build_message(notification).body
+    assert body.endswith(f"/docs/curators/\n\n{note}\n")
+    assert_plain_text(body)
+
+
+def test_without_a_data_steward_the_footer_offers_no_reply(resource, curator, mailoutbox):
+    message = sent_email("curator_added", Recipient(user=curator), resource, mailoutbox)
+
+    assert message.reply_to == []
+    assert "Questions?" not in message.body
+    assert "My resources:\nhttps://example.com/workspace/\n" in message.body
     assert_plain_text(message.body)
 
 

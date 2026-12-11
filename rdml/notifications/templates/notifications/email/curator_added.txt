@@ -9,9 +9,6 @@ about, its creators, data files and access. Log in with your
 institute email address and password, then open the resource:
 {{ edit_url }}
 
-My resources lists every research resource you curate:
-{{ home_url }}
-
-The guide for curators:
-{{ guide_url }}
+My resources lists every research resource you curate. The links
+to it and to the guide for curators are at the end of this email.
 {% endblock %}

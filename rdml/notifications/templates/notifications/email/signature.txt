@@ -1,8 +1,25 @@
 {% autoescape off %}Research Data Management{% if organization %}, {{ organization }}{% endif %}
-{% if is_user %}You receive this email as a curator in Research Data Management.
-Questions? Reply to this email{% if data_steward_email %}, or write to
-{{ data_steward_email }}{% endif %}.
-My resources works only from the institute network or via VPN.{% else %}This address is the data steward in Research Data Management.
+{{ site_url }}
+{% if is_user %}
+You get this email as a curator of a research resource.{% if data_steward_email %}
+Questions? Reply to this email, or write to the data steward:
+{{ data_steward_email }}{% endif %}
+
+My resources:
+{{ home_url }}
+
+Guide for curators:
+{{ guide_url }}
+{% if network_restricted %}
+My resources works only from the allowed networks: see the guide.{% endif %}{% else %}
+You get this email at the data steward address:
+{{ data_steward_email }}
+
 Notification settings:
-{{ settings_url }}{% endif %}
+{{ settings_url }}
+
+Guide for administrators:
+{{ guide_url }}
+{% if network_restricted %}
+The backend works only from the allowed networks.{% endif %}{% endif %}
 {% endautoescape %}

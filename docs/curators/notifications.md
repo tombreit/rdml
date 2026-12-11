@@ -43,3 +43,4 @@ Reminders help you complete a record. They are not a deadline.
 
 - You get no email about what you did yourself.
 - Questions about an email? Reply to it: replies go to the {term}`data steward`.
+- The end of every email has the data steward address, and the links to *My resources* and to this guide.
