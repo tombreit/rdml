@@ -48,7 +48,6 @@ RESOURCE_SECTIONS = (
                 "published; fields sent to DataCite with a DOI are marked <em>DOI</em>.</p>"
             )
         ),
-        recommended=("date_start",),
     ),
     InlineSection(
         "creators",
@@ -82,7 +81,6 @@ RESOURCE_SECTIONS = (
                 "visible to logged-in colleagues only.</p>"
             )
         ),
-        recommended=("abstract_en", "cv_subject_areas", "keywords"),
     ),
     Section(
         "methods",
@@ -111,7 +109,6 @@ RESOURCE_SECTIONS = (
         _("Geographic coverage"),
         fields=("cv_geographic_areas", "geographic_area_specified"),
         intro=logged_in_only(_("<p>The countries and regions the data covers.</p>")),
-        recommended=("cv_geographic_areas",),
     ),
     InlineSection(
         "files",
@@ -152,7 +149,6 @@ RESOURCE_SECTIONS = (
         intro=logged_in_only(
             _("<p>The legal basis of the data and how it is protected, the ethics approval and the funding.</p>")
         ),
-        recommended=("data_protection_concept",),
     ),
     Section(
         "access",
@@ -172,7 +168,6 @@ RESOURCE_SECTIONS = (
                 "DOI registered before.</p>"
             )
         ),
-        recommended=("archiving_access_availability", "archiving_access_license"),
     ),
     Section(
         "publication",
@@ -255,25 +250,6 @@ DOI_REQUIREMENTS = {
     "types.resourceTypeGeneral": ("datacite_resource_type_general", _("A DOI needs the general resource type.")),
     "types.resourceType": ("datacite_resource_type", _("A DOI needs the resource type, e.g. “Survey data”.")),
 }
-
-
-def recommended_fields():
-    return [name for section in RESOURCE_SECTIONS if isinstance(section, Section) for name in section.recommended]
-
-
-def count_recommended(resource):
-    """``(filled, total)`` of the recommended fields, from the stored values.
-
-    Prefetch the many-to-many recommended fields when counting for a list.
-    """
-    names = recommended_fields()
-    filled = 0
-    for name in names:
-        value = getattr(resource, name)
-        if hasattr(value, "all"):
-            value = list(value.all())
-        filled += value not in (None, "", [])
-    return filled, len(names)
 
 
 def get_doi_issues(resource):

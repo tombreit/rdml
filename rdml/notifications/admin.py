@@ -95,7 +95,23 @@ def index_overview(request):
     }
 
 
+def _checks():
+    from rdml.workspace import completeness
+
+    return completeness
+
+
 class NotificationSettingsForm(forms.ModelForm):
+    recommended_checks = forms.MultipleChoiceField(
+        choices=lambda: _checks().catalog_choices(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label=_("Recommended fields"),
+        help_text=_(
+            "Flagged “recommended” on the edit page while empty, counted as Completeness, "
+            "and listed in reminders. Nothing blocks saving."
+        ),
+    )
     active_kinds = forms.MultipleChoiceField(
         choices=kind_choices,
         widget=forms.CheckboxSelectMultiple,
@@ -111,10 +127,14 @@ class NotificationSettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["active_kinds"].initial = [key for key in KINDS if self.instance.is_active(key)]
+        self.fields["recommended_checks"].initial = self.instance.recommended_checks
 
     def save(self, commit=True):
         active = set(self.cleaned_data["active_kinds"])
         self.instance.disabled_kinds = [key for key in KINDS if key not in active]
+        # In page order; keys without a check (a field removed since) are dropped.
+        chosen = set(self.cleaned_data["recommended_checks"])
+        self.instance.recommended_checks = [check.key for check in _checks().catalog() if check.key in chosen]
         return super().save(commit)
 
 
@@ -123,7 +143,10 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
     """One page (a singleton); needs ``configure_notifications``."""
 
     form = NotificationSettingsForm
-    fieldsets = ((_("Notifications"), {"fields": ("active_kinds",)}),)
+    fieldsets = (
+        (_("Recommended fields"), {"fields": ("recommended_checks",)}),
+        (_("Notifications"), {"fields": ("active_kinds",)}),
+    )
 
     def has_module_permission(self, request):
         return request.user.has_perm(CONFIGURE_PERMISSION)
@@ -150,6 +173,12 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
         if request.method == "GET" and self.has_view_permission(request):
             for warning in configuration_warnings():
                 messages.warning(request, warning)
+            if unknown := _checks().unknown_keys(NotificationSettings.load().recommended_checks):
+                messages.warning(
+                    request,
+                    _("Recommended fields that no longer exist, dropped when you save: %(keys)s")
+                    % {"keys": ", ".join(unknown)},
+                )
         return super().change_view(request, object_id, form_url, extra_context)
 
 

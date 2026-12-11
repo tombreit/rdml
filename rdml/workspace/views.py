@@ -31,8 +31,9 @@ from rdml.notifications.models import Notification
 from rdml.notifications.services import dismiss
 from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.lookups import lookup_response
-from rdml.ui.sections import ReadOnlyField, bind_sections, parse_open_ids
+from rdml.ui.sections import OPEN, Notice, ReadOnlyField, bind_sections, parse_open_ids
 
+from .completeness import active_checks, completeness, prefetches, unmet
 from .forms import (
     CreatorFormSet,
     CuratorsField,
@@ -45,17 +46,14 @@ from .resources import (
     LOOKUPS,
     NEW_RESOURCE_SECTIONS,
     RESOURCE_SECTIONS,
-    count_recommended,
     doi_display,
     field_markers,
     get_doi_issues,
     get_resource_notices,
     readonly_values,
-    recommended_fields,
 )
 
 SECTION_IDS = {section.id for section in RESOURCE_SECTIONS}
-M2M_FIELDS = {field.name for field in ResearchResource._meta.many_to_many}
 
 # Administrators: they edit every resource, its identifier and curators.
 CHANGE_PERMISSION = "research.change_researchresource"
@@ -179,14 +177,15 @@ def resource_totals():
 def home(request):
     """My resources: the resources the user curates (admins see only theirs as well),
     and for admins the numbers of all resources."""
+    checks = active_checks()
     resources = (
         ResearchResource.objects.filter(curators=request.user)
         .select_related("organizational_unit", "dataciteresource", "archiving_access_availability")
-        .prefetch_related(*(name for name in recommended_fields() if name in M2M_FIELDS))
+        .prefetch_related(*prefetches(checks))
         .order_by("title_en")
     )
     rows = [
-        {"resource": resource, "doi": doi_display(resource), "completeness": count_recommended(resource)}
+        {"resource": resource, "doi": doi_display(resource), "completeness": completeness(resource, checks)}
         for resource in resources
     ]
     inbox = Notification.objects.filter(recipient_user=request.user).unread().select_related("resource")
@@ -216,6 +215,15 @@ def resource_edit(request, resource):
     issues = get_doi_issues(resource)
     notices = get_resource_notices(issues)
     readonly = readonly_values(resource, issues)
+    # Recommended fields (D4): simple checks are flagged and counted by
+    # bind_sections() from the form; compound ones (creators) from the stored rows.
+    checks = active_checks()
+    compound = [check for check in checks if not check.is_simple]
+    compound_unmet = unmet(resource, compound)
+    pointed_out = {notice.target for notice in notices}  # e.g. "A DOI needs at least one creator."
+    notices += [
+        Notice(OPEN, str(check.message), check.section) for check in compound_unmet if check.section not in pointed_out
+    ]
 
     data = request.POST if request.method == "POST" else None
     open_ids = parse_open_ids((data or request.GET).get("open"), RESOURCE_SECTIONS)
@@ -252,7 +260,9 @@ def resource_edit(request, resource):
         notices=notices,
         open_ids=open_ids or [RESOURCE_SECTIONS[0].id],
         markers=field_markers(resource),
+        recommended={check.field for check in checks if check.is_simple},
     )
+    compound_met = len(compound) - len(compound_unmet)
     curators = list(resource.curators.all())
     last_entry = (
         resource_log_entries(resource).filter(action__in=[LogEntry.Action.CREATE, LogEntry.Action.UPDATE]).first()
@@ -287,6 +297,12 @@ def resource_edit(request, resource):
             doi,
             ReadOnlyField(_("Curators"), ", ".join(person_name(user) for user in curators)),
         ],
+        # The live count (counters.js) adds the fields filled in to "base".
+        "completeness": {
+            "base": compound_met,
+            "value": sections.recommended_filled + compound_met,
+            "max": sections.recommended_total + len(compound),
+        },
         "is_admin_view": request.user not in curators,
         "notifications": list(
             Notification.objects.filter(recipient_user=request.user, resource=resource)[:NOTIFICATIONS_ON_EDIT_PAGE]

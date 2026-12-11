@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **In progress**: P1 implemented 2026-12-11; next: P2 |
+| Status | **In progress**: P1, P2 implemented 2026-12-11; next: P3 |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -162,6 +162,7 @@ Today `Section.recommended` (`rdml/workspace/resources.py`) hard-codes 8 fields.
 - `active_checks()` reads `NotificationSettings.load().recommended_checks`, in catalog order. Unknown keys (a field was removed) are ignored, with a warning on the settings page.
 - `bind_sections(..., recommended=<field names of the active simple checks>)` replaces `Section.recommended`. `rdml/ui/sections.py` stays generic. Field flags and field notices work as today.
 - Compound checks become `Notice(OPEN, message, "creators")` in the view. The live section counters already count notices that are not tied to a field (`counters.js`).
+- *Implemented:* a compound check adds no notice when another notice already points at its section: with no creator, the DOI warning "A DOI needs at least one creator." says it already. A list of zero checks hides *Completeness*.
 - Completeness = checks met / active checks. `count_recommended()` becomes `completeness(resource, checks)`. The prefetch on *My resources* also needs the creator rows (with affiliation and position).
 - The live completeness bar in `counters.js` counts only `[data-recommended]` fields. The progress element gets `data-progress-base="<compound checks met>"`, which is added to that count.
 - The migration's default is today's list (`date_start`, `abstract_en`, `cv_subject_areas`, `keywords`, `cv_geographic_areas`, `data_protection_concept`, `archiving_access_availability`, `archiving_access_license`). Nothing changes on deploy; the "0 of 8" assertion in `test_workspace_home.py` keeps passing. Administrators then add `creators`, `creators_details`, `website`, `abstract_en`, …
@@ -415,7 +416,7 @@ Each phase can ship on its own.
 
 - [x] **P0** Review this plan; settle the [open questions](#open-questions) (2026-12-11)
 - [x] **P1 Core + events:** the app, models, kinds, channels, `notify`/`deliver`, the Huey delivery task with the delivery audit (§9.1: `attempt_log`, error classes, *Deliveries* admin, warnings, *Send again*, re-queueing at startup), the settings admin with its permission, the notification log; `resource_created`, `doi_registered` and `curator_added`; the *Notifications* block and dismiss views in *My resources*; tests; docs
-- [ ] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
+- [x] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
 - [ ] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
 - [ ] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs
 - [ ] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators`

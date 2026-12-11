@@ -235,6 +235,7 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 
 *Backend › Notifications › Notification settings*, needs the permission `notifications | notification settings | Can configure notifications and recommended fields`.
 
+- *Recommended fields*: what a complete record has. Any field the curators edit (except required ones), plus *At least one creator* and *Every creator has an affiliation and a position*. The chosen ones are marked *recommended* on the edit page, give an open item while empty, and are counted as *Completeness* (edit page, *My resources*). Nothing blocks saving. Default: project start, English abstract, subject areas, keywords, countries and regions, data protection concept, availability, license.
 - *Active notifications*: switch a kind off. While off, no notification of that kind is created: none is listed, none is sent, and switching it on again does not send them later.
 
 ### Was it sent?

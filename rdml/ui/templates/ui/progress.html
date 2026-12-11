@@ -3,9 +3,10 @@
 A progress bar under its label and count, e.g. "Completeness: 7 of 8".
 Parameters: label, value, max; title: tooltip of the label (static: scripts
 update the number only); name: hook for scripts that update it
-([data-progress=name] on the bar, [data-progress-value=name] on the number).
+([data-progress=name] on the bar, [data-progress-value=name] on the number);
+base: the part of value that scripts do not count ([data-progress-base]).
 {% endcomment %}
 <div class="ui-progress">
   <span class="ui-progress__label" id="progress-{{ name }}-label"{% if title %} title="{{ title }}"{% endif %}>{% blocktranslate %}{{ label }}: <span data-progress-value="{{ name }}">{{ value }}</span> of {{ max }}{% endblocktranslate %}</span>
-  <progress class="ui-progress__bar" value="{{ value }}" max="{{ max }}" aria-labelledby="progress-{{ name }}-label" data-progress="{{ name }}"></progress>
+  <progress class="ui-progress__bar" value="{{ value }}" max="{{ max }}" aria-labelledby="progress-{{ name }}-label" data-progress="{{ name }}" data-progress-base="{{ base|default:0 }}"></progress>
 </div>

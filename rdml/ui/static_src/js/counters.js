@@ -6,7 +6,8 @@
 // ([data-recommended]), their notices hide, and the section's open-item
 // counters (section header and both TOCs), its node state and the
 // completeness bar ([data-progress="recommended"]) follow. Errors and
-// warnings change on save only.
+// warnings change on save only, and so do the recommended items that are
+// not fields (e.g. creators): the bar's data-progress-base counts them.
 
 const isEmpty = (field) => {
   const control = field.querySelector('select, textarea, input:not([type="hidden"])');
@@ -42,7 +43,9 @@ const refresh = (root, section) => {
 };
 
 const refreshProgress = (root, form) => {
-  const filled = [...form.querySelectorAll('[data-recommended]')].filter((field) => !isEmpty(field)).length;
+  const bar = root.querySelector('progress[data-progress="recommended"]');
+  const base = Number(bar?.dataset.progressBase || 0);
+  const filled = base + [...form.querySelectorAll('[data-recommended]')].filter((field) => !isEmpty(field)).length;
   for (const bar of root.querySelectorAll('progress[data-progress="recommended"]')) bar.value = filled;
   for (const number of root.querySelectorAll('[data-progress-value="recommended"]'))
     number.textContent = String(filled);

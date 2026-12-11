@@ -21,11 +21,20 @@ class _Defaults(dict):
         return "?"
 
 
+def default_recommended_checks():
+    from rdml.workspace.completeness import DEFAULT_CHECKS
+
+    return list(DEFAULT_CHECKS)
+
+
 class NotificationSettings(SingletonBaseModel):
-    """What RDML notifies about; edited in the Django admin (``configure_notifications``)."""
+    """What RDML notifies about, and what a complete record has; edited in the Django admin
+    (``configure_notifications``)."""
 
     # The kinds switched off, so that a kind added later starts active.
     disabled_kinds = models.JSONField(default=list, blank=True)
+    # Keys of rdml.workspace.completeness.catalog(): the recommended fields (D4).
+    recommended_checks = models.JSONField(default=default_recommended_checks, blank=True)
 
     def __str__(self):
         return "Notification settings"

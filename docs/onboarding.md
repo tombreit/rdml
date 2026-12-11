@@ -75,9 +75,9 @@ A research resource in *My resources*: *Basics* open, *Status* and the list of s
 1. Next to a section title:
     - red: errors from the last save, fix them and save again
     - *warning*: something a DOI needs is missing
-    - *open*: a recommended field is still empty, or something only the Research Data Management administrators can add (e.g. a ROR ID)
+    - *open*: a recommended field is still empty (e.g. no creator has a position yet), or something only the Research Data Management administrators can add (e.g. a ROR ID). The administrators choose which fields are recommended.
 1. The list of sections (on the right; on small screens behind *Sections*) shows the same: a filled dot means nothing is left to do, a half-filled dot means open items or warnings, a red dot means errors. The two small buttons above the sections open or close all of them.
-1. *Status* on the right: *Visibility* links to the public landing page once the resource is published; *Completeness* counts the recommended fields filled in; *History of changes* lists every saved change.
+1. *Status* on the right: *Visibility* links to the public landing page once the resource is published; *Completeness* counts the recommended fields filled in (no count without recommended fields); *History of changes* lists every saved change.
 1. Labels next to a field tell where its value appears:
     - *Public* (*Public once published*): on the public landing page
     - *DOI*: sent to DataCite with the DOI; DataCite's metadata is public

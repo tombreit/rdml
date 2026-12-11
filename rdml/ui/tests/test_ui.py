@@ -159,15 +159,11 @@ def test_lookup_urls_reach_the_widget(resource):
 
 
 SECTIONS = [
-    Section(
-        "basics",
-        "Basics",
-        fields=("title_en", ("date_start", "date_completed"), "is_public"),
-        recommended=("date_start",),
-    ),
-    Section("description", "Description", fields=("abstract_en",), recommended=("abstract_en",)),
+    Section("basics", "Basics", fields=("title_en", ("date_start", "date_completed"), "is_public")),
+    Section("description", "Description", fields=("abstract_en",)),
     InlineSection("creators", "Creators", fields=("person",), row_title="person"),
 ]
+RECOMMENDED = ("date_start", "abstract_en", "is_public")  # is_public: no form field, ignored
 
 
 def bind(resource, data=None, **kwargs):
@@ -181,7 +177,7 @@ def bind(resource, data=None, **kwargs):
         form=form,
         formsets={"creators": formset},
         readonly_values={"is_public": ReadOnlyField("Visibility", "Not public")},
-        **kwargs,
+        **{"recommended": RECOMMENDED, **kwargs},
     )
 
 

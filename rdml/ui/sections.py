@@ -70,14 +70,12 @@ class Section:
     :param fields: Names of form fields or of read-only values; a tuple of
         names is a row of fields side by side.
     :param intro: Shown at the top: what belongs here, who sees it.
-    :param recommended: Form fields that produce an open item while empty.
     """
 
     id: str
     title: str
     fields: tuple = ()
     intro: str = ""
-    recommended: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -220,7 +218,9 @@ def _bind_row(row_form, section, markers, new_row_title, existing):
     )
 
 
-def bind_sections(sections, *, form, formsets=None, readonly_values=None, notices=(), open_ids=(), markers=None):
+def bind_sections(
+    sections, *, form, formsets=None, readonly_values=None, notices=(), open_ids=(), markers=None, recommended=()
+):
     """Bind ``sections`` for one request.
 
     :param formsets: Inline section id -> bound or unbound formset.
@@ -232,6 +232,9 @@ def bind_sections(sections, *, form, formsets=None, readonly_values=None, notice
         as well.
     :param markers: Field name, or ``"<inline section id>.<field name>"``
         -> :py:class:`Marker` objects.
+    :param recommended: Names of form fields that produce an open item while
+        empty; they are flagged and counted (``recommended_filled``,
+        ``recommended_total``).
     :return: :py:class:`BoundSections`
     """
     formsets = formsets or {}
@@ -270,7 +273,7 @@ def bind_sections(sections, *, form, formsets=None, readonly_values=None, notice
             items = [item for row in bound.rows for item in row]
             bound.error_count = sum(1 for item in items if item.errors)
             shown_excluded.update(name for name in _names(section.fields) if name not in form.fields)
-            for name in section.recommended:
+            for name in (name for name in _names(section.fields) if name in recommended and name in form.fields):
                 bound_field = form[name]
                 bound_field.recommended = True
                 bound.recommended_total += 1

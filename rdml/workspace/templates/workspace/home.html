@@ -45,7 +45,7 @@
                 <div><dt>{% translate "Unit" %}</dt><dd>{{ resource.organizational_unit|default:"–" }}</dd></div>
                 <div><dt>{% translate "Visibility" %}</dt><dd>{% if resource.is_public %}{% translate "Public" %}{% else %}{% translate "Not public" %}{% endif %}</dd></div>
                 <div><dt>{% translate "DOI" %}</dt><dd>{{ row.doi }}</dd></div>
-                <div><dt>{% translate "Completeness" %}</dt><dd>{% blocktranslate with filled=row.completeness.0 total=row.completeness.1 %}{{ filled }} of {{ total }}{% endblocktranslate %}</dd></div>
+                {% if row.completeness.1 %}<div><dt>{% translate "Completeness" %}</dt><dd>{% blocktranslate with filled=row.completeness.0 total=row.completeness.1 %}{{ filled }} of {{ total }}{% endblocktranslate %}</dd></div>{% endif %}
                 <div><dt>{% translate "Last updated" %}</dt><dd>{{ resource.updated|date:"Y-m-d" }}</dd></div>
               </dl>
               {% if resource.is_public %}

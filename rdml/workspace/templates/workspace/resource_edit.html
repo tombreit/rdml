@@ -37,7 +37,7 @@
     <div class="ui-sheet-bar">
       <button type="button" class="btn btn-outline-primary btn-sm ui-sheet-bar__narrow" commandfor="toc-dialog" command="show-modal">{% translate "Sections" %}</button>
       <span class="ui-sheet-bar__narrow ui-sheet-bar__status">{{ visibility.value }}</span>
-      <span class="ui-sheet-bar__narrow ui-sheet-bar__status">{% blocktranslate with value=sections.recommended_filled max=sections.recommended_total %}<span data-progress-value="recommended">{{ value }}</span> of {{ max }} recommended fields{% endblocktranslate %}</span>
+      {% if completeness.max %}<span class="ui-sheet-bar__narrow ui-sheet-bar__status">{% blocktranslate with value=completeness.value max=completeness.max %}<span data-progress-value="recommended">{{ value }}</span> of {{ max }} recommended fields{% endblocktranslate %}</span>{% endif %}
       {% include "ui/sections_actions.html" %}
     </div>
 
@@ -61,8 +61,10 @@
     <div class="ui-aside__block">
       <h2 class="ui-aside__title">{% translate "Status" %}</h2>
       {% include "ui/status.html" with items=status %}
-      {% translate "Completeness" as completeness_label %}{% translate "Recommended fields filled in" as completeness_title %}
-      {% include "ui/progress.html" with name="recommended" label=completeness_label value=sections.recommended_filled max=sections.recommended_total title=completeness_title %}
+      {% if completeness.max %}
+        {% translate "Completeness" as completeness_label %}{% translate "Recommended fields filled in" as completeness_title %}
+        {% include "ui/progress.html" with name="recommended" label=completeness_label value=completeness.value max=completeness.max base=completeness.base title=completeness_title %}
+      {% endif %}
       <p class="ui-aside__link">
         <a href="{% url 'workspace:resource_history' resource.pk %}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <span>{% translate "History of changes" %}</span></a>
       </p>
