@@ -1,0 +1,16 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}The embargo of a research resource{% if is_user %} you curate{% endif %} ends soon.
+
+  Resource:       {{ context.title }}
+  Embargo until:  {{ context.until }} (in {{ context.days }} day{{ context.days|pluralize }})
+
+From then on, access to the data follows Archiving and access:
+availability, license and remarks. Check that they are still
+right, or extend the embargo.
+{% if is_user %}
+Archiving and access of the record:
+{{ edit_url }}
+{% else %}
+In the backend:
+{{ admin_url }}
+{% endif %}{% endblock %}

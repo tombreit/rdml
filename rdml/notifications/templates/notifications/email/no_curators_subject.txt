@@ -1,0 +1,1 @@
+{% autoescape off %}Research resources without a curator: {{ context.count }}{% endautoescape %}

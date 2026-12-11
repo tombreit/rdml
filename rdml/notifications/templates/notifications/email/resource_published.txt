@@ -1,0 +1,12 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}{{ context.actor }} published a research resource{% if is_user %} you curate{% endif %}.
+
+  Resource:  {{ context.title }}
+
+Its landing page is public now:
+{{ landing_page_url }}
+
+Fields marked Public on the edit page appear there; changes you
+save show at once.{% if is_user %} The record:
+{{ edit_url }}{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task, db_task, on_startup
 
-from . import linkchecks, reminders, services
+from . import jobs, linkchecks, reminders, services
 
 # Transient errors (mail server down, greylisting): three more attempts, 15 minutes apart.
 RETRIES = 3
@@ -42,3 +42,15 @@ def send_due_reminders():
 def check_urls():
     """Daily (04:00 UTC): are the URLs of every resource reachable? See :py:mod:`.linkchecks`."""
     linkchecks.check_urls()
+
+
+@db_periodic_task(crontab(hour="6", minute="0"))
+def send_embargo_notices():
+    """Daily (06:00 UTC): embargoes ending within 30 days, see :py:func:`.jobs.send_embargo_notices`."""
+    jobs.send_embargo_notices()
+
+
+@db_periodic_task(crontab(day_of_week="1", hour="6", minute="0"))
+def send_no_curators():
+    """Weekly (Monday 06:00 UTC): the resources without curators, see :py:func:`.jobs.send_no_curators`."""
+    jobs.send_no_curators()

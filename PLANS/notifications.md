@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **In progress**: P1–P4 implemented 2026-12-11; next: P5 |
+| Status | **Implemented**: P1–P5, 2026-12-11. Open: manual checks (§14) on a test system |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -183,6 +183,13 @@ The actor is known at the call site, and imports, shell sessions, fixtures and t
 | `doi_metadata_outdated` | `rdml/workspace/views.py: resource_edit` and `rdml/research/admin.py` after saving: changed fields (form and creator rows) ∩ `DATACITE_SOURCE_FIELDS`, and the DOI state is in `PUBLIC_STATES`. Key: `<pk>:outdated:<when DataCite last received metadata>`, so it is sent once until the next push. |
 
 All go through `transaction.on_commit`. The actor is excluded where they are a user recipient: an admin who adds themselves as curator gets no `curator_added`. The data steward address is never excluded (D14).
+
+*Implemented (P5):*
+
+- `resource_published` also fires when a resource is added in the backend as public. Its key holds the time, so publishing again after unpublishing notifies again.
+- `doi_metadata_outdated` keys on `<pk>:outdated:<state>:<last_pushed_at>`. Both the DOI manager's *Update metadata at DataCite* and batch runs set `last_pushed_at`, and the one remaining transition (registered → findable) changes the state. Changed fields are the form's `changed_data` ∩ `DATACITE_SOURCE_FIELDS`, plus *Creators* / *Contributors* when an inline row was added, deleted or changed in a DOI field.
+- `embargo_ending` fires for embargoes ending in 0–30 days, keyed by date, so a missed day loses nothing and a changed date notifies again.
+- `no_curators` is keyed by ISO week (`no_curators:2026-W50`). The settings preview lists every resource without an active curator.
 
 ### 8.2 Periodic jobs (Huey, `rdml/notifications/tasks.py`)
 
@@ -422,7 +429,7 @@ Each phase can ship on its own.
 - [x] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
 - [x] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
 - [x] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs
-- [ ] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators`
+- [x] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators`
 
 ## 14. Testing and verification
 

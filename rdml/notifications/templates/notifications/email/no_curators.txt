@@ -1,0 +1,10 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}{{ context.count }} research resource{{ context.count|pluralize }} {{ context.count|pluralize:"has,have" }} no active curator. Nobody gets
+reminders or notices about {{ context.count|pluralize:"it,them" }}:
+{% for resource in context.resources %}
+- {{ resource.title }}
+  {{ resource.url }}{% endfor %}
+
+Add curators in My resources or in the backend. This list comes
+every Monday while there are such resources.
+{% endblock %}

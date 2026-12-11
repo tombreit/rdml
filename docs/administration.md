@@ -210,7 +210,7 @@ depp logs -f -n 200 --container worker
 
 Every `depp deploy` restarts the pod, the consumer included. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one.
 
-The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every day at 04:00 UTC it checks the links ([Unreachable links](#unreachable-links)), at 06:00 UTC it sends the due [reminders](#reminders); every Sunday (05:00 UTC) it deletes notifications older than a year.
+The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every day at 04:00 UTC it checks the links ([Unreachable links](#unreachable-links)), at 06:00 UTC it sends the due [reminders](#reminders) and the notices of embargoes ending; every Monday (06:00 UTC) the list of resources without curators; every Sunday (05:00 UTC) it deletes notifications older than a year.
 
 Without a pod (development): `./manage.py run_huey`. Or `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
 
@@ -225,6 +225,10 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 | DOI registered | the DOI manager made a DOI *registered* or *findable* (drafts: nothing) | curators, data steward |
 | Reminder: recommended fields | daily, while recommended fields are empty, see [Reminders](#reminders) | curators |
 | Unreachable link | the *Project website* or *Preregistration* failed the daily check twice in a row, see [Unreachable links](#unreachable-links) | curators, data steward |
+| Resource published | *Is public* was checked in the backend | curators |
+| Embargo ending | the embargo (*Embargo until*) ends within 30 days; once per date | curators, data steward |
+| DOI metadata outdated | a save changed fields marked *DOI* of a resource with a *registered* or *findable* DOI: DataCite keeps the old metadata until it is sent again (DOI manager › *Update metadata at DataCite*, or a [batch update](#datacite-batch-update)); once until then | data steward |
+| Resources without curators | weekly (Mondays): the list of resources without an active curator, which nobody gets reminders or notices about; only if there are any | data steward |
 
 - **Data steward**: the address *Data steward email* in *Backend › Organization › Branding*. Without it, nothing is sent to the administrators; the backend warns about it.
 - Whoever did it is not told: an administrator who adds themselves as a curator gets no email. The data steward is a shared address: it hears of every new research resource, also of its own.

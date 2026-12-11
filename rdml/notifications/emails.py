@@ -81,6 +81,7 @@ def email_context(notification):
                 ),
                 "admin_url": absolute_url(reverse("admin:research_researchresource_change", args=[resource.pk])),
                 "landing_page_url": absolute_url(reverse("doiresolver:landing-page", args=[resource.pk])),
+                "doi_manager_url": absolute_url(reverse("doimanager:datacite_manager", args=[resource.pk])),
             }
         )
     return context

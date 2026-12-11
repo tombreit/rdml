@@ -472,6 +472,25 @@ def test_curators_saving_their_record_notify_nobody(curator_client, resource, se
     assert mailoutbox == []
 
 
+@pytest.mark.parametrize(("change", "told"), [({"title_en": "Renamed"}, True), ({"website": "https://x.org"}, False)])
+def test_changing_doi_fields_of_a_findable_doi_tells_the_data_steward(
+    curator_client, resource, steward, send_notifications, mailoutbox, change, told
+):
+    ResearchResource.objects.filter(pk=resource.pk).update(is_public=True)  # a findable DOI needs it
+    resource.refresh_from_db()
+    DataCiteResource.objects.filter(resource=resource).update(doi="10.12345/abc", state="findable")
+
+    with send_notifications():
+        response = curator_client.post(edit_url(resource), post_data(resource, **change))
+
+    assert response.status_code == 302, response.context and response.context["form"].errors
+
+    sent = [(message.to, message.extra_headers["X-RDML-Notification"]) for message in mailoutbox]
+    assert sent == ([(["steward@example.org"], "doi_metadata_outdated")] if told else [])
+    if told:
+        assert "  Changed:   Title (English)\n" in mailoutbox[0].body
+
+
 def test_admins_get_the_curators_field_curators_see_the_names(client, admin, curator, resource):
     client.force_login(admin)
     admin_html = client.get(edit_url(resource)).content.decode()

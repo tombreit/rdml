@@ -17,7 +17,7 @@ from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from . import reminders, services
+from . import jobs, reminders, services
 from .emails import data_steward_email
 from .kinds import KINDS, kind_choices
 from .models import Delivery, LinkCheck, Notification, NotificationSettings
@@ -200,7 +200,8 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
     def preview(self):
         """What the daily reminder job would do now."""
         settings = NotificationSettings.load()
-        due, without_curators = reminders.due_reminders(settings=settings)
+        due, _without_curators = reminders.due_reminders(settings=settings)
+        without_curators = list(jobs.resources_without_curators())
         unreachable = LinkCheck.objects.broken().select_related("resource").order_by("failing_since")
         return {
             "reminders_enabled": settings.reminders_enabled,

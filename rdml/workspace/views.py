@@ -271,6 +271,8 @@ def resource_edit(request, resource):
                 for formset in formsets.values():
                     formset.save()
                 events.curators_changed(resource, curators_before, request.user)
+                changed = events.changed_doi_fields(form, formsets.values())
+                events.doi_metadata_changed(resource, changed, request.user)
             messages.success(request, _("Changes saved."))
             return redirect(edit_url(resource, open_ids, data.get("anchor", "")))
 

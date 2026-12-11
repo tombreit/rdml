@@ -32,7 +32,7 @@
   </div>
   {% if preview.without_curators %}
   <div class="form-row">
-    <p>{% blocktranslate count count=preview.without_curators_count %}{{ count }} resource has open items but no curator to remind:{% plural %}{{ count }} resources have open items but no curator to remind:{% endblocktranslate %}</p>
+    <p>{% blocktranslate count count=preview.without_curators_count %}{{ count }} resource has no active curator: nobody gets reminders or notices about it. The data steward gets this list every Monday.{% plural %}{{ count }} resources have no active curator: nobody gets reminders or notices about them. The data steward gets this list every Monday.{% endblocktranslate %}</p>
     <ul>
       {% for resource in preview.without_curators %}
         <li><a href="{% url 'admin:research_researchresource_change' resource.pk %}">{{ resource.title_en }}</a></li>

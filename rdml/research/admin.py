@@ -349,7 +349,8 @@ class ResourceAdmin(ResourceBaseAdmin):
     list_filter = [*ResourceBaseAdmin.list_filter, UnreachableUrlFilter]
 
     def save_related(self, request, form, formsets, change):
-        """Saves the curators (m2m), then notifies: new resource, new curators."""
+        """Saves the curators (m2m) and the inlines, then notifies: new resource, new curators,
+        published, DOI metadata outdated."""
         from rdml.notifications import events
 
         resource = form.instance
@@ -358,3 +359,7 @@ class ResourceAdmin(ResourceBaseAdmin):
         if not change:
             events.resource_created(resource, request.user)
         events.curators_changed(resource, curators_before, request.user)
+        if "is_public" in form.changed_data and resource.is_public:
+            events.resource_published(resource, request.user)
+        if change:
+            events.doi_metadata_changed(resource, events.changed_doi_fields(form, formsets), request.user)
