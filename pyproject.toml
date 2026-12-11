@@ -24,7 +24,7 @@ dependencies = [
     "whitenoise",
     "requests",
     "Sphinx",
-    "sphinx-book-theme",
+    "pydata-sphinx-theme",
     "myst_parser",  # currently not working: myst_parser[linkify]
     "sphinx-design",
 ]
@@ -54,10 +54,10 @@ py-modules = []
 package-dir = {}
 
 [project.urls]
-Homepage = "https://gitlab.gwdg.de/t.breitner/rdml"
-Documentation = "https://gitlab.gwdg.de/t.breitner/rdml/-/blob/main/README.md"
-Repository = "https://gitlab.gwdg.de/t.breitner/rdml"
-Issues = "https://gitlab.gwdg.de/t.breitner/rdml/-/issues"
+Homepage = "https://github.com/tombreit/rdml"
+Documentation = "https://tombreit.github.io/rdml/"
+Repository = "https://github.com/tombreit/rdml"
+Issues = "https://github.com/tombreit/rdml/issues"
 
 [tool.ruff]
 line-length = 120

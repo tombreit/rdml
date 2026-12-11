@@ -24,6 +24,7 @@ kind: ConfigMap
 metadata:
   name: rdml-caddy
 data:
+  # The same as container/Caddyfile (Podman without depp): keep both in step.
   Caddyfile: |
     {
         servers {

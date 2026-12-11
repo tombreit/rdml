@@ -1,0 +1,143 @@
+/*
+ * SPDX-FileCopyrightText: Thomas Breitner
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+/* RDML branding for the PyData Sphinx Theme: the palette of the app
+   (rdml/ui/static_src/scss/_tokens.scss). Variables first, few rules. */
+
+html[data-theme="light"] {
+  --pst-color-primary: #006c66; /* $institute-green */
+  --pst-color-primary-bg: #e3f1f0;
+  --pst-color-secondary: #00524d;
+  --pst-color-secondary-bg: #e3f1f0;
+  --pst-color-link: #006c66;
+  --pst-color-link-hover: #00524d;
+  --pst-color-text-base: #1e2b2a; /* $ink */
+  --pst-color-text-muted: #5a6766; /* $pencil */
+  --pst-color-border: #d5dddc; /* $hairline */
+  --pst-color-inline-code: #00524d;
+  --pst-color-target: #fff3d6; /* $open-item-bg */
+  --pst-color-accent: #00524d; /* focus rings, e.g. the search dialog */
+}
+
+html[data-theme="dark"] {
+  --pst-color-primary: #5cc2ba;
+  --pst-color-primary-bg: #12302e;
+  --pst-color-secondary: #8fd9d3;
+  --pst-color-secondary-bg: #12302e;
+  --pst-color-link: #5cc2ba;
+  --pst-color-link-hover: #8fd9d3;
+  --pst-color-inline-code: #8fd9d3;
+  --pst-color-accent: #8fd9d3;
+}
+
+html {
+  --rdml-radius: 8px; /* $radius-sheet */
+}
+
+/* Header: the logo and the name side by side, not too large. */
+.navbar-brand img {
+  height: 2rem;
+}
+
+/* The green logo vanishes on dark: white, as in the app's footer. */
+html[data-theme="dark"] .navbar-brand img {
+  filter: brightness(0) invert(1);
+}
+
+.navbar-brand .title {
+  font-weight: 600;
+}
+
+/* The search field, as on the PyData site. On medium screens it gets
+   narrower, so the header stays one row: first without the shortcut,
+   then only the magnifier. Below 960px the theme collapses the header. */
+@media (min-width: 960px) and (max-width: 1199.98px) {
+  .search-button-field .search-button__kbd-shortcut {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1099.98px) {
+  .search-button-field .search-button__default-text {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1039.98px) {
+  .navbar-brand .title {
+    font-size: 1rem;
+  }
+}
+
+/* Landing page */
+.rdml-lead {
+  font-size: 1.2rem;
+  color: var(--pst-color-text-muted);
+  max-width: 46rem;
+  margin-bottom: 1.5rem;
+}
+
+.rdml-audience.sd-card {
+  border-top: 4px solid var(--pst-color-primary);
+  border-radius: var(--rdml-radius);
+}
+
+.rdml-audience .sd-card-title {
+  font-size: 1.25rem;
+}
+
+.rdml-audience .sd-card-body ul {
+  margin-bottom: 0;
+}
+
+.rdml-audience .sd-card-footer {
+  font-weight: 600;
+}
+
+.sd-card {
+  border-radius: var(--rdml-radius);
+}
+
+.sd-card.sd-card-hover:hover {
+  border-color: var(--pst-color-primary);
+}
+
+/* Screenshots: one frame for all figures and images in the text. */
+.bd-article figure img,
+.bd-article p > img {
+  border: 1px solid var(--pst-color-border);
+  border-radius: var(--rdml-radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  max-width: 100%;
+  height: auto;
+}
+
+.bd-article figure figcaption {
+  color: var(--pst-color-text-muted);
+  font-size: 0.9rem;
+}
+
+/* UI labels and menu paths: a quiet chip in the app's green. */
+.bd-article .guilabel,
+.bd-article .menuselection {
+  border: 1px solid var(--pst-color-border);
+  border-radius: 4px;
+  background-color: var(--pst-color-primary-bg);
+  color: var(--pst-color-text-base);
+  font-weight: 500;
+  padding: 0.05em 0.35em;
+  font-size: 0.9em;
+}
+
+/* Tables: full width, compact. */
+.bd-article table.table {
+  width: 100%;
+}
+
+/* Glossary terms */
+dl.glossary dt {
+  color: var(--pst-color-primary);
+}

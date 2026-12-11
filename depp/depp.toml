@@ -12,7 +12,7 @@
 #
 # depp/ is depp's config dir: without -c, depp reads ./depp/depp.toml. Everything
 # it reads sits here: this file, kube.yaml and .env (secrets, gitignored; start
-# from env.template). README → "Deployment (depp)".
+# from env.template). Docs: docs/operators/depp.md.
 
 [app]
 name = "rdml"
@@ -44,8 +44,7 @@ contact_email = "t.breitner@csl.mpg.de"
 # /healthz/ answers 200 only when the database answers (rdml/core/health.py);
 # "/" would only redirect.
 health_path = "/healthz/"
-# The first deploy migrates an empty database before gunicorn starts; the import
-# of the old database (README) migrates it forward the same way.
+# The first deploy migrates an empty database before gunicorn starts.
 health_timeout = 90
 
 [build.args]

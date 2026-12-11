@@ -10,88 +10,80 @@ from django.conf import settings
 
 sys.path.insert(0, os.path.abspath(".."))
 
-# The docs show values of the deployment (RDML_BASE_URL, the allowed IP ranges),
-# read from the Django settings, which read the environment: locally `make docs`
-# takes them from .env, the image build from the build args that depp passes
-# from [build.args] in depp/depp.toml (Containerfile).
+# The curator and administrator pages show two values of the installation:
+# RDML_BASE_URL and the allowed IP ranges. They come from the Django settings,
+# which read the environment:
+# - `make docs`: from .env
+# - the image build: from its build arguments (Containerfile)
+# - GitHub Pages: example values (.github/workflows/docs.yml)
 os.environ["DJANGO_SETTINGS_MODULE"] = "rdml.settings.base"
 django.setup()
 
 
 # -- General configuration ------------------------------------------------
 
-# Add any Sphinx extension module names here, as strings. They can be
-# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
-# ones.
 extensions = [
-    "sphinx.ext.autodoc",
-    "sphinx.ext.todo",
-    "sphinx.ext.coverage",
-    "sphinx.ext.viewcode",
     "myst_parser",
     "sphinx_design",
 ]
 
-templates_path = ["_templates"]
-
-# List of patterns, relative to source directory, that match files and
-# directories to ignore when looking for source files.
-# This pattern also affects html_static_path and html_extra_path.
+source_suffix = {".md": "markdown"}
+root_doc = "index"
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
-# The suffix(es) of source filenames.
-# You can specify multiple suffix as a list of string:
-#
-source_suffix = [".rst", ".md"]
-
-# The master toctree document.
-master_doc = "index"
-
-# General information about the project.
 project = "Research Data Management"
-copyright = "2025, Thomas Breitner"
 author = "Thomas Breitner"
-
+copyright = "2025, Thomas Breitner"
 language = "en"
 
-# The name of the Pygments (syntax highlighting) style to use.
-pygments_style = "sphinx"
 
-# If true, `todo` and `todoList` produce output, else they produce nothing.
-todo_include_todos = True
+# -- HTML output ----------------------------------------------------------
 
-# -- Options for HTML output ----------------------------------------------
-
-html_theme = "sphinx_book_theme"
+html_theme = "pydata_sphinx_theme"
+html_title = "Research Data Management"
+html_logo = "../rdml/static/img/rdml-logo.svg"
+html_favicon = "../rdml/static/img/rdml-logo.svg"
 html_static_path = ["_static"]
-
+html_css_files = ["custom.css"]
+html_show_sourcelink = False
+html_copy_source = False
 
 html_theme_options = {
-    "repository_url": "https://gitlab.gwdg.de/t.breitner/rdml",
-    "use_repository_button": True,
-    "show_toc_level": 3,
+    "logo": {"text": "Research Data Management"},
+    "navbar_align": "left",
+    "header_links_before_dropdown": 5,
+    "navbar_persistent": ["search-button-field"],
+    "navbar_end": ["theme-switcher", "navbar-icon-links"],
+    "icon_links": [
+        {
+            "name": "Source code",
+            "url": "https://github.com/tombreit/rdml",
+            "icon": "fa-brands fa-github",
+        },
+    ],
+    "secondary_sidebar_items": ["page-toc"],
+    "show_toc_level": 2,
     "navigation_with_keys": True,
-    "extra_footer": '<p>Questions? <a href="mailto:t.breitner@csl.mpg.de">📧 Thomas Breitner</a></p>',
+    "show_prev_next": True,
+    "footer_start": ["copyright"],
+    "footer_center": [],
+    "footer_end": [],
 }
+# No "Show source" or "Edit on GitHub" in the left sidebar either.
+html_sidebars = {"**": ["sidebar-nav-bs"]}
 
-html_title = "Research Data Management Docs"
 
-base_url = settings.RDML_BASE_URL
+# -- MyST -----------------------------------------------------------------
 
-_ip_ranges_allowed = settings.RDML_EDIT_ALLOWED_IP_RANGES
-print(f"IP ranges allowed: {_ip_ranges_allowed}")
-_ip_ranges_allowed_all = _ip_ranges_allowed == ["*"]
+_ip_ranges = settings.RDML_EDIT_ALLOWED_IP_RANGES
+if _ip_ranges == ["*"]:
+    ip_ranges_allowed = "all IP addresses"
+else:
+    ip_ranges_allowed = ", ".join(f"`{ip_range}`" for ip_range in _ip_ranges)
 
-if _ip_ranges_allowed_all:
-    ip_ranges_allowed = "All granted"
-elif _ip_ranges_allowed:
-    ip_ranges_allowed = ", ".join(_ip_ranges_allowed)
-
+myst_enable_extensions = ["colon_fence", "substitution", "attrs_inline", "deflist", "tasklist"]
+myst_heading_anchors = 3
 myst_substitutions = {
-    "base_url": base_url,
+    "base_url": settings.RDML_BASE_URL,
     "ip_ranges_allowed": ip_ranges_allowed,
 }
-
-
-myst_enable_extensions = ["colon_fence", "substitution", "attrs_inline", "html_image"]
-myst_heading_anchors = 6

@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: CC0-1.0
+
+# The public docs on GitHub Pages: a generic build with example values.
+# Each installation serves its own build at /docs/, with its own values
+# (Containerfile, [build.args] in depp/depp.toml).
+#
+# Once, in the repository settings: Pages › Source: GitHub Actions.
+
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "requirements.txt"
+      - "rdml/static/img/rdml-logo.svg"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      # python-ldap is compiled.
+      - name: Install system packages
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet --no-install-recommends libldap2-dev libsasl2-dev
+
+      - name: Install Python packages
+        run: pip install --require-hashes -r requirements.txt
+
+      # The settings need values to load: the placeholders of the image build,
+      # plus an example address and a documentation IP range (RFC 5737).
+      - name: Build the docs
+        env:
+          RDML_BASE_URL: https://rdml.example.org
+          RDML_EDIT_ALLOWED_IP_RANGES: "192.0.2"
+        run: |
+          set -a && . ./container/build.env && set +a
+          python -m sphinx -b html -E -W --keep-going docs build/docs/html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/docs/html
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

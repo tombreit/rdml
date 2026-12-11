@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+# The web server of the RDML pod (Podman, docs/operators/podman.md): port 80 of
+# the pod. Serves /media/ from the volume, proxies everything else to gunicorn.
+# depp/kube.yaml holds the same configuration for depp, as a ConfigMap.
+{
+	servers {
+		# Only the host reaches this port (published on 127.0.0.1). Trusting
+		# private addresses keeps the host proxy's X-Forwarded-Proto, and makes
+		# Caddy append to X-Forwarded-For instead of replacing it: RDML's IP
+		# restriction reads the first entry, which the public proxy sets.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	handle_path /media/* {
+		root * /srv/data/media
+		file_server
+	}
+	reverse_proxy 127.0.0.1:8000
+}
