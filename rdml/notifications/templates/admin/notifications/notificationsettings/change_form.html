@@ -41,5 +41,28 @@
   </div>
   {% endif %}
 </fieldset>
+<fieldset class="module" id="unreachable-preview">
+  <h2>{% translate "Unreachable links" %}</h2>
+  <div class="form-row">
+    {% if preview.unreachable %}
+    <p>{% blocktranslate count count=preview.unreachable_count %}{{ count }} link failed the daily check at least twice in a row:{% plural %}{{ count }} links failed the daily check at least twice in a row:{% endblocktranslate %}</p>
+    <table>
+      <thead><tr><th>{% translate "Research resource" %}</th><th>{% translate "Field" %}</th><th>{% translate "Link" %}</th><th>{% translate "Unreachable since" %}</th></tr></thead>
+      <tbody>
+      {% for check in preview.unreachable %}
+        <tr>
+          <td><a href="{% url 'admin:research_researchresource_change' check.resource.pk %}">{{ check.resource.title_en }}</a></td>
+          <td>{{ check.field }}</td>
+          <td>{{ check.url }}</td>
+          <td>{{ check.failing_since|date:"Y-m-d" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>{% translate "None: every link reached in its latest daily check (04:00 UTC), or failed only once." %}</p>
+    {% endif %}
+  </div>
+</fieldset>
 {% endif %}
 {% endblock %}

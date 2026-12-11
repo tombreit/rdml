@@ -58,6 +58,7 @@ RDML emails you, and lists the same notification in *My resources*:
 
 - *You are now a curator of …*: someone added you as a curator of a research resource.
 - *DOI registered*: the DOI of a research resource you curate is now registered or findable.
+- *Unreachable link*: the project website or the preregistration of a research resource you curate could not be reached in two daily checks in a row. The edit page warns on the field until a check reaches it again. Some sites refuse automated requests: if the link works in your browser, nothing needs to be done.
 - *Reminder: complete the record*: recommended fields are still empty. The email lists them and links to the record with their sections open; the edit page recalls the reminder. Reminders come a few times at most, and stop once the recommended fields are filled in. Fill in what you know: nothing is required.
 
 You get no email about what you did yourself. *Dismiss* (or *Dismiss all*) removes a notification from *My resources*; the edit page of the research resource keeps listing its latest notifications. Replies to the emails reach the Research Data Management administrators.
@@ -85,7 +86,7 @@ A research resource in *My resources*: *Basics* open, *Status* and the list of s
     - no label: only colleagues who are logged in see it
 1. *Creators* and *Data files* hold one entry per person or file, each collapsed under its name; click it to open. *Add creator*, *Add data file* add an entry; tick *Remove* to delete one when saving.
 1. Dates are entered as YYYY-MM-DD, e.g. 2024-03-01.
-1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable.
+1. *Save changes* saves the whole page; it becomes active once you change something. Links (e.g. *Project website*) are checked: they must be reachable. They are checked again every day.
 1. Your name in the top right corner opens a menu with *Log out*; it asks once more before logging you out.
 1. Links to a section work: `…/workspace/resource/<id>/#methods` opens *Methods*; `?open=methods,legal` opens several sections.
 

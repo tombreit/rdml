@@ -326,9 +326,27 @@ class ResourceBaseAdmin(admin.ModelAdmin):
             return True
 
 
+class UnreachableUrlFilter(admin.SimpleListFilter):
+    """Resources with a URL that failed the daily check twice in a row (rdml.notifications.linkchecks)."""
+
+    title = "unreachable URL"
+    parameter_name = "unreachable_url"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Yes")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            from rdml.notifications.models import LinkCheck
+
+            return queryset.filter(pk__in=LinkCheck.objects.broken().values("resource_id"))
+        return queryset
+
+
 @admin.register(ResearchResource)
 class ResourceAdmin(ResourceBaseAdmin):
     form = ResearchResourceAdminForm
+    list_filter = [*ResourceBaseAdmin.list_filter, UnreachableUrlFilter]
 
     def save_related(self, request, form, formsets, change):
         """Saves the curators (m2m), then notifies: new resource, new curators."""

@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from rdml.notifications import services
 from rdml.notifications.channels import EmailChannel
+from rdml.notifications.kinds import KINDS
 from rdml.notifications.models import Delivery, Notification, NotificationSettings
 from rdml.notifications.recipients import Recipient
 
@@ -187,7 +188,7 @@ def test_switching_a_kind_off(client, staff, resource):
 
     response = client.post(
         reverse("admin:notifications_notificationsettings_change", args=[settings.pk]),
-        {**REMINDER_TIMINGS, "active_kinds": ["curator_added", "doi_registered", "fields_reminder"]},
+        {**REMINDER_TIMINGS, "active_kinds": [key for key in KINDS if key != "resource_created"]},
     )
 
     assert response.status_code == 302

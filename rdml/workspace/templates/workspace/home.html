@@ -47,6 +47,7 @@
                 <div><dt>{% translate "DOI" %}</dt><dd>{{ row.doi }}</dd></div>
                 {% if row.completeness.1 %}<div><dt>{% translate "Completeness" %}</dt><dd>{% blocktranslate with filled=row.completeness.0 total=row.completeness.1 %}{{ filled }} of {{ total }}{% endblocktranslate %}</dd></div>{% endif %}
                 <div><dt>{% translate "Last updated" %}</dt><dd>{{ resource.updated|date:"Y-m-d" }}</dd></div>
+                {% if row.unreachable %}<div class="ui-list__alert"><dt>{% translate "Unreachable" %}</dt><dd>{{ row.unreachable|join:", " }}</dd></div>{% endif %}
               </dl>
               {% if resource.is_public %}
                 <a class="ui-list__secondary" href="{% url 'doiresolver:landing-page' resource.pk %}">{% translate "View public page" %}</a>

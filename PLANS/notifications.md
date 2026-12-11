@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **In progress**: P1–P3 implemented 2026-12-11; next: P4 |
+| Status | **In progress**: P1–P4 implemented 2026-12-11; next: P5 |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -223,6 +223,7 @@ for each resource with ≥ 1 active curator and ≥ 1 unmet active check:
 - When the site is reachable again: `failures = 0`, `broken_since = None`, no email; the notices disappear.
 - A changed URL resets the row. The save-time check (`LinkCheckMixin`) already rejects unreachable new URLs.
 - The email says "RDML could not reach … from its server": some sites block automated requests.
+- *Implemented:* `LinkCheck` stores `failing_since` (the first failure of the current run) and `failures`; "broken" means `failures >= LinkCheck.BROKEN_AFTER` (2), so the key date is `failing_since`. A field emptied since drops its row. No admin of its own: the settings page lists the unreachable links, and *Research resources* has the filter.
 
 ## 9. Delivery and email
 
@@ -420,7 +421,7 @@ Each phase can ship on its own.
 - [x] **P1 Core + events:** the app, models, kinds, channels, `notify`/`deliver`, the Huey delivery task with the delivery audit (§9.1: `attempt_log`, error classes, *Deliveries* admin, warnings, *Send again*, re-queueing at startup), the settings admin with its permission, the notification log; `resource_created`, `doi_registered` and `curator_added`; the *Notifications* block and dismiss views in *My resources*; tests; docs
 - [x] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
 - [x] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
-- [ ] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs
+- [x] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs
 - [ ] **P5 Extras** (D13): `resource_published`, `embargo_ending`, `doi_metadata_outdated`, `no_curators`
 
 ## 14. Testing and verification

@@ -29,6 +29,14 @@ REMINDER = {
     "number": 2,
     "max_count": 3,
 }
+UNREACHABLE = {
+    "field": "website",
+    "field_label": "Project website",
+    "url": "https://civic.example.org/a/rather/long/path/to/the/project/page.html",
+    "since": "2026-03-02",
+    "open": ["basics"],
+}
+KIND_CONTEXT = {"fields_reminder": REMINDER, "url_unreachable": UNREACHABLE}
 
 
 def sent_email(kind, recipient, resource, mailoutbox, **context):
@@ -84,7 +92,7 @@ def test_a_data_steward_email(resource, steward, mailoutbox):
 @pytest.mark.parametrize("to", ["curator", "data steward"])
 def test_every_kind_renders_for_every_recipient(kind, to, resource, curator, steward):
     recipient = Recipient(user=curator) if to == "curator" else Recipient(email="steward@example.org")
-    context = {**CONTEXT, **REMINDER} if kind == "fields_reminder" else CONTEXT
+    context = {**CONTEXT, **KIND_CONTEXT.get(kind, {})}
     (notification,) = services.notify(kind, recipients=[recipient], key="k", resource=resource, context=context)
 
     message = build_message(notification)

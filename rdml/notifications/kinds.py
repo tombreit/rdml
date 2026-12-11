@@ -50,6 +50,11 @@ KINDS = {
             _("Reminder: recommended fields"),
             _("Reminder: “%(title)s” has %(open_items)s."),
         ),
+        Kind(
+            "url_unreachable",
+            _("Unreachable link"),
+            _("%(field_label)s of “%(title)s” unreachable since %(since)s: %(url)s"),
+        ),
     )
 }
 

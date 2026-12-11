@@ -196,3 +196,36 @@ class Delivery(TimeStampedBaseModel, UUIDBaseModel):
         constraints = [
             models.UniqueConstraint(fields=["notification", "channel"], name="delivery_once_per_channel"),
         ]
+
+
+class LinkCheckQuerySet(models.QuerySet):
+    def broken(self):
+        return self.filter(failures__gte=LinkCheck.BROKEN_AFTER)
+
+
+class LinkCheck(models.Model):
+    """The daily reachability check of one URL field of a resource (rdml.notifications.linkchecks)."""
+
+    # Consecutive failed checks before a URL counts as unreachable: one
+    # failure may be a short outage.
+    BROKEN_AFTER = 2
+
+    objects = LinkCheckQuerySet.as_manager()
+
+    resource = models.ForeignKey("research.Resource", on_delete=models.CASCADE, related_name="link_checks")
+    field = models.CharField(max_length=50)
+    url = models.URLField(max_length=500, help_text="The URL checked; a changed URL starts over.")
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    failures = models.PositiveIntegerField(default=0, help_text="Consecutive failed checks.")
+    failing_since = models.DateTimeField(null=True, blank=True, help_text="The first of these failed checks.")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["resource", "field"], name="link_check_once_per_field")]
+
+    def __str__(self):
+        return f"{self.field}: {self.url}"
+
+    @property
+    def is_broken(self):
+        return self.failures >= self.BROKEN_AFTER

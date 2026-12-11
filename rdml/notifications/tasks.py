@@ -7,7 +7,7 @@
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task, db_task, on_startup
 
-from . import reminders, services
+from . import linkchecks, reminders, services
 
 # Transient errors (mail server down, greylisting): three more attempts, 15 minutes apart.
 RETRIES = 3
@@ -36,3 +36,9 @@ def purge_notifications():
 def send_due_reminders():
     """Daily (06:00 UTC, 07:00 in Berlin): reminders to complete a record, see :py:mod:`.reminders`."""
     reminders.send_due_reminders()
+
+
+@db_periodic_task(crontab(hour="4", minute="0"))
+def check_urls():
+    """Daily (04:00 UTC): are the URLs of every resource reachable? See :py:mod:`.linkchecks`."""
+    linkchecks.check_urls()

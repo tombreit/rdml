@@ -20,7 +20,7 @@ from django.utils.translation import ngettext
 from . import reminders, services
 from .emails import data_steward_email
 from .kinds import KINDS, kind_choices
-from .models import Delivery, Notification, NotificationSettings
+from .models import Delivery, LinkCheck, Notification, NotificationSettings
 
 CONFIGURE_PERMISSION = "notifications.configure_notifications"
 VIEW_PERMISSION = "notifications.view_notification"
@@ -201,12 +201,15 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
         """What the daily reminder job would do now."""
         settings = NotificationSettings.load()
         due, without_curators = reminders.due_reminders(settings=settings)
+        unreachable = LinkCheck.objects.broken().select_related("resource").order_by("failing_since")
         return {
             "reminders_enabled": settings.reminders_enabled,
             "due": due[: self.PREVIEW_ROWS],
             "due_count": len(due),
             "without_curators": without_curators[: self.PREVIEW_ROWS],
             "without_curators_count": len(without_curators),
+            "unreachable": unreachable[: self.PREVIEW_ROWS],
+            "unreachable_count": unreachable.count(),
         }
 
 

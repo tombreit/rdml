@@ -29,12 +29,13 @@ from django.views.decorators.http import require_GET, require_POST
 
 from rdml.core.decorators import enforce_csp, restrict_to_ip_range
 from rdml.notifications import events
+from rdml.notifications.linkchecks import field_label, unreachable
 from rdml.notifications.models import Notification
 from rdml.notifications.reminders import latest_reminder
 from rdml.notifications.services import dismiss
 from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.lookups import lookup_response
-from rdml.ui.sections import OPEN, Notice, ReadOnlyField, bind_sections, parse_open_ids
+from rdml.ui.sections import OPEN, WARNING, Notice, ReadOnlyField, bind_sections, parse_open_ids
 
 from .completeness import active_checks, completeness, prefetches, unmet
 from .forms import (
@@ -184,11 +185,16 @@ def home(request):
     resources = (
         ResearchResource.objects.filter(curators=request.user)
         .select_related("organizational_unit", "dataciteresource", "archiving_access_availability")
-        .prefetch_related(*prefetches(checks))
+        .prefetch_related("link_checks", *prefetches(checks))
         .order_by("title_en")
     )
     rows = [
-        {"resource": resource, "doi": doi_display(resource), "completeness": completeness(resource, checks)}
+        {
+            "resource": resource,
+            "doi": doi_display(resource),
+            "completeness": completeness(resource, checks),
+            "unreachable": [field_label(field) for field in unreachable(resource)],
+        }
         for resource in resources
     ]
     inbox = Notification.objects.filter(recipient_user=request.user).unread().select_related("resource")
@@ -223,6 +229,12 @@ def resource_edit(request, resource):
     checks = active_checks()
     compound = [check for check in checks if not check.is_simple]
     compound_unmet = unmet(resource, compound)
+    for field, row in unreachable(resource).items():
+        message = _(
+            "Unreachable since %(date)s: Research Data Management could not reach %(url)s from its server "
+            "(checked daily). If the link works in your browser, nothing needs to be done."
+        ) % {"date": timezone.localdate(row.failing_since).isoformat(), "url": row.url}
+        notices.append(Notice(WARNING, message, field))
     if (reminder := latest_reminder(resource)) and (still_open := len(unmet(resource, checks))):
         message = ngettext(
             "Reminder of %(date)s: %(count)d recommended item is still open.",

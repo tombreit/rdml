@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}Research Data Management could not reach a link of a research
+resource{% if is_user %} you curate{% endif %} from its server, in two daily checks in a row.
+
+  Resource:  {{ context.title }}
+  Field:     {{ context.field_label }}
+  Link:      {{ context.url }}
+  Since:     {{ context.since }}
+
+The site may be down, or it may have moved. Some sites block
+automated requests: if the link works in your browser, nothing
+needs to be done.
+{% if is_user %}
+Correct or remove the link:
+{{ edit_url }}
+{% else %}
+In the backend:
+{{ admin_url }}
+{% endif %}
+You get this email once. The edit page shows the link as
+unreachable until a daily check reaches it again.
+{% endblock %}

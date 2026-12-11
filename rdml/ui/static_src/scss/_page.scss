@@ -172,6 +172,12 @@
     dd {
         margin: 0;
     }
+
+    // A link the daily check could not reach.
+    .ui-list__alert dt,
+    .ui-list__alert dd {
+        color: $error;
+    }
 }
 
 .ui-list__secondary {

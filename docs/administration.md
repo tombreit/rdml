@@ -210,7 +210,7 @@ depp logs -f -n 200 --container worker
 
 Every `depp deploy` restarts the pod, the consumer included. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one.
 
-The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every day at 06:00 UTC it sends the due [reminders](#reminders); every Sunday (05:00 UTC) it deletes notifications older than a year.
+The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every day at 04:00 UTC it checks the links ([Unreachable links](#unreachable-links)), at 06:00 UTC it sends the due [reminders](#reminders); every Sunday (05:00 UTC) it deletes notifications older than a year.
 
 Without a pod (development): `./manage.py run_huey`. Or `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
 
@@ -224,6 +224,7 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 | You are now a curator | a user became curator of a research resource | that user |
 | DOI registered | the DOI manager made a DOI *registered* or *findable* (drafts: nothing) | curators, data steward |
 | Reminder: recommended fields | daily, while recommended fields are empty, see [Reminders](#reminders) | curators |
+| Unreachable link | the *Project website* or *Preregistration* failed the daily check twice in a row, see [Unreachable links](#unreachable-links) | curators, data steward |
 
 - **Data steward**: the address *Data steward email* in *Backend › Organization › Branding*. Without it, nothing is sent to the administrators; the backend warns about it.
 - Whoever did it is not told: an administrator who adds themselves as a curator gets no email. The data steward is a shared address: it hears of every new research resource, also of its own.
@@ -256,6 +257,15 @@ Switching them on:
 1. The preview *Reminders: preview* at the bottom lists the reminders due now and the resources without curators. `./manage.py notifications_due` lists the same.
 1. Check *Send reminders* › *Save*. Records older than the delay are not all reminded at once: their first reminder comes *First reminder after (days)* after this moment (*Reminders on since*).
 1. To send the due reminders at once instead of at 06:00 UTC: `./manage.py notifications_due --send`.
+
+### Unreachable links
+
+Every day at 04:00 UTC the task consumer fetches the *Project website* and the *Preregistration* of every research resource, as saving does. A link that fails twice in a row counts as unreachable:
+
+- The curators and the data steward get one email per outage.
+- The edit page warns on the field, *My resources* shows *Unreachable* on the resource, until a daily check reaches the link again.
+- *Backend › Research resources* › filter *By unreachable URL*; the bottom of *Notification settings* lists them.
+- Some sites refuse automated requests; such a link counts as unreachable although it works in a browser. A changed link starts over.
 
 ### Was it sent?
 
