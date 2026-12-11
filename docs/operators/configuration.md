@@ -38,8 +38,9 @@ Some settings live in the database instead, and the administrators change them i
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
 | `RDML_EDIT_ALLOWED_IP_RANGES` | no | all | Networks that may use the login, *My resources*, the backend and the DOI manager. IP addresses or prefixes, e.g. `10.1,192.168.1,192.0.2.11`. A prefix stands for all addresses that start with it: `10.1` is `10.1.0.0/16`. Empty or unset: all addresses. |
+| `RDML_PROXY_COUNT` | with a proxy | `0` | The number of reverse proxies in front of RDML, e.g. `1` for one web server, `2` for a web server and the Caddy of the Podman pod. RDML reads the client's address from `X-Forwarded-For`, counted from the right. `0`: RDML ignores the header. See [X-Forwarded-For](reverse-proxy.md#x-forwarded-for). |
 
-- RDML takes the client address from the first entry of `X-Forwarded-For`. The reverse proxy must set it: see [Reverse proxy](reverse-proxy.md).
+- With restricted networks, `RDML_PROXY_COUNT` must be exact. Too high, and a client can choose its address. See [Reverse proxy](reverse-proxy.md#x-forwarded-for).
 - Use prefixes with two or more parts. RDML expands each prefix into single addresses in memory: `10` alone would be 16.7 million addresses.
 - The docs show the ranges from the build argument: change both together. See [Build arguments](#build-arguments).
 

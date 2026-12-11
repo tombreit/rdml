@@ -25,12 +25,25 @@ client --https--> web server (TLS), e.g. rdml.example.org
 
 ### X-Forwarded-For
 
-This header needs care. It carries the client's IP address. RDML checks this address against `RDML_EDIT_ALLOWED_IP_RANGES` for the login, *My resources*, the backend and the DOI manager.
+This header carries the client's IP address. RDML checks this address against `RDML_EDIT_ALLOWED_IP_RANGES` for the login, *My resources*, the backend and the DOI manager.
 
-- RDML takes the **first** entry.
-- Apache's `mod_proxy` **appends** to a value the client sent. So the first web server must remove the client's value. Otherwise a client can put an allowed address in front and pass the restriction.
-- Proxies further back must only append. Caddy in the Podman pod does this for requests from private addresses (`trusted_proxies` in `container/Caddyfile`).
-- A client that reaches RDML directly, past the web server, can choose the first entry. Publish RDML on `127.0.0.1` only, as above.
+- Every proxy **appends** the address it got the request from. A client can send its own value: it stays in front.
+- So RDML counts from the right. `RDML_PROXY_COUNT` is the number of proxies in front of RDML. The entry that the outermost proxy appended is the client's address. RDML never reads what the client sent.
+
+| Setup | `RDML_PROXY_COUNT` |
+|---|---|
+| No proxy, e.g. `runserver` | `0`, the default: RDML ignores the header and uses the address of the connection |
+| Bare metal, one web server in front | `1` |
+| Rootless Podman pod, one web server in front | `2`: the web server and Caddy |
+| Rootless Podman pod, clients reach Caddy directly | `1` |
+| One more proxy in front, see [Two proxies in a row](#two-proxies-in-a-row) | one more |
+
+- **Too high:** RDML reads a value the client sent. The IP restriction can be bypassed.
+- **Too low:** RDML takes the address of a proxy. Clients get *403 Forbidden*, or all pass if that address is allowed. Do not put the addresses of the proxies into `RDML_EDIT_ALLOWED_IP_RANGES`.
+- **Fewer entries than proxies:** RDML allows nothing. This happens if a client bypasses a proxy, or if Caddy does not trust the proxy in front of it: Caddy appends only for requests from private addresses (`trusted_proxies` in `container/Caddyfile`), otherwise it starts the header anew.
+- Only the outermost proxy may accept connections from clients. A client that reaches a proxy further back adds no entry for the bypassed proxy, and so chooses its address. RDML itself listens on `127.0.0.1` only, as above.
+
+Check: open the backend from an address that is not allowed. The log of the web application says `Access denied for IP <address>`. This must be your real address, not a proxy's.
 
 ## Apache
 
@@ -47,8 +60,7 @@ Needs `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_ssl`.
     SSLEngine on
     # ... certificate directives ...
 
-    # Remove what the client sent. mod_proxy then sets X-Forwarded-For
-    # to the real client address.
+    # Optional: RDML ignores what the client sent (RDML_PROXY_COUNT).
     RequestHeader unset X-Forwarded-For
     RequestHeader unset X-Forwarded-Host
     RequestHeader set X-Forwarded-Proto "https"
@@ -81,8 +93,9 @@ client --https--> rd.example.org      (public reverse proxy)
        --http---> RDML on 127.0.0.1
 ```
 
-- The **public** proxy removes the client's `X-Forwarded-For` and `X-Forwarded-Host`, as above.
-- The **app server** sets `X-Forwarded-Proto: https`. It does not remove `X-Forwarded-For`: mod_proxy appends, the first entry stays the one the public proxy set.
+- Both proxies append to `X-Forwarded-For`. `RDML_PROXY_COUNT` is one more than for the app server alone, e.g. `3`: public proxy, web server on the app server, Caddy in the Podman pod.
+- The **app server** must accept connections only from the public proxy, e.g. with a firewall. A client that reaches the app server directly bypasses the public proxy, and can choose its address.
+- The **app server** sets `X-Forwarded-Proto: https`. It must not remove `X-Forwarded-For`: that would drop the client's address, which the public proxy appended.
 - On the public proxy, leave `ProxyPreserveHost` at `Off`. With `On`, Apache uses the public name for the TLS connection to the app server. It does not match the app server's certificate: `Proxy Error / Error during SSL Handshake with remote server`.
 - So Django sees the app server's name. Both names belong in the settings:
 
@@ -99,6 +112,7 @@ Public proxy (needs `mod_ssl`, `mod_proxy`, `mod_proxy_http`, `mod_headers`):
     SSLEngine on
     # ... certificate directives ...
 
+    # Optional: RDML ignores what the client sent (RDML_PROXY_COUNT).
     RequestHeader unset X-Forwarded-For
     RequestHeader unset X-Forwarded-Host
 

@@ -33,14 +33,14 @@ The worker starts only when the database schema is current. `rdml-app` migrates 
 | *Too many redirects* | The web server does not set `X-Forwarded-Proto: https`. RDML redirects to HTTPS again and again. | Set the header. On plain HTTP: `SECURE_SSL_REDIRECT=False`. |
 | *CSRF verification failed* at the login | The address is not in `CSRF_TRUSTED_ORIGINS`, or Secure cookies on plain HTTP | Add the address with scheme. On plain HTTP: `CSRF_COOKIE_SECURE=False`, `SESSION_COOKIE_SECURE=False`. |
 | Pages without styles (404 for `/static/…`) | Bare metal, `DEBUG=False`: static files not collected | `npm run build`, then `manage.py collectstatic --noinput` |
-| *403* for the backend | The client address is not in `RDML_EDIT_ALLOWED_IP_RANGES`, or the proxy does not pass it on | See [X-Forwarded-For](reverse-proxy.md#x-forwarded-for). |
+| *403* for the backend | The client address is not in `RDML_EDIT_ALLOWED_IP_RANGES`, or `RDML_PROXY_COUNT` does not match the proxies in front | The log says `Access denied for IP <address>`. A proxy's address, or `None`: fix `RDML_PROXY_COUNT`. See [X-Forwarded-For](reverse-proxy.md#x-forwarded-for). |
 | Values with quotes, e.g. `"ldaps://…"` in errors | Podman env file with quotes | Remove the quotes. |
 
 ## A user cannot log in
 
 | Cause | Check |
 |---|---|
-| Not in an allowed network | `RDML_EDIT_ALLOWED_IP_RANGES`; the web server passes on the client address, see [Reverse proxy](reverse-proxy.md) |
+| Not in an allowed network | `RDML_EDIT_ALLOWED_IP_RANGES` and `RDML_PROXY_COUNT`, see [X-Forwarded-For](reverse-proxy.md#x-forwarded-for) |
 | A curator not added yet | Only administrators are created at their first login. Curators must be added in *My resources* first. |
 | *Active* unchecked | *Backend › Accounts › Users* |
 | Wrong user name | The email address, not the account name |

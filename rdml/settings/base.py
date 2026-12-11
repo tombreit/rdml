@@ -47,11 +47,11 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
 ### Transport security
 #######################################################################
 
-# In production (depp, see docs/operators/) the host's Apache terminates TLS and talks
-# plain HTTP to the pod, so Django learns the scheme from `X-Forwarded-Proto`.
-# That Apache always *sets* the header (a client value never gets through), the
-# pod listens on the host's loopback only, and the Caddy sidecar passes the
-# header on unchanged (`trusted_proxies`, depp/kube.yaml).
+# Behind a reverse proxy (docs/operators/reverse-proxy.md) the web server
+# terminates TLS and talks plain HTTP to RDML, so Django learns the scheme from
+# `X-Forwarded-Proto`. The web server always *sets* the header (a client value
+# never gets through), RDML listens on the loopback only, and the Caddy of the
+# Podman pod passes the header on unchanged (`trusted_proxies`).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
 
@@ -327,6 +327,14 @@ RDML_BASE_URL = env("RDML_BASE_URL", default="http://127.0.0.1:8000")
 # Unset, or empty in .env (`RDML_EDIT_ALLOWED_IP_RANGES=`, which env.list
 # reads as [] instead of the default): every IP.
 RDML_EDIT_ALLOWED_IP_RANGES = env.list("RDML_EDIT_ALLOWED_IP_RANGES", default=None) or ["*"]
+
+# The number of reverse proxies in front of RDML (gunicorn or runserver). Each
+# appends the address it got the request from to X-Forwarded-For, so the client
+# is the N-th entry from the right; whatever the client sent stays further left
+# and is ignored (rdml.core.helpers.get_client_ip). 0: no proxy, REMOTE_ADDR.
+RDML_PROXY_COUNT = env.int("RDML_PROXY_COUNT", default=0)
+if RDML_PROXY_COUNT < 0:
+    raise environ.ImproperlyConfigured("RDML_PROXY_COUNT must be 0 or more.")
 
 
 ### DEBUG SETTINGS

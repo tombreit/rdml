@@ -27,7 +27,8 @@ client --https--> depp host: Apache, TLS via mod_md
 ```
 
 - Apache on the depp host always sets `X-Forwarded-Proto: https`. Caddy passes it on.
-- Apache and Caddy only append to `X-Forwarded-For`. With a public reverse proxy in front, that proxy must remove the client's value: see [Two proxies in a row](reverse-proxy.md#two-proxies-in-a-row).
+- Apache and Caddy append to `X-Forwarded-For`. Set `RDML_PROXY_COUNT=2` in `depp/.env`, or `3` with a public reverse proxy in front. See [X-Forwarded-For](reverse-proxy.md#x-forwarded-for).
+- With a public reverse proxy in front, the depp host must accept connections only from that proxy. A client that reaches the depp host directly can choose its address. See [Two proxies in a row](reverse-proxy.md#two-proxies-in-a-row).
 
 ## Files
 

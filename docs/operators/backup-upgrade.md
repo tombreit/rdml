@@ -19,51 +19,70 @@ Both together are a complete backup. Everything else comes from the repository a
 
 ## Backup
 
+Write backups outside the project folder. git and `podman build .` would pick up files inside it.
+
 ### Bare metal
 
 SQLite allows a consistent copy while RDML runs:
 
 ```bash
-mkdir -p backup
-.venv/bin/python -c "import sqlite3; sqlite3.connect('data/db.sqlite3').backup(sqlite3.connect('backup/db.sqlite3'))"
-cp -r data/media backup/
+B=~/rdml-backups/$(date +%F)
+mkdir -p "$B"
+.venv/bin/python -c "import sqlite3, sys; sqlite3.connect('data/db.sqlite3').backup(sqlite3.connect(sys.argv[1]))" "$B/db.sqlite3"
+cp -r data/media .env "$B/"
 ```
 
 The task queue (`data/huey.sqlite3`) holds only waiting tasks. Copy it too, with the same command, if emails may be waiting.
 
 ### Rootless Podman
 
-Stop the pod for a moment, then export the volume:
+Stop the pod for a moment, then export the whole volume:
 
 ```bash
 podman pod stop rdml
-podman volume export rdml-data --output rdml-data-$(date +%F).tar
+podman volume export rdml-data --output ~/rdml-backups/rdml-data-$(date +%F).tar
 podman pod start rdml
 ```
 
-Without a stop: a consistent copy of the database into the volume, then export:
+Or without a stop: a consistent copy of the database, then copy it and the media out of the container:
 
 ```bash
-podman exec rdml-app python3 -c "import sqlite3; sqlite3.connect('/app/data/db.sqlite3').backup(sqlite3.connect('/app/data/db-backup.sqlite3'))"
+B=~/rdml-backups/$(date +%F)
+mkdir -p "$B"
+podman exec rdml-app python3 -c "import sqlite3; sqlite3.connect('/app/data/db.sqlite3').backup(sqlite3.connect('/tmp/db.sqlite3'))"
+podman cp rdml-app:/tmp/db.sqlite3 "$B/"
+podman cp rdml-app:/app/data/media "$B/"
+podman exec rdml-app rm /tmp/db.sqlite3
 ```
+
+Keep `.env.podman` with the backup.
 
 ## Restore
 
 Bare metal:
 
 1. Stop the web application and the task consumer.
-1. Copy the files back to `data/`.
+1. Copy `db.sqlite3` and `media/` back to `data/`.
 1. Start both again.
 
-Rootless Podman:
+Rootless Podman, from the volume export:
 
 ```bash
 podman pod stop rdml
-podman volume import rdml-data rdml-data-<date>.tar
+podman volume import rdml-data ~/rdml-backups/rdml-data-<date>.tar
 podman pod start rdml
 ```
 
 `podman volume import` adds and replaces files, but deletes none.
+
+Rootless Podman, from the copy without a stop:
+
+```bash
+podman pod stop rdml
+podman cp ~/rdml-backups/<date>/db.sqlite3 rdml-app:/app/data/db.sqlite3
+podman cp ~/rdml-backups/<date>/media/. rdml-app:/app/data/media/
+podman pod start rdml
+```
 
 ## Upgrade
 

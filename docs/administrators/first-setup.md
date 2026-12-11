@@ -26,7 +26,7 @@ All emails now go to this address. See [Test drive](notifications.md#test-drive)
 1. Click `example.com`. Change *Domain name* and *Display name* to the public domain of this installation, e.g. `rdml.example.org`.
 1. {guilabel}`Save`.
 
-The landing page address of every DOI is built from this domain. For the DataCite PROD instance, RDML refuses a development domain.
+The landing page address of every DOI is built from this domain. Set it before the first DOI. RDML checks it only for a [DataCite batch update](dois.md#datacite-batch-update), not when you register a single DOI.
 
 ## 3. Branding
 
@@ -90,10 +90,11 @@ See [Settings](notifications.md#settings).
 
 ## First week: checklist
 
-- [ ] Create a test research resource. Add yourself as curator.
+- [ ] Create a test research resource, e.g. with the title *Test*. Add yourself as curator.
 - [ ] Emails arrive at the test drive address.
-- [ ] The test resource looks right in *My resources* and on its landing page.
-- [ ] Register a *draft* DOI on the DataCite TEST instance. Then make it *findable*.
+- [ ] Publish the test resource. It looks right in *My resources* and on its landing page.
+- [ ] Register a *draft* DOI for it on the DataCite TEST instance. Stop at *draft*: a *registered* or *findable* DOI keeps the resource public for good.
+- [ ] Unpublish the test resource: uncheck *Is public*.
 - [ ] Switch the DataCite configuration to `PROD`.
 - [ ] Empty *Test drive addresses*. Now emails go to their recipients.
 - [ ] Switch on reminders: see [Reminders](notifications.md#reminders).

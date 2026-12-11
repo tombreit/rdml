@@ -8,6 +8,8 @@ import urllib.request
 from ipaddress import ip_address, ip_network
 from urllib.parse import urlsplit
 
+from django.conf import settings
+
 # ISO 639-1 codes of the languages a resource or a data file may have.
 LANGUAGE_CHOICES = [("de", "de - German"), ("en", "en - English")]
 
@@ -63,13 +65,25 @@ def get_ips_from_ranges(ip_ranges):
 
 
 def get_client_ip(request):
-    x_forwarded_for = request.headers.get("x-forwarded-for")
-    if x_forwarded_for:
-        client_ip = x_forwarded_for.split(",")[0].strip()
-    else:
-        client_ip = request.META.get("REMOTE_ADDR")
+    """The client's IP address, as the outermost of the trusted proxies saw it.
 
-    return client_ip
+    ``RDML_PROXY_COUNT`` proxies stand in front of RDML. Each appends the
+    address it got the request from to ``X-Forwarded-For``, so the client is
+    the N-th entry from the right. A client can put any value in front: it is
+    never read. With 0 proxies the header is ignored: ``REMOTE_ADDR``.
+
+    Fewer entries than proxies (a proxy was bypassed, or the count is wrong):
+    ``None``, which no IP range allows.
+    """
+    count = settings.RDML_PROXY_COUNT
+    if count == 0:
+        return request.META.get("REMOTE_ADDR")
+
+    entries = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",")]
+    entries = [entry for entry in entries if entry]
+    if len(entries) < count:
+        return None
+    return entries[-count]
 
 
 def _is_allowed_hostname(hostname):

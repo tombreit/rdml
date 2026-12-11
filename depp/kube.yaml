@@ -30,8 +30,8 @@ data:
         servers {
             # Only the host's Apache reaches this port (through the loopback
             # publish). Trusting it keeps its X-Forwarded-Proto (https) and makes
-            # Caddy *append* to X-Forwarded-For instead of replacing it: RDML's
-            # IP restriction reads the first entry, which prx sets.
+            # Caddy *append* to X-Forwarded-For instead of replacing it: RDML
+            # counts the entries from the right (RDML_PROXY_COUNT).
             trusted_proxies static private_ranges
         }
     }

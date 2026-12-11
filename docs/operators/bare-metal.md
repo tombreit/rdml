@@ -105,7 +105,7 @@ Then log in at `/accounts/login/` with the superuser's email address.
 
 To start both at boot and restart them on failure, use your service manager, e.g. two systemd units.
 
-A web server in front adds TLS and serves `/media/` from `data/media/`: see [Reverse proxy](reverse-proxy.md).
+A web server in front adds TLS and serves `/media/` from `data/media/`: see [Reverse proxy](reverse-proxy.md). With restricted networks, also set `RDML_PROXY_COUNT=1`: RDML then reads the client address that the web server passes on.
 
 ## Where the data is
 

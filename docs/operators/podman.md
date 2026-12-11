@@ -55,6 +55,8 @@ Fill it in: see [Configuration](configuration.md). Two differences to `.env`:
   SESSION_COOKIE_SECURE=False
   ```
 
+- With restricted networks (`RDML_EDIT_ALLOWED_IP_RANGES`): `RDML_PROXY_COUNT=2` with a web server on the host in front, `1` if clients reach the pod directly. See [X-Forwarded-For](reverse-proxy.md#x-forwarded-for).
+
 git ignores `.env.podman` (`.env*` in `.gitignore`).
 
 ## 3. Start the pod
