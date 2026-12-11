@@ -1,0 +1,21 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}The DOI of {% if is_user %}a research resource you curate{% else %}a research resource{% endif %} is now {{ context.state }}.
+
+  Resource:  {{ context.title }}
+  DOI:       {{ context.doi }}
+{% if context.state == "findable" %}  State:     findable: it resolves, and search engines list it
+{% else %}  State:     registered: it resolves, but search engines
+             do not list it yet
+{% endif %}
+The DOI leads to the public landing page:
+{{ context.doi_url }}
+{% if is_user %}
+Your record in My resources:
+{{ edit_url }}
+
+Fields marked DOI reach DataCite when the Research Data
+Management administrators send the metadata again.
+{% else %}
+In the backend:
+{{ admin_url }}
+{% endif %}{% endblock %}

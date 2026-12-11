@@ -278,3 +278,35 @@ def test_public_resource_can_register_its_doi(client, registrable_resource, user
     assert _messages(response) == ["DOI 10.12345/abc is now registered."]
     assert fake_datacite.calls[1]["body"]["data"]["attributes"]["event"] == "register"
     assert DataCiteResource.objects.get(resource=registrable_resource).state == DataCiteResource.State.REGISTERED
+
+
+@pytest.mark.django_db
+def test_a_registered_doi_is_told_to_the_curators_and_the_data_steward(
+    client,
+    registrable_resource,
+    user_with_permission,
+    fake_datacite,
+    other_user,
+    steward,
+    settings,
+    send_notifications,
+    mailoutbox,
+):
+    settings.EMAIL_SUBJECT_PREFIX = ""
+    registrable_resource.is_public = True
+    registrable_resource.save()
+    registrable_resource.curators.add(other_user, user_with_permission)
+    DataCiteResource.objects.create(
+        resource=registrable_resource, doi="10.12345/abc", state=DataCiteResource.State.DRAFT
+    )
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "draft"}}})
+    fake_datacite.queue(200, {"data": {"attributes": {"state": "registered"}}})
+    client.force_login(user_with_permission)
+
+    with send_notifications():
+        client.post(_transition_url(registrable_resource, "registered"))
+
+    # The administrator who registered it is a curator too: they know already.
+    assert sorted(message.to[0] for message in mailoutbox) == ["other@example.org", "steward@example.org"]
+    assert {message.subject for message in mailoutbox} == {"DOI registered: Crime in Context"}
+    assert "https://doi.org/10.12345/abc\n" in mailoutbox[0].body

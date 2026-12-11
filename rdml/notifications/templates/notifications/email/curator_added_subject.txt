@@ -1,0 +1,1 @@
+{% autoescape off %}You are now a curator of {{ context.title }}{% endautoescape %}

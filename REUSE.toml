@@ -23,6 +23,7 @@ SPDX-License-Identifier = "EUPL-1.2"
 path = [
     "rdml/templates/***/*.html",
     "rdml/*/templates/**/*.html",
+    "rdml/*/templates/**/*.txt",
 ]
 
 

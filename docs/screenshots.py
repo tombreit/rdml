@@ -42,6 +42,7 @@ from rdml.classification.models import (
 )
 from rdml.doimanager import views as doimanager_views
 from rdml.doimanager.models import DataCiteConfiguration, DataCiteResource
+from rdml.notifications.models import Notification
 from rdml.organization.models import Branding, Organization, OrganizationalUnit, Person
 from rdml.research.models import ContributionPosition, CreatorPerson, FileInfo, ResearchResource
 
@@ -441,6 +442,27 @@ def seed():
         creator(media, hofbauer, researcher, organization=None)
     DataCiteResource.objects.create(resource=media)
 
+    # Mira's notifications, as the events would have created them: the DOI of
+    # her panel, her two newer resources (the older one dismissed).
+    def notification(kind, resource, when, *, read=False, **context):
+        context = {"title": resource.title_en, "slug": resource.slug, "actor": "Robin Keller", **context}
+        with as_of(robin, when):
+            Notification.objects.create(
+                kind=kind,
+                resource=resource,
+                recipient_user=mira,
+                recipient_email=mira.email,
+                key=f"{resource.pk}:{kind}",
+                context=context,
+                read_at=when if read else None,
+            )
+
+    doi = "10.5072/acme-civic-2023"
+    state = {"doi": doi, "state": "findable", "doi_url": f"https://doi.org/{doi}"}
+    notification("doi_registered", civic, at("2026-03-16", 15, 35), **state)
+    notification("curator_added", youth, at("2026-03-18", 11, 10), read=True)
+    notification("curator_added", media, at("2026-03-20", 14, 0))
+
     return SimpleNamespace(
         mira=mira, robin=robin, civic=civic, commute=commute, climate=climate, youth=youth, media=media
     )
@@ -467,6 +489,11 @@ def test_doi_manager(camera, acme, monkeypatch):
 
 def test_my_resources(camera, acme):
     camera.shoot("/workspace/", "rdml-workspace-home", user=acme.robin)
+
+
+def test_my_resources_of_a_curator(camera, acme):
+    """Notifications above the list."""
+    camera.shoot("/workspace/", "rdml-workspace-notifications", user=acme.mira)
 
 
 def test_edit_page(camera, acme):

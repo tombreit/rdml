@@ -1,0 +1,4 @@
+{% autoescape off %}{% if recipient_name %}Hello {{ recipient_name }},{% else %}Hello,{% endif %}
+
+{% block content %}{% endblock %}
+{% endautoescape %}

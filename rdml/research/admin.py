@@ -329,3 +329,14 @@ class ResourceBaseAdmin(admin.ModelAdmin):
 @admin.register(ResearchResource)
 class ResourceAdmin(ResourceBaseAdmin):
     form = ResearchResourceAdminForm
+
+    def save_related(self, request, form, formsets, change):
+        """Saves the curators (m2m), then notifies: new resource, new curators."""
+        from rdml.notifications import events
+
+        resource = form.instance
+        curators_before = set(resource.curators.values_list("pk", flat=True)) if change else set()
+        super().save_related(request, form, formsets, change)
+        if not change:
+            events.resource_created(resource, request.user)
+        events.curators_changed(resource, curators_before, request.user)

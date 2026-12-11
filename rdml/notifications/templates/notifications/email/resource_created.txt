@@ -1,0 +1,14 @@
+{% extends "notifications/email/base.txt" %}
+{% block content %}A new research resource was created in Research Data Management.
+
+  Resource:    {{ context.title }}
+  Identifier:  {{ context.slug }}
+  Created by:  {{ context.actor }}
+  Curators:    {{ context.curators|default:"none yet" }}
+
+In My resources:
+{{ edit_url }}
+
+In the backend:
+{{ admin_url }}
+{% endblock %}

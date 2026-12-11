@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **Reviewed**: all open questions settled 2026-12-11 (D8–D17); nothing implemented; next: P1 |
+| Status | **In progress**: P1 implemented 2026-12-11; next: P2 |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -117,7 +117,7 @@ Reused:
 | Field | Type | Default | Note |
 |---|---|---|---|
 | `recommended_checks` | JSON list of check keys | today's 8 recommended fields | D4: the one list of recommended fields |
-| `active_kinds` | JSON list of kind keys | all implemented kinds | switch a kind off without a deploy |
+| `disabled_kinds` | JSON list of kind keys | `[]` | switch a kind off without a deploy. Stores the kinds switched *off*, so a kind added later starts active. The admin shows checkboxes *Active notifications*. |
 | `reminders_enabled` | bool | `False` | |
 | `reminders_active_since` | datetime, null | set when reminders are first enabled | rollout guard, see §11 |
 | `reminder_first_after_days` | small int | 14 | "time delta relative to the initial entry" |
@@ -193,7 +193,7 @@ Times are UTC, like `sync_datacite_states` (03:00).
 | `send_due_reminders` | daily 06:00 (07:00 Berlin) | reminder rules, §8.3 |
 | `send_embargo_notices` | daily 06:00 | `embargo_ending` for embargoes ending in 30 days (key `<pk>:embargo:<date>`) |
 | `send_no_curators` | weekly, Monday 06:00 | `no_curators` (key `no_curators:<ISO week>`) |
-| `purge_notifications` | weekly | deletes notifications older than 12 months |
+| `purge_notifications` | weekly, Sunday 05:00 | deletes notifications older than 12 months |
 | `deliver_notification(delivery_id)` | on demand | `retries=3`, `retry_delay` 15 min |
 
 ### 8.3 Reminder rules
@@ -253,7 +253,7 @@ Every attempt to send is recorded, whether it succeeds or not, so an administrat
 | transient | `OSError` (connection refused, DNS failure, `TimeoutError` from the mailer's 30 s timeout), `SMTPServerDisconnected`, `SMTPConnectError`, any `SMTPResponseException` with a 4xx code | retried by Huey (3×, 15 min apart). After the last retry: `failed`. |
 | permanent | `SMTPRecipientsRefused` and other `SMTPResponseException`s with a 5xx code (`smtp_code` and the server's reply are recorded), `ValueError` (an invalid address, or a line break in a header) | no retry: `failed` at once |
 | configuration | `MailerDoesNotExist`, `InvalidMailer` | no retry: `failed`, logged at ERROR at once: every mail would fail the same way |
-| skipped | no recipient address (data steward unset, or a curator without an email), kind switched off | `skipped`, with the reason in `attempt_log`; not an error |
+| skipped | no recipient address (data steward unset, or a curator without an email) | `skipped`, with the reason in `attempt_log`; not an error. A kind switched off creates no notification at all, so nothing is skipped. |
 
 **Where errors surface:**
 
@@ -414,7 +414,7 @@ My resources works only from the institute network or via VPN.
 Each phase can ship on its own.
 
 - [x] **P0** Review this plan; settle the [open questions](#open-questions) (2026-12-11)
-- [ ] **P1 Core + events:** the app, models, kinds, channels, `notify`/`deliver`, the Huey delivery task with the delivery audit (§9.1: `attempt_log`, error classes, *Deliveries* admin, warnings, *Send again*, re-queueing at startup), the settings admin with its permission, the notification log; `resource_created`, `doi_registered` and `curator_added`; the *Notifications* block and dismiss views in *My resources*; tests; docs
+- [x] **P1 Core + events:** the app, models, kinds, channels, `notify`/`deliver`, the Huey delivery task with the delivery audit (§9.1: `attempt_log`, error classes, *Deliveries* admin, warnings, *Send again*, re-queueing at startup), the settings admin with its permission, the notification log; `resource_created`, `doi_registered` and `curator_added`; the *Notifications* block and dismiss views in *My resources*; tests; docs
 - [ ] **P2 One list of recommended fields:** the check catalog, the settings field, the workspace refactor, the `counters.js` base; tests; docs
 - [ ] **P3 Reminders:** the job and rules, the preview, `notifications_due`, the edit-page notices; tests; docs
 - [ ] **P4 URL checks:** `LinkCheck`, the job, notices, the admin filter; tests; docs

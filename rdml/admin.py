@@ -21,3 +21,9 @@ class RDAdminSite(admin.AdminSite):
                 }
             )
         return context
+
+    def index(self, request, extra_context=None):
+        from rdml.notifications.admin import index_overview
+
+        extra_context = {**(extra_context or {}), "notifications": index_overview(request)}
+        return super().index(request, extra_context)

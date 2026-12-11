@@ -1,0 +1,279 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+"""The administrators' side of the notifications: settings, the log, every delivery attempt."""
+
+import json
+
+from django import forms
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.db.models import Prefetch
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.text import Truncator
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
+
+from . import services
+from .emails import data_steward_email
+from .kinds import KINDS, kind_choices
+from .models import Delivery, Notification, NotificationSettings
+
+CONFIGURE_PERMISSION = "notifications.configure_notifications"
+VIEW_PERMISSION = "notifications.view_notification"
+
+
+def _pre(data):
+    return format_html(
+        '<pre style="white-space: pre-wrap; max-height: 40em; overflow: auto;">{}</pre>',
+        json.dumps(data, indent=2, ensure_ascii=False),
+    )
+
+
+def delivery_warnings():
+    """Failed deliveries of the last days, and pending ones the consumer has not picked up."""
+    changelist = reverse("admin:notifications_delivery_changelist")
+    warnings = []
+    if failed := Delivery.objects.failed_recently().count():
+        warnings.append(
+            format_html(
+                '{} <a href="{}?status__exact=failed">{}</a>',
+                ngettext(
+                    "%(count)d notification delivery failed in the last 7 days.",
+                    "%(count)d notification deliveries failed in the last 7 days.",
+                    failed,
+                )
+                % {"count": failed},
+                changelist,
+                _("Show failed deliveries"),
+            )
+        )
+    if stuck := Delivery.objects.stuck().count():
+        warnings.append(
+            format_html(
+                '{} <a href="{}?status__exact=pending">{}</a>',
+                ngettext(
+                    "%(count)d notification delivery has been pending for over an hour: is the task consumer running?",
+                    "%(count)d notification deliveries have been pending for over an hour: "
+                    "is the task consumer running?",
+                    stuck,
+                )
+                % {"count": stuck},
+                changelist,
+                _("Show pending deliveries"),
+            )
+        )
+    return warnings
+
+
+def configuration_warnings():
+    warnings = delivery_warnings()
+    if not data_steward_email():
+        warnings.insert(
+            0,
+            format_html(
+                '{} <a href="{}">{}</a>.',
+                _("No data steward email address: notifications for the administrators are not sent. Set it under"),
+                reverse("admin:organization_branding_changelist"),
+                _("Organization › Branding"),
+            ),
+        )
+    return warnings
+
+
+def index_overview(request):
+    """The *Notifications* block of the admin index: warnings and the latest notifications."""
+    if not request.user.has_perm(VIEW_PERMISSION):
+        return None
+    return {
+        "warnings": configuration_warnings(),
+        "recent": Notification.objects.select_related("resource").prefetch_related("deliveries")[:10],
+        "changelist_url": reverse("admin:notifications_notification_changelist"),
+    }
+
+
+class NotificationSettingsForm(forms.ModelForm):
+    active_kinds = forms.MultipleChoiceField(
+        choices=kind_choices,
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label=_("Active notifications"),
+        help_text=_("Switched off: no notification of this kind is created, so none is listed or sent."),
+    )
+
+    class Meta:
+        model = NotificationSettings
+        fields = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["active_kinds"].initial = [key for key in KINDS if self.instance.is_active(key)]
+
+    def save(self, commit=True):
+        active = set(self.cleaned_data["active_kinds"])
+        self.instance.disabled_kinds = [key for key in KINDS if key not in active]
+        return super().save(commit)
+
+
+@admin.register(NotificationSettings)
+class NotificationSettingsAdmin(admin.ModelAdmin):
+    """One page (a singleton); needs ``configure_notifications``."""
+
+    form = NotificationSettingsForm
+    fieldsets = ((_("Notifications"), {"fields": ("active_kinds",)}),)
+
+    def has_module_permission(self, request):
+        return request.user.has_perm(CONFIGURE_PERMISSION)
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm(CONFIGURE_PERMISSION)
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.has_perm(CONFIGURE_PERMISSION)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        settings = NotificationSettings.load()
+        return redirect("admin:notifications_notificationsettings_change", settings.pk)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        if request.method == "GET" and self.has_view_permission(request):
+            for warning in configuration_warnings():
+                messages.warning(request, warning)
+        return super().change_view(request, object_id, form_url, extra_context)
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):
+    """A log: never added, edited or deleted here. ``change`` only allows the *send again* actions."""
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        # The change form of an object stays read-only (view permission).
+        return obj is None and super().has_change_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def _send_again(self, request, deliveries):
+        queued = services.send_again(deliveries)
+        for delivery in queued:
+            self.log_change(request, delivery, "Queued again: Send failed deliveries again.")
+        count = len(queued)
+        self.message_user(
+            request,
+            ngettext(
+                "%(count)d failed delivery queued again.",
+                "%(count)d failed deliveries queued again.",
+                count,
+            )
+            % {"count": count},
+            messages.SUCCESS if count else messages.INFO,
+        )
+
+
+class DeliveryInline(admin.TabularInline):
+    model = Delivery
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    fields = ("channel", "status", "attempts", "sent_at", "last_error")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Notification)
+class NotificationAdmin(ReadOnlyAdmin):
+    list_display = ("created", "kind", "summary", "resource", "recipient_label", "delivery_status", "read_at")
+    list_filter = ("kind", "deliveries__status", "created")
+    search_fields = ("recipient_email", "resource__title_en", "key")
+    fields = (
+        "created",
+        "kind",
+        "summary",
+        "resource",
+        "recipient_user",
+        "recipient_email",
+        "key",
+        "context_formatted",
+        "read_at",
+    )
+    readonly_fields = fields
+    inlines = [DeliveryInline]
+    actions = ["send_failed_again"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("resource").prefetch_related("deliveries")
+
+    @admin.display(description=_("Recipient"))
+    def recipient_label(self, obj):
+        return obj.recipient_label
+
+    @admin.display(description=_("Delivery"))
+    def delivery_status(self, obj):
+        return ", ".join(delivery.get_status_display() for delivery in obj.deliveries.all()) or "–"
+
+    @admin.display(description=_("Context"))
+    def context_formatted(self, obj):
+        return _pre(obj.context)
+
+    @admin.action(description=_("Send failed deliveries again"), permissions=["change"])
+    def send_failed_again(self, request, queryset):
+        self._send_again(request, Delivery.objects.filter(notification__in=queryset))
+
+
+@admin.register(Delivery)
+class DeliveryAdmin(ReadOnlyAdmin):
+    list_display = ("created", "kind", "recipient", "channel", "status", "attempts", "sent_at", "short_error")
+    list_filter = ("status", "channel", "notification__kind", "created")
+    search_fields = ("notification__recipient_email", "notification__resource__title_en", "last_error")
+    fields = (
+        "notification",
+        "channel",
+        "status",
+        "attempts",
+        "sent_at",
+        "created",
+        "updated",
+        "last_error",
+        "attempt_log_formatted",
+    )
+    readonly_fields = fields
+    actions = ["send_again"]
+
+    def get_queryset(self, request):
+        notifications = Notification.objects.select_related("resource")
+        return super().get_queryset(request).prefetch_related(Prefetch("notification", queryset=notifications))
+
+    @admin.display(description=_("Kind"), ordering="notification__kind")
+    def kind(self, obj):
+        return obj.notification.kind_label
+
+    @admin.display(description=_("Recipient"))
+    def recipient(self, obj):
+        return obj.notification.recipient_label
+
+    @admin.display(description=_("Last error"))
+    def short_error(self, obj):
+        return Truncator(obj.last_error).chars(80)
+
+    @admin.display(description=_("Attempts (log)"))
+    def attempt_log_formatted(self, obj):
+        return _pre(obj.attempt_log)
+
+    @admin.action(description=_("Send failed deliveries again"), permissions=["change"])
+    def send_again(self, request, queryset):
+        self._send_again(request, queryset)

@@ -14,7 +14,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.sites.models import Site
 from django.core.management import call_command
 from django.urls import reverse
-from huey.contrib.djhuey import HUEY
 
 from rdml.doimanager import services, tasks
 from rdml.doimanager.datacite.rest_client import DataCiteRESTClient
@@ -22,16 +21,7 @@ from rdml.doimanager.metadata import build_datacite_attributes
 from rdml.doimanager.models import DataCiteBatchRun, DataCiteConfiguration, DataCiteResource
 from rdml.research.models import ResearchResource
 
-pytestmark = pytest.mark.usefixtures("allow_localhost", "plain_static_storage")
-
-
-@pytest.fixture(autouse=True)
-def huey_immediate():
-    """Run tasks synchronously, as if the consumer picked them up at once."""
-    previous = HUEY.immediate
-    HUEY.immediate = True
-    yield
-    HUEY.immediate = previous
+pytestmark = pytest.mark.usefixtures("allow_localhost", "plain_static_storage", "huey_immediate")
 
 
 def _staff(django_user_model, email):

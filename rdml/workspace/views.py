@@ -20,11 +20,15 @@ from django.template.response import TemplateResponse
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from rdml.core.decorators import enforce_csp, restrict_to_ip_range
+from rdml.notifications import events
+from rdml.notifications.models import Notification
+from rdml.notifications.services import dismiss
 from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.lookups import lookup_response
 from rdml.ui.sections import ReadOnlyField, bind_sections, parse_open_ids
@@ -57,6 +61,9 @@ M2M_FIELDS = {field.name for field in ResearchResource._meta.many_to_many}
 CHANGE_PERMISSION = "research.change_researchresource"
 ADD_PERMISSION = "research.add_researchresource"
 CURATOR_SEARCH_FIELDS = ("first_name", "last_name", "email")
+# Unread notifications listed on My resources; the edit page lists a resource's latest.
+NOTIFICATIONS_ON_HOME = 10
+NOTIFICATIONS_ON_EDIT_PAGE = 5
 
 
 def workspace_page(view_func):
@@ -104,6 +111,20 @@ def editable_resource(view_func):
         return view_func(request, resource, *args, **kwargs)
 
     wrapper.checks_resource_access = True
+    return workspace_page(wrapper)
+
+
+def own_notifications(view_func):
+    """The only access check of notification views: ``view_func(request, notifications, ...)``.
+
+    ``notifications`` holds the user's own notifications only; others' are a 404.
+    """
+
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        return view_func(request, Notification.objects.filter(recipient_user=request.user), *args, **kwargs)
+
+    wrapper.checks_notification_access = True
     return workspace_page(wrapper)
 
 
@@ -168,7 +189,12 @@ def home(request):
         {"resource": resource, "doi": doi_display(resource), "completeness": count_recommended(resource)}
         for resource in resources
     ]
-    context = {"rows": rows}
+    inbox = Notification.objects.filter(recipient_user=request.user).unread().select_related("resource")
+    context = {
+        "rows": rows,
+        "notifications": list(inbox[:NOTIFICATIONS_ON_HOME]),
+        "notifications_unread": inbox.count(),
+    }
     if request.user.has_perm(CHANGE_PERMISSION):
         context["totals"] = resource_totals()
     return TemplateResponse(request, "workspace/home.html", context)
@@ -209,10 +235,12 @@ def resource_edit(request, resource):
     if data is not None:
         form_valid = form.is_valid()
         if all_valid(formsets.values()) and form_valid:
+            curators_before = set(resource.curators.values_list("pk", flat=True))
             with transaction.atomic():
                 form.save()
                 for formset in formsets.values():
                     formset.save()
+                events.curators_changed(resource, curators_before, request.user)
             messages.success(request, _("Changes saved."))
             return redirect(edit_url(resource, open_ids, data.get("anchor", "")))
 
@@ -260,6 +288,9 @@ def resource_edit(request, resource):
             ReadOnlyField(_("Curators"), ", ".join(person_name(user) for user in curators)),
         ],
         "is_admin_view": request.user not in curators,
+        "notifications": list(
+            Notification.objects.filter(recipient_user=request.user, resource=resource)[:NOTIFICATIONS_ON_EDIT_PAGE]
+        ),
         "last_entry": last_entry,
         "last_editor": person_name(last_entry.actor) if last_entry else "",
     }
@@ -274,11 +305,37 @@ def resource_new(request):
     if data is not None and form.is_valid():
         with transaction.atomic():
             resource = form.save()
-        messages.success(request, _("Research resource created. Complete its record, or tell its curators."))
+            events.resource_created(resource, request.user)
+            events.curators_changed(resource, set(), request.user)
+        messages.success(request, _("Research resource created. Complete its record, or leave it to its curators."))
         return redirect(edit_url(resource))
 
     sections = bind_sections(NEW_RESOURCE_SECTIONS, form=form, open_ids=[NEW_RESOURCE_SECTIONS[0].id])
     return TemplateResponse(request, "workspace/resource_new.html", {"form": form, "sections": sections})
+
+
+def redirect_back(request):
+    """To the page the form was on (``next``), if it is ours; else My resources."""
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("workspace:home")
+
+
+@require_POST
+@own_notifications
+def notification_dismiss(request, notifications, notification_pk):
+    """Mark one of the user's notifications as read (D17: the only way besides *Dismiss all*)."""
+    notification = get_object_or_404(notifications, pk=notification_pk)
+    dismiss(notifications.filter(pk=notification.pk))
+    return redirect_back(request)
+
+
+@require_POST
+@own_notifications
+def notifications_dismiss_all(request, notifications):
+    dismiss(notifications)
+    return redirect_back(request)
 
 
 @require_GET

@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+"""The kinds of notifications RDML sends: what happened, in one line, and by which channels.
+
+Each kind has two email templates, ``notifications/email/<key>_subject.txt``
+and ``notifications/email/<key>.txt``.
+"""
+
+from dataclasses import dataclass
+
+from django.utils.translation import gettext_lazy as _
+
+
+@dataclass(frozen=True)
+class Kind:
+    """
+    :param summary: One line for lists (*My resources*, the admin), filled
+        from the notification's ``context`` (``%(name)s``).
+    :param channels: Keys of :py:data:`rdml.notifications.channels.CHANNELS`.
+    """
+
+    key: str
+    label: str
+    summary: str
+    channels: tuple = ("email",)
+
+
+KINDS = {
+    kind.key: kind
+    for kind in (
+        Kind(
+            "resource_created",
+            _("Resource created"),
+            _("Research resource “%(title)s” was created by %(actor)s."),
+        ),
+        Kind(
+            "curator_added",
+            _("Curator added"),
+            _("You are now a curator of “%(title)s”."),
+        ),
+        Kind(
+            "doi_registered",
+            _("DOI registered"),
+            _("The DOI %(doi)s of “%(title)s” is now %(state)s."),
+        ),
+    )
+}
+
+
+def kind_choices():
+    """Model field choices; a callable, so a new kind needs no migration."""
+    return [(kind.key, kind.label) for kind in KINDS.values()]

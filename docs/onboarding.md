@@ -39,11 +39,27 @@ Research Data Management provides three interfaces:
 ## Get access
 
 1. Be in an allowed network (e.g. via VPN). Allowed IP address ranges: {{ ip_ranges_allowed }}
-1. Ask the Research Data Management administrators for access, and tell them which research resources you curate. They add you as a curator with your institute email address.
+1. Ask the Research Data Management administrators for access, and tell them which research resources you curate. They add you as a curator with your institute email address, and RDML emails you a link to your research resource.
 1. Log in: {{ '[{base_url}/accounts/login/]({base_url}/accounts/login/)'.format(base_url=base_url) }}
     - Email address: *your-institute-email*
     - Password: *your-institute-password*
 1. After logging in you land in *My resources*: it lists the research resources you curate.
+
+## Notifications
+
+:::{figure} ./_static/rdml-workspace-notifications.png
+:alt: My resources with two notifications above the list: a new curatorship and a DOI that is now findable, each with Open the resource and Dismiss
+:width: 100%
+
+*My resources*: notifications above the list of your research resources.
+:::
+
+RDML emails you, and lists the same notification in *My resources*:
+
+- *You are now a curator of …*: someone added you as a curator of a research resource.
+- *DOI registered*: the DOI of a research resource you curate is now registered or findable.
+
+You get no email about what you did yourself. *Dismiss* (or *Dismiss all*) removes a notification from *My resources*; the edit page of the research resource keeps listing its latest notifications. Replies to the emails reach the Research Data Management administrators.
 
 ## Edit a research resource
 

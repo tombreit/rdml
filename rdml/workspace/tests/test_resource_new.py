@@ -122,6 +122,26 @@ def test_create_with_a_known_and_a_new_curator(manager_client, manager, curator,
     assert LogEntry.objects.filter(object_pk=str(resource.pk), actor=manager, action=LogEntry.Action.CREATE).exists()
 
 
+def test_creating_tells_the_data_steward_and_the_curators(
+    manager_client, manager, curator, directory, new_data, steward, send_notifications, mailoutbox
+):
+    directory["nia.neu@example.org"] = NIA
+
+    with send_notifications():
+        manager_client.post(new_url(), new_data(curators=[str(curator.pk), "nia.neu@example.org", str(manager.pk)]))
+
+    resource = ResearchResource.objects.get(slug="civic-panel")
+    sent = sorted((message.to[0], message.extra_headers["X-RDML-Notification"]) for message in mailoutbox)
+    assert sent == [
+        ("curator@example.org", "curator_added"),
+        ("nia.neu@example.org", "curator_added"),
+        ("steward@example.org", "resource_created"),
+    ]  # not the manager: they added themselves
+    created = resource.notifications.get(kind="resource_created")
+    assert created.summary == "Research resource “Civic panel” was created by Mona Manager."
+    assert created.context["curators"] == "Cleo Curator, Mona Manager, Nia Neu"
+
+
 def test_the_new_curator_finds_the_resource_in_my_resources(manager_client, client, directory, new_data):
     directory["nia.neu@example.org"] = NIA
     manager_client.post(new_url(), new_data(curators=["nia.neu@example.org"]))

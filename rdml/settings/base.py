@@ -114,6 +114,7 @@ LOCAL_APPS = [
     "rdml.doiresolver",
     "rdml.ui",
     "rdml.workspace",
+    "rdml.notifications",
 ]
 
 
@@ -248,6 +249,13 @@ MAILERS = {
             "fail_silently": True,
         },
     },
+    # Notification emails (rdml.notifications), sent by the task consumer.
+    # Errors must raise: every attempt is audited. Without a timeout, SMTP
+    # would wait forever and block the consumer's single worker.
+    "notifications": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT", default=25), "timeout": 30},
+    },
 }
 EMAIL_SUBJECT_PREFIX = env("EMAIL_SUBJECT_PREFIX")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
@@ -347,5 +355,6 @@ if DEBUG:
     MAILERS = {
         "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
         "admin-logging": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
+        "notifications": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
     }
     SILENCED_SYSTEM_CHECKS = ["mail.E001"]

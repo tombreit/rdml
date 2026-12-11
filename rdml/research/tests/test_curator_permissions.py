@@ -163,3 +163,31 @@ def test_staff_with_add_permission_can_add_resources(client, staff_user):
 
     grant(staff_user, "research.add_researchresource")
     assert client.get(add_url).status_code == 200
+
+
+@pytest.mark.django_db
+def test_adding_in_the_admin_tells_the_data_steward_and_the_curators(
+    client, staff_user, publisher, organizational_unit, django_user_model, steward, send_notifications, mailoutbox
+):
+    nia = django_user_model.objects.create_user(email="nia@example.org")
+    grant(staff_user, "research.add_researchresource")
+    client.force_login(staff_user)
+
+    with send_notifications():
+        response = client.post(
+            reverse("admin:research_researchresource_add"),
+            {
+                "title_en": "Civic panel",
+                "slug": "civic-panel",
+                "publisher": publisher.pk,
+                "organizational_unit": organizational_unit.pk,
+                "language": "en",
+                "datacite_resource_type_general": "Dataset",
+                "curators": [nia.pk],
+                "_save": "Save",
+            },
+        )
+
+    assert response.status_code == 302, response.context and response.context["adminform"].form.errors
+    sent = sorted((message.to[0], message.extra_headers["X-RDML-Notification"]) for message in mailoutbox)
+    assert sent == [("nia@example.org", "curator_added"), ("steward@example.org", "resource_created")]

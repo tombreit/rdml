@@ -19,6 +19,28 @@
 
 {% block sidebar %}
 <div id="content-related">
+    {% if notifications %}
+    <div class="module" id="notifications-module">
+        <h2>{% translate 'Notifications' %}</h2>
+        {% for warning in notifications.warnings %}
+            <p class="errornote">{{ warning }}</p>
+        {% endfor %}
+        <h3><a href="{{ notifications.changelist_url }}">{% translate 'Latest notifications' %}</a></h3>
+        {% if notifications.recent %}
+            <ul class="actionlist">
+            {% for notification in notifications.recent %}
+                <li>
+                    <a href="{% url 'admin:notifications_notification_change' notification.pk %}">{{ notification.summary }}</a>
+                    <br>
+                    <span class="mini quiet">{{ notification.created|date:"Y-m-d H:i" }}, {{ notification.recipient_label }}: {% for delivery in notification.deliveries.all %}{{ delivery.get_status_display }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</span>
+                </li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p>{% translate 'None yet' %}</p>
+        {% endif %}
+    </div>
+    {% endif %}
     <div class="module" id="recent-actions-module">
         <h2>{% translate 'Recent actions' %}</h2>
         <h3>{% translate 'Last actions' %}</h3>

@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+"""Huey tasks of the notifications; executed by the consumer (``./manage.py run_huey``)."""
+
+from huey import crontab
+from huey.contrib.djhuey import db_periodic_task, db_task, on_startup
+
+from . import services
+
+# Transient errors (mail server down, greylisting): three more attempts, 15 minutes apart.
+RETRIES = 3
+RETRY_DELAY = 15 * 60
+
+
+@db_task(retries=RETRIES, retry_delay=RETRY_DELAY, context=True)
+def deliver_notification(delivery_id, task=None):
+    """Send one delivery, see :py:func:`services.deliver`."""
+    services.deliver(delivery_id, final_attempt=task is None or task.retries == 0)
+
+
+@on_startup()
+def requeue_pending_deliveries():
+    """Deliveries still pending when the consumer starts were cut off or never queued."""
+    services.requeue_pending()
+
+
+@db_periodic_task(crontab(day_of_week="0", hour="5", minute="0"))
+def purge_notifications():
+    """Weekly (Sunday 05:00 UTC): delete notifications older than a year, see :py:func:`services.purge`."""
+    services.purge()

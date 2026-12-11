@@ -15,4 +15,6 @@ urlpatterns = [
     path("resource/<uuid:pk>/", views.resource_edit, name="resource_edit"),
     path("resource/<uuid:pk>/lookup/<str:name>/", views.resource_lookup, name="resource_lookup"),
     path("resource/<uuid:pk>/history/", views.resource_history, name="resource_history"),
+    path("notifications/<uuid:notification_pk>/dismiss/", views.notification_dismiss, name="notification_dismiss"),
+    path("notifications/dismiss/", views.notifications_dismiss_all, name="notifications_dismiss_all"),
 ]

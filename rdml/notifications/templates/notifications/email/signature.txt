@@ -1,0 +1,8 @@
+{% autoescape off %}Research Data Management{% if organization %}, {{ organization }}{% endif %}
+{% if is_user %}You receive this email as a curator in Research Data Management.
+Questions? Reply to this email{% if data_steward_email %}, or write to
+{{ data_steward_email }}{% endif %}.
+My resources works only from the institute network or via VPN.{% else %}This address is the data steward in Research Data Management.
+Notification settings:
+{{ settings_url }}{% endif %}
+{% endautoescape %}

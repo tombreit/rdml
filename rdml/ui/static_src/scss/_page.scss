@@ -180,6 +180,87 @@
     font-size: 0.875rem;
 }
 
+// Notifications: above the list on My resources (.ui-inbox), and in the
+// edit page's side column.
+
+.ui-inbox {
+    padding: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+    background-color: $sheet;
+    border: 1px solid $hairline;
+    border-left: 4px solid $institute-green;
+    border-radius: $radius-sheet;
+}
+
+.ui-inbox__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.25rem;
+
+    form {
+        margin: 0;
+    }
+}
+
+.ui-inbox__title {
+    margin: 0;
+    color: $ink;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ui-inbox__count {
+    color: $pencil;
+    font-weight: normal;
+}
+
+.ui-notifications {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.ui-notifications__item {
+    padding: 0.5rem 0;
+
+    & + & {
+        border-top: 1px solid $hairline;
+    }
+}
+
+.ui-notifications__text {
+    margin: 0 0 0.15rem;
+    color: $pencil;
+    overflow-wrap: anywhere;
+}
+
+.ui-notifications__item--unread .ui-notifications__text {
+    color: $ink;
+}
+
+.ui-notifications__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1rem;
+    color: $pencil;
+    font-size: 0.875rem;
+}
+
+.ui-notifications__form {
+    margin: 0;
+}
+
+.ui-notifications__dismiss {
+    padding: 0;
+    font-size: inherit;
+    vertical-align: baseline;
+}
+
 // History
 
 .ui-history {

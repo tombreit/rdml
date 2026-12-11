@@ -129,14 +129,17 @@ def test_every_resource_view_checks_access_through_editable_resource():
         assert isinstance(pattern, URLPattern)
         if "<uuid:pk>" in str(pattern.pattern):
             assert getattr(pattern.callback, "checks_resource_access", False), pattern.name
+        elif pattern.name.startswith("notification"):
+            # The user's own notifications only (own_notifications).
+            assert getattr(pattern.callback, "checks_notification_access", False), pattern.name
         elif pattern.name != "home":
             assert getattr(pattern.callback, "checks_permission", False), pattern.name
 
 
 def test_workspace_urls_live_under_workspace_and_leave_the_landing_page(resource):
     for pattern in workspace_urls.urlpatterns:
-        kwargs = {"pk": resource.pk, "name": "x"} if "lookup" in pattern.name else {"pk": resource.pk}
-        url = reverse(f"workspace:{pattern.name}", kwargs=kwargs if "<" in str(pattern.pattern) else {})
+        kwargs = {name: "x" if name == "name" else resource.pk for name in pattern.pattern.converters}
+        url = reverse(f"workspace:{pattern.name}", kwargs=kwargs)
         assert url.startswith("/workspace/")
     assert resolve(f"/resource/{resource.pk}/").view_name == "doiresolver:landing-page"
 
@@ -447,6 +450,26 @@ def test_admins_change_the_identifier_and_the_curators(client, admin, resource, 
     assert resource.slug == "renamed"
     assert {user.email for user in resource.curators.all()} == {"other@example.org", "nia.neu@example.org"}
     assert LogEntry.objects.filter(object_pk=str(resource.pk), actor=admin, changes__has_key="curators").exists()
+
+
+def test_new_curators_are_told_once(client, admin, resource, curator, other_user, send_notifications, mailoutbox):
+    client.force_login(admin)
+    data = post_data(resource, form_class=ResourceAdminEditForm, curators=[str(curator.pk), str(other_user.pk)])
+
+    with send_notifications():
+        client.post(edit_url(resource), data)
+        client.post(edit_url(resource), data)  # saved again: nobody new
+
+    assert [(message.to, message.extra_headers["X-RDML-Notification"]) for message in mailoutbox] == [
+        (["other@example.org"], "curator_added")
+    ]
+
+
+def test_curators_saving_their_record_notify_nobody(curator_client, resource, send_notifications, mailoutbox):
+    with send_notifications():
+        curator_client.post(edit_url(resource), post_data(resource, title_en="Changed"))
+
+    assert mailoutbox == []
 
 
 def test_admins_get_the_curators_field_curators_see_the_names(client, admin, curator, resource):

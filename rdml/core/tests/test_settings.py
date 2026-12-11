@@ -24,7 +24,7 @@ def test_email_is_configured_with_mailers():
     from django.conf import DEPRECATED_EMAIL_SETTINGS, settings
 
     assert not [name for name in DEPRECATED_EMAIL_SETTINGS if settings.is_overridden(name)]
-    assert {"default", "admin-logging"} <= set(settings.MAILERS)
+    assert {"default", "admin-logging", "notifications"} <= set(settings.MAILERS)
     assert settings.LOGGING["handlers"]["mail_admins"]["using"] == "admin-logging"
 
 

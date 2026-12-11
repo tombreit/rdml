@@ -10,10 +10,11 @@ from itertools import count
 import pytest
 from django.db import models
 from django.utils.text import slugify
+from huey.contrib.djhuey import HUEY
 
 from rdml.core import middleware
 from rdml.doimanager.models import DataCiteResource
-from rdml.organization.models import Organization, OrganizationalUnit, Person
+from rdml.organization.models import Branding, Organization, OrganizationalUnit, Person
 from rdml.research.models import ContributorPerson, CreatorPerson, FileInfo, ResearchResource
 
 # Not autouse: tests that send requests through the IP restriction opt in,
@@ -48,6 +49,30 @@ def plain_static_storage(settings):
 def no_linkcheck(monkeypatch):
     """Every URL counts as reachable; no network in tests."""
     monkeypatch.setattr("rdml.research.forms.linkchecker", lambda url: True)
+
+
+@pytest.fixture
+def huey_immediate():
+    """Run tasks synchronously, as if the consumer picked them up at once."""
+    previous = HUEY.immediate
+    HUEY.immediate = True
+    yield
+    HUEY.immediate = previous
+
+
+@pytest.fixture
+def send_notifications(django_capture_on_commit_callbacks, huey_immediate):
+    """``with send_notifications(): ...``: deliveries queued inside are sent at once (``mailoutbox``).
+
+    Deliveries are queued when the transaction commits, which tests never do.
+    """
+    return lambda: django_capture_on_commit_callbacks(execute=True)
+
+
+@pytest.fixture
+def steward(db):
+    """Branding with the data steward address: the administrators' notifications go there."""
+    return Branding.objects.create(organization_name="ACME Institute", data_steward_email="steward@example.org")
 
 
 @pytest.fixture

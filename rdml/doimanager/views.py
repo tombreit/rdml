@@ -12,6 +12,7 @@ from django.template.response import TemplateResponse
 from django.views.decorators.http import require_GET, require_POST
 
 from rdml.core.decorators import restrict_to_ip_range
+from rdml.notifications import events
 
 from ..research.models import Resource
 from . import services
@@ -136,6 +137,8 @@ def datacite_transition(request, resource_id, transition_to):
             datacite.citation_snippet = citation_snippet
             datacite.save(update_fields=["citation_snippet", "updated"])
         messages.success(request, f"DOI {datacite.doi} is now {transition_to}.")
+        # Registered or findable: tell the curators and the data steward (drafts: nothing).
+        events.doi_registered(project, datacite, request.user)
 
     return redirect("doimanager:datacite_manager", resource_id=project.id)
 

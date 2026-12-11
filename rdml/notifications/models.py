@@ -1,0 +1,150 @@
+# SPDX-FileCopyrightText: Thomas Breitner
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+import datetime
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from ..core.models import SingletonBaseModel, TimeStampedBaseModel, UUIDBaseModel
+from .channels import channel_choices
+from .kinds import KINDS, kind_choices
+
+
+class _Defaults(dict):
+    """Context for a summary: a missing key shows as "?" instead of raising."""
+
+    def __missing__(self, key):
+        return "?"
+
+
+class NotificationSettings(SingletonBaseModel):
+    """What RDML notifies about; edited in the Django admin (``configure_notifications``)."""
+
+    # The kinds switched off, so that a kind added later starts active.
+    disabled_kinds = models.JSONField(default=list, blank=True)
+
+    def __str__(self):
+        return "Notification settings"
+
+    def is_active(self, kind):
+        return kind not in self.disabled_kinds
+
+    class Meta:
+        verbose_name = "Notification settings"
+        verbose_name_plural = "Notification settings"
+        default_permissions = ()
+        permissions = [("configure_notifications", "Can configure notifications and recommended fields")]
+
+
+class NotificationQuerySet(models.QuerySet):
+    def unread(self):
+        return self.filter(read_at__isnull=True)
+
+
+class Notification(TimeStampedBaseModel, UUIDBaseModel):
+    """One event for one recipient: listed in the app until dismissed, delivered by its channels."""
+
+    objects = NotificationQuerySet.as_manager()
+
+    kind = models.CharField(max_length=50, choices=kind_choices)
+    resource = models.ForeignKey(
+        "research.Resource",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    recipient_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+        help_text="Empty for the data steward address.",
+    )
+    recipient_email = models.EmailField(blank=True, help_text="The address when the notification was created.")
+    context = models.JSONField(default=dict, blank=True, help_text="What the texts need: title, DOI, actor, …")
+    key = models.CharField(max_length=255, help_text="Identifies the event: never twice per kind and recipient.")
+    read_at = models.DateTimeField(null=True, blank=True, help_text="When the recipient dismissed it.")
+
+    @property
+    def kind_label(self):
+        kind = KINDS.get(self.kind)
+        return kind.label if kind else self.kind
+
+    @property
+    def summary(self):
+        kind = KINDS.get(self.kind)
+        if kind is None:
+            return self.kind
+        return str(kind.summary) % _Defaults(self.context)
+
+    @property
+    def recipient_label(self):
+        if self.recipient_user_id is None:
+            return f"data steward ({self.recipient_email or 'no address'})"
+        return self.recipient_email
+
+    def __str__(self):
+        return f"{self.kind_label} → {self.recipient_label}"
+
+    class Meta:
+        ordering = ["-created"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "recipient_email", "key"], name="notification_once_per_recipient"),
+        ]
+        indexes = [models.Index(fields=["recipient_user", "read_at"], name="notification_inbox")]
+
+
+# A pending delivery not updated for this long is stuck: the task consumer is
+# probably not running.
+STUCK_AFTER = datetime.timedelta(hours=1)
+FAILED_RECENTLY = datetime.timedelta(days=7)
+
+
+class DeliveryQuerySet(models.QuerySet):
+    def failed_recently(self, now=None):
+        now = now or timezone.now()
+        return self.filter(status=Delivery.Status.FAILED, updated__gte=now - FAILED_RECENTLY)
+
+    def stuck(self, now=None):
+        now = now or timezone.now()
+        return self.filter(status=Delivery.Status.PENDING, updated__lt=now - STUCK_AFTER)
+
+
+class Delivery(TimeStampedBaseModel, UUIDBaseModel):
+    """One notification sent through one channel; every attempt is kept in ``attempt_log``."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        SENT = "sent", _("Sent")
+        FAILED = "failed", _("Failed")
+        SKIPPED = "skipped", _("Skipped")
+
+    objects = DeliveryQuerySet.as_manager()
+
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="deliveries")
+    channel = models.CharField(max_length=30, choices=channel_choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    sent_at = models.DateTimeField(null=True, blank=True, help_text="When the mail server accepted it.")
+    last_error = models.TextField(blank=True)
+    attempt_log = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="One entry per attempt (and per skip): when, outcome, error, SMTP code, recipient. Append-only.",
+    )
+
+    def __str__(self):
+        return f"{self.get_channel_display()} to {self.notification.recipient_label}: {self.get_status_display()}"
+
+    class Meta:
+        ordering = ["-created"]
+        verbose_name_plural = "deliveries"
+        constraints = [
+            models.UniqueConstraint(fields=["notification", "channel"], name="delivery_once_per_channel"),
+        ]

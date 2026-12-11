@@ -1,0 +1,22 @@
+{% load i18n %}
+{# The user's notifications; unread ones with Dismiss (D17: only Dismiss marks them read). #}
+<ul class="ui-notifications">
+  {% for notification in notifications %}
+    <li class="ui-notifications__item{% if not notification.read_at %} ui-notifications__item--unread{% endif %}">
+      <p class="ui-notifications__text">{{ notification.summary }}</p>
+      <div class="ui-notifications__meta">
+        <time datetime="{{ notification.created|date:'c' }}">{{ notification.created|date:"Y-m-d" }}</time>
+        {% if show_resource and notification.resource_id %}
+          <a href="{% url 'workspace:resource_edit' notification.resource_id %}">{% translate "Open the resource" %}</a>
+        {% endif %}
+        {% if not notification.read_at %}
+          <form method="post" action="{% url 'workspace:notification_dismiss' notification.pk %}" class="ui-notifications__form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-link btn-sm ui-notifications__dismiss">{% translate "Dismiss" %}</button>
+          </form>
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>

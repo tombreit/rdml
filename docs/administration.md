@@ -123,6 +123,9 @@ Curators who only use *My resources* need none of these permissions. `rdml-edito
     - doimanager | datacite resource | Can view, change
     - doimanager | datacite resource | Can register and update DOI records
     - doimanager | datacite batch run | Can run DataCite batch metadata updates, see [DataCite batch update](#datacite-batch-update)
+    - notifications | notification | Can view
+    - notifications | delivery | Can view, change (*Send failed deliveries again*)
+    - notifications | notification settings | Can configure notifications and recommended fields, see [Notifications](#notifications)
 
 ## Onboard a curator
 
@@ -132,7 +135,7 @@ No LDAP group, no backend. In *My resources*:
 1. Open the research resource (or create it: [Add a research resource](#add-a-research-resource)) › *Curators*.
 1. Type the person's name; someone who has never logged in: type their institute email address and choose *Add … from the institute directory*.
 1. Save. A new person is looked up in the institute directory and gets an account with their name from there. An address the directory does not know is an error; nothing is saved.
-1. Tell the person: they log in with their institute email address and password, and *My resources* lists their research resources.
+1. RDML emails the person (*You are now a curator of …*): a link to the research resource, how to log in, the guide for curators. See [Notifications](#notifications).
 1. If the person is also an author: create or check *Backend › Organization › Persons* (name, email, ORCID, organization).
 
 Adding a deactivated user as a curator activates them again.
@@ -207,7 +210,45 @@ depp logs -f -n 200 --container worker
 
 Every `depp deploy` restarts the pod, the consumer included. A batch run cut off by a restart is marked *Failed* when the consumer starts again; start a new one.
 
+The consumer also sends the [notification](#notifications) emails, and when it starts it queues again every email still waiting. Every Sunday (05:00 UTC) it deletes notifications older than a year.
+
 Without a pod (development): `./manage.py run_huey`. Or `HUEY_IMMEDIATE=True` in `.env` runs tasks in the web process.
+
+## Notifications
+
+RDML tells curators and the data steward what happened: by email, and in *My resources*.
+
+| Notification | When | Who |
+|---|---|---|
+| New research resource | a research resource was created, in *My resources* or in the backend | data steward |
+| You are now a curator | a user became curator of a research resource | that user |
+| DOI registered | the DOI manager made a DOI *registered* or *findable* (drafts: nothing) | curators, data steward |
+
+- **Data steward**: the address *Data steward email* in *Backend › Organization › Branding*. Without it, nothing is sent to the administrators; the backend warns about it.
+- Whoever did it is not told: an administrator who adds themselves as a curator gets no email. The data steward is a shared address: it hears of every new research resource, also of its own.
+- Each notification goes out once per person: saving again, or a DOI moving from *registered* to *registered* again, sends nothing.
+- Curators find their notifications in *My resources* (the unread ones) and on the edit page of the research resource (the latest five), until they click *Dismiss* or *Dismiss all*.
+- The emails are plain text, in English, from `DEFAULT_FROM_EMAIL`. Replies to curators' emails go to the data steward. `EMAIL_SUBJECT_PREFIX` starts every subject.
+- With `DEBUG=True` the emails are printed to the console of the [task consumer](#task-consumer) (or of the web process, with `HUEY_IMMEDIATE=True`).
+
+### Settings
+
+*Backend › Notifications › Notification settings*, needs the permission `notifications | notification settings | Can configure notifications and recommended fields`.
+
+- *Active notifications*: switch a kind off. While off, no notification of that kind is created: none is listed, none is sent, and switching it on again does not send them later.
+
+### Was it sent?
+
+*Backend › Notifications*:
+
+- *Notifications*: every notification, its recipient and the state of its email. Filter by kind, state, date.
+- *Deliveries*: every email and every attempt to send it, with the mail server's error. States:
+    - *Pending*: waiting for the task consumer.
+    - *Sent*: the mail server accepted it. A later bounce goes to `DEFAULT_FROM_EMAIL`, RDML does not see it.
+    - *Failed*: given up. A temporary error (mail server not reachable, timeout, a 4xx reply) is tried 3 more times, 15 minutes apart; a permanent one (an address the mail server refuses, a 5xx reply) fails at once. Each failure is logged as an error, which reaches `ADMINS`.
+    - *Skipped*: no address to send to, e.g. no data steward address in Branding.
+- Action *Send failed deliveries again*: queues them again, after the cause is fixed. The attempts continue the same log; the action is recorded in the delivery's *History*.
+- The backend's start page shows the latest ten notifications, and warns about deliveries that failed in the last seven days or are pending for over an hour (is the task consumer running?).
 
 ## Add a research resource
 
@@ -220,7 +261,7 @@ Needs `research | research resource | Can add`.
 1. *My resources* › *New research resource*
 1. Title, short identifier (empty: a random one), publisher, organizational unit, curators (as in [Onboard a curator](#onboard-a-curator)) › *Create*.
 1. The edit page of the new research resource opens: add more, or leave it to the curators.
-1. Tell the curators. Further steps: [Onboarding](onboarding).
+1. RDML emails the curators and the data steward, see [Notifications](#notifications). Further steps for curators: [Onboarding](onboarding).
 
 :::{figure} ./_static/rdml-workspace-new.png
 :alt: The page New research resource: title, short identifier, publisher, organizational unit, and the curators field offering to add an email address from the institute directory
