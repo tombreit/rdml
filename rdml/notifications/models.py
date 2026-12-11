@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import datetime
+import re
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, validate_email
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -22,6 +24,24 @@ class _Defaults(dict):
         return "?"
 
 
+def split_addresses(text):
+    """The addresses in ``text`` (separated by line breaks, spaces, commas or semicolons), once each, in order."""
+    return list(dict.fromkeys(address for address in re.split(r"[\s,;]+", text or "") if address))
+
+
+def validate_addresses(text):
+    invalid = []
+    for address in split_addresses(text):
+        try:
+            validate_email(address)
+        except ValidationError:
+            invalid.append(address)
+    if invalid:
+        raise ValidationError(
+            _("Not an email address: %(addresses)s"), params={"addresses": ", ".join(invalid)}, code="invalid"
+        )
+
+
 def default_recommended_checks():
     from rdml.workspace.completeness import DEFAULT_CHECKS
 
@@ -32,6 +52,17 @@ class NotificationSettings(SingletonBaseModel):
     """What RDML notifies about, and what a complete record has; edited in the Django admin
     (``configure_notifications``)."""
 
+    # The email test drive (D20): while set, no stakeholder gets an email.
+    test_drive_addresses = models.TextField(
+        _("Test drive addresses"),
+        blank=True,
+        validators=[validate_addresses],
+        help_text=_(
+            "One email address per line. While set, every notification email goes to these addresses "
+            "instead of its recipients (curators, data steward): a test drive. Empty: emails go to their "
+            "recipients. The notifications in RDML are not affected."
+        ),
+    )
     # The kinds switched off, so that a kind added later starts active.
     disabled_kinds = models.JSONField(default=list, blank=True)
     # Keys of rdml.workspace.completeness.catalog(): the recommended fields (D4).
@@ -80,6 +111,10 @@ class NotificationSettings(SingletonBaseModel):
 
     def is_active(self, kind):
         return kind not in self.disabled_kinds
+
+    def test_drive_recipients(self):
+        """Where every notification email goes instead of its recipient; empty: no test drive."""
+        return split_addresses(self.test_drive_addresses)
 
     class Meta:
         verbose_name = "Notification settings"
@@ -170,6 +205,8 @@ class Delivery(TimeStampedBaseModel, UUIDBaseModel):
     class Status(models.TextChoices):
         PENDING = "pending", _("Pending")
         SENT = "sent", _("Sent")
+        # Test drive (D20): sent, but only to the test drive addresses.
+        REDIRECTED = "redirected", _("Sent to the test drive")
         FAILED = "failed", _("Failed")
         SKIPPED = "skipped", _("Skipped")
 
@@ -184,7 +221,10 @@ class Delivery(TimeStampedBaseModel, UUIDBaseModel):
     attempt_log = models.JSONField(
         default=list,
         blank=True,
-        help_text="One entry per attempt (and per skip): when, outcome, error, SMTP code, recipient. Append-only.",
+        help_text=(
+            "One entry per attempt (and per skip): when, outcome, error, SMTP code, recipient, "
+            "test drive addresses. Append-only."
+        ),
     )
 
     def __str__(self):

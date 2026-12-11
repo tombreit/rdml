@@ -238,10 +238,20 @@ RDML tells curators and the data steward what happened: by email, and in *My res
 - The emails are plain text, in English, from `DEFAULT_FROM_EMAIL`. Replies to curators' emails go to the data steward. `EMAIL_SUBJECT_PREFIX` starts every subject.
 - With `DEBUG=True` the emails are printed to the console of the [task consumer](#task-consumer) (or of the web process, with `HUEY_IMMEDIATE=True`).
 
+### Test drive
+
+While *Test drive addresses* are set (*Notification settings*), no curator and no data steward gets a notification email: every email goes to these addresses instead. Everything else works as always: the notifications are listed in *My resources* and on the edit page, notices and reminders are created.
+
+- **Right after the first deployment, before anything else**, enter the test drive addresses: the field starts empty, and empty means the emails go to their recipients. Nothing is sent by itself before the next morning (reminders are off, a link must fail two nightly checks), but creating a resource, adding a curator or registering a DOI is.
+- Each email goes once to all test drive addresses, as its recipient would get it, with *[Test drive]* in the subject, no *Reply-To* (replies never reach the data steward), and above the text whom it was meant for (and the *Reply-To* it would have had). The header `X-RDML-Original-To` holds the recipient's address.
+- *Deliveries* shows such an email as *Sent to the test drive*; the backend's start page and the settings page warn while the test drive is on.
+- To go live, empty the field. Emails still queued then go to their recipients. Emails sent during the test drive are **not** sent again to their recipients: each notification reaches a person once.
+
 ### Settings
 
 *Backend › Notifications › Notification settings*, needs the permission `notifications | notification settings | Can configure notifications and recommended fields`.
 
+- *Test drive addresses*: see [Test drive](#test-drive).
 - *Recommended fields*: what a complete record has. Any field the curators edit (except required ones), plus *At least one creator* and *Every creator has an affiliation and a position*. The chosen ones are marked *recommended* on the edit page, give an open item while empty, and are counted as *Completeness* (edit page, *My resources*). Nothing blocks saving. Default: project start, English abstract, subject areas, keywords, countries and regions, data protection concept, availability, license.
 - *Reminders*: see [Reminders](#reminders).
 - *Active notifications*: switch a kind off. While off, no notification of that kind is created: none is listed, none is sent, and switching it on again does not send them later.
@@ -280,6 +290,7 @@ Every day at 04:00 UTC the task consumer fetches the *Project website* and the *
 - *Deliveries*: every email and every attempt to send it, with the mail server's error. States:
     - *Pending*: waiting for the task consumer.
     - *Sent*: the mail server accepted it. A later bounce goes to `DEFAULT_FROM_EMAIL`, RDML does not see it.
+    - *Sent to the test drive*: sent to the [test drive](#test-drive) addresses only; the recipient got nothing.
     - *Failed*: given up. A temporary error (mail server not reachable, timeout, a 4xx reply) is tried 3 more times, 15 minutes apart; a permanent one (an address the mail server refuses, a 5xx reply) fails at once. Each failure is logged as an error, which reaches `ADMINS`.
     - *Skipped*: no address to send to, e.g. no data steward address in Branding.
 - Action *Send failed deliveries again*: queues them again, after the cause is fixed. The attempts continue the same log; the action is recorded in the delivery's *History*.

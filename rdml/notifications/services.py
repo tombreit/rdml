@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 # Outcomes of an attempt, in ``Delivery.attempt_log``.
 SENT = "sent"
+REDIRECTED = "redirected"  # sent to the test drive addresses only (D20)
 TRANSIENT = "transient"  # retried
 PERMANENT = "permanent"  # never retried
 CONFIGURATION = "configuration"  # every message would fail the same way
@@ -63,14 +64,17 @@ def notify(kind, *, recipients, key, resource=None, context=None, actor=None):
     return created_notifications
 
 
-def _log_entry(delivery, outcome, *, error="", smtp_code=None, now=None):
-    return {
+def _log_entry(delivery, outcome, *, error="", smtp_code=None, now=None, redirected_to=None):
+    entry = {
         "at": (now or timezone.now()).isoformat(),
         "outcome": outcome,
         "error": error,
         "smtp_code": smtp_code,
         "recipient": delivery.notification.recipient_email,
     }
+    if redirected_to:
+        entry["redirected_to"] = list(redirected_to)
+    return entry
 
 
 def _create_delivery(notification, channel_key):
@@ -135,7 +139,7 @@ def deliver(delivery_id, *, final_attempt=True):
     channel = CHANNELS[delivery.channel]
     delivery.attempts += 1
     try:
-        channel.send(notification)
+        redirected_to = channel.send(notification)
     except Exception as error:
         outcome = classify(error)
         message = f"{type(error).__name__}: {error}"
@@ -168,9 +172,11 @@ def deliver(delivery_id, *, final_attempt=True):
         return delivery
 
     now = timezone.now()
-    delivery.status = Delivery.Status.SENT
+    # A test drive (D20) sent it to its addresses only: the recipient got nothing.
+    delivery.status = Delivery.Status.REDIRECTED if redirected_to else Delivery.Status.SENT
     delivery.sent_at = now
-    delivery.attempt_log = [*delivery.attempt_log, _log_entry(delivery, SENT, now=now)]
+    outcome = REDIRECTED if redirected_to else SENT
+    delivery.attempt_log = [*delivery.attempt_log, _log_entry(delivery, outcome, now=now, redirected_to=redirected_to)]
     delivery.save(update_fields=["attempts", "attempt_log", "status", "sent_at", "updated"])
     return delivery
 

@@ -18,7 +18,11 @@ class Channel:
         return ""
 
     def send(self, notification):
-        """Send ``notification``; raises on failure (see ``services.classify``)."""
+        """Send ``notification``; raises on failure (see ``services.classify``).
+
+        :return: The test drive addresses it went to instead of the recipient
+            (D20), or an empty list if it went to the recipient.
+        """
         raise NotImplementedError
 
 
@@ -37,8 +41,12 @@ class EmailChannel(Channel):
 
     def send(self, notification):
         from .emails import build_message
+        from .models import NotificationSettings
 
-        build_message(notification).send(using=self.mailer)
+        # Read when sending: a test drive started or ended applies to queued emails too.
+        redirect_to = NotificationSettings.load().test_drive_recipients()
+        build_message(notification, redirect_to=redirect_to).send(using=self.mailer)
+        return redirect_to
 
 
 CHANNELS = {channel.key: channel for channel in (EmailChannel(),)}

@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 | | |
 |---|---|
-| Status | **Implemented**: P1–P5, 2026-12-11. Reviewed before the merge (merge review, security audit): fixes and D19, one initial migration. Open: manual checks (§14) on a test system |
+| Status | **Implemented**: P1–P5, 2026-12-11. Reviewed before the merge (merge review, security audit): fixes and D19, one initial migration. Email test drive (D20). Open: manual checks (§14) on a test system |
 | Created | 2026-12-11 |
 | Branch | `notifications` |
 | How to use | A living document. Comment inline as `> **TB:** …`. Answered questions move to the [decision log](#decision-log). Tick the [phases](#phases) as they land. |
@@ -234,9 +234,10 @@ for each resource with ≥ 1 active curator and ≥ 1 unmet active check:
 
 ## 9. Delivery and email
 
-- **Channel API:** `class Channel: key; can_send(notification) -> bool; send(notification) -> None` (raises on failure), registered in `CHANNELS = {"email": EmailChannel()}`. A kind lists its channels (default `("email",)`). A new channel is one class and one registry entry.
+- **Channel API:** `class Channel: key; skip_reason(notification) -> str; send(notification) -> list` (raises on failure; returns the test drive addresses it went to instead, D20), registered in `CHANNELS = {"email": EmailChannel()}`. A kind lists its channels (default `("email",)`). A new channel is one class and one registry entry.
 - **EmailChannel:** plain-text email built with Django's standard mail tools (§9.2). Reply-To is the data steward, so curators who answer reach the right person.
 - **Links:** absolute, `https://<Site domain>`, like `landing_page_url()`. Curator emails add: "*My resources* works only from the institute network or VPN."
+- **Test drive** (D20): while `test_drive_addresses` are set, every email goes to them only (tagged, no Reply-To, the intended recipient above the text); status `redirected`.
 - **No data steward address** in Branding: the delivery is `skipped`, with that reason, and the settings page shows a warning.
 - **Failures:** see §9.1.
 - **Language:** English, the app's language; texts are marked for translation.
@@ -502,3 +503,4 @@ All answered on 2026-12-11; the decisions are in the [decision log](#decision-lo
 | D17 | 2026-12-11 | Only an explicit *Dismiss* or *Dismiss all* marks a curator's notification as read; opening the resource does not. *Dismiss* is offered wherever an unread notification is shown (*My resources*, the edit page's aside). (Q10) |
 | D18 | 2026-12-11 | Emails use standard Django 6.1 tools, checked against the 6.1 docs: their own `notifications` mailer with a timeout, `EmailMessage(...).send(using="notifications")`, one recipient per message, `render_to_string()` with `.txt` templates in `{% autoescape off %}`, `locmem` and `mailoutbox` in tests. No deprecated APIs. Nicely formatted plain text for now; HTML possibly later (§9.2). |
 | D19 | 2026-12-11 | Pre-merge review. **Reminders** keep their behaviour: the weekly purge deletes notifications older than a year, reminders included, so a record still incomplete after a year gets a new series (documented). **`doi_metadata_outdated` is dropped for v1**: its key on `last_pushed_at` missed edits after a push that changed nothing (UNCHANGED does not bump it), and edits outside the two save paths (contributor popups, persons, organizations) never reached it. A DataCite batch *dry run* shows the outdated DOIs instead (docs). If it is wanted again: a nightly comparison like the dry run, not save hooks. |
+| D20 | 2026-12-11 | **Email test drive** before going live: `NotificationSettings.test_drive_addresses`, edited in the admin. One field: set means test drive, empty means live (no separate switch). While set, `EmailChannel.send()` (read at send time) sends each email once to all these addresses instead of its recipient: subject tagged *[Test drive]*, no Reply-To, a block above the text naming the recipient (and the Reply-To it would have had), header `X-RDML-Original-To`. The delivery gets the status *Sent to the test drive* (`redirected`), the attempt log `redirected_to`; the admin index and settings page warn. Only emails are gated: in-app notifications, notices and reminders work as always. Emails of the test drive are not sent again later (once per person). The field starts empty: enter the addresses right after the first deploy. |

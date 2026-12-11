@@ -20,7 +20,7 @@ from django.utils.translation import ngettext
 from . import jobs, reminders, services
 from .emails import data_steward_email
 from .kinds import KINDS, kind_choices
-from .models import Delivery, LinkCheck, Notification, NotificationSettings
+from .models import Delivery, LinkCheck, Notification, NotificationSettings, split_addresses
 
 CONFIGURE_PERMISSION = "notifications.configure_notifications"
 VIEW_PERMISSION = "notifications.view_notification"
@@ -69,8 +69,24 @@ def delivery_warnings():
     return warnings
 
 
+def test_drive_warning():
+    """While test drive addresses are set (D20), every page that warns says so."""
+    addresses = NotificationSettings.load().test_drive_recipients()
+    if not addresses:
+        return None
+    return format_html(
+        '{} <a href="{}">{}</a>',
+        _("Test drive: notification emails go to %(addresses)s, not to their recipients.")
+        % {"addresses": ", ".join(addresses)},
+        reverse("admin:notifications_notificationsettings_changelist"),
+        _("Notification settings"),
+    )
+
+
 def configuration_warnings():
     warnings = delivery_warnings()
+    if warning := test_drive_warning():
+        warnings.insert(0, warning)
     if not data_steward_email():
         warnings.insert(
             0,
@@ -122,12 +138,23 @@ class NotificationSettingsForm(forms.ModelForm):
 
     class Meta:
         model = NotificationSettings
-        fields = ["reminders_enabled", "reminder_first_after_days", "reminder_repeat_after_days", "reminder_max_count"]
+        fields = [
+            "test_drive_addresses",
+            "reminders_enabled",
+            "reminder_first_after_days",
+            "reminder_repeat_after_days",
+            "reminder_max_count",
+        ]
+        widgets = {"test_drive_addresses": forms.Textarea(attrs={"rows": 3, "cols": 60})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["active_kinds"].initial = [key for key in KINDS if self.instance.is_active(key)]
         self.fields["recommended_checks"].initial = self.instance.recommended_checks
+
+    def clean_test_drive_addresses(self):
+        """One per line, each once: stored as the field shows them."""
+        return "\n".join(split_addresses(self.cleaned_data["test_drive_addresses"]))
 
     def save(self, commit=True):
         active = set(self.cleaned_data["active_kinds"])
@@ -144,6 +171,7 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
 
     form = NotificationSettingsForm
     fieldsets = (
+        (_("Test drive"), {"fields": ("test_drive_addresses",)}),
         (_("Recommended fields"), {"fields": ("recommended_checks",)}),
         (
             _("Reminders"),

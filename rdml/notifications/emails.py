@@ -9,6 +9,9 @@ Templates, all wrapped in ``{% autoescape off %}`` (plain text, not HTML):
 - ``notifications/email/<kind>_subject.txt``: one line
 - ``notifications/email/<kind>.txt``: the body, extending ``base.txt``
 - ``notifications/email/signature.txt``: appended after the ``-- `` delimiter
+
+During a test drive (D20) the email goes to the test drive addresses instead,
+tagged, without Reply-To, and starting with whom it was meant for.
 """
 
 from urllib.parse import urlencode
@@ -22,6 +25,8 @@ from django.urls import reverse
 # The standard signature delimiter: dash, dash, space. Built here, not in a
 # template, where an editor might strip the trailing space.
 SIGNATURE_DELIMITER = "-- "
+TEST_DRIVE_TAG = "[Test drive] "
+TEST_DRIVE_RULE = "-" * 72
 
 
 def absolute_url(path):
@@ -99,18 +104,45 @@ def render_body(notification, context):
     return f"{body}\n\n{SIGNATURE_DELIMITER}\n{signature}\n"
 
 
-def build_message(notification):
-    """The email of ``notification``: one recipient, Reply-To the data steward (for users)."""
+def recipient_line(notification, context):
+    name = context["recipient_name"]
+    return f"{name} <{notification.recipient_email}>" if name else notification.recipient_email
+
+
+def test_drive_note(notification, context, reply_to):
+    """The head of a test drive email: whom RDML would have sent it to."""
+    lines = [
+        "Test drive: RDML would have sent this email to",
+        f"  To:        {recipient_line(notification, context)}",
+    ]
+    if reply_to:
+        lines.append(f"  Reply-To:  {', '.join(reply_to)}")
+    return "\n".join([*lines, TEST_DRIVE_RULE, "", ""])
+
+
+def build_message(notification, *, redirect_to=None):
+    """The email of ``notification``: one recipient, Reply-To the data steward (for users).
+
+    :param redirect_to: The test drive addresses (D20): the email goes to them
+        instead, tagged, without Reply-To (replies must not reach the data
+        steward), and its body starts with whom it was meant for.
+    """
     context = email_context(notification)
     steward = context["data_steward_email"]
+    reply_to = [steward] if steward and notification.recipient_user_id else None
+    subject = render_subject(notification, context)
+    body = render_body(notification, context)
+    headers = {
+        # RFC 3834: no out-of-office replies to automatic mail.
+        "Auto-Submitted": "auto-generated",
+        "X-RDML-Notification": notification.kind,
+    }
+    if redirect_to:
+        prefix = settings.EMAIL_SUBJECT_PREFIX
+        subject = prefix + TEST_DRIVE_TAG + subject.removeprefix(prefix)
+        body = test_drive_note(notification, context, reply_to) + body
+        headers["X-RDML-Original-To"] = notification.recipient_email
+        return EmailMessage(subject=subject, body=body, to=list(redirect_to), headers=headers)
     return EmailMessage(
-        subject=render_subject(notification, context),
-        body=render_body(notification, context),
-        to=[notification.recipient_email],
-        reply_to=[steward] if steward and notification.recipient_user_id else None,
-        headers={
-            # RFC 3834: no out-of-office replies to automatic mail.
-            "Auto-Submitted": "auto-generated",
-            "X-RDML-Notification": notification.kind,
-        },
+        subject=subject, body=body, to=[notification.recipient_email], reply_to=reply_to, headers=headers
     )
