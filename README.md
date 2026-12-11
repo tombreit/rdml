@@ -256,7 +256,8 @@ Run the task consumer (DataCite batch updates; in production the pod's `worker` 
 RDML runs as a rootless Podman pod, deployed with [depp](https://github.com/tombreit/depp) to the
 host in `depp/depp.toml`. Apache on that host terminates TLS and proxies to the pod on a loopback
 port; see [Reverse proxy](#reverse-proxy) for the whole chain. depp builds the image locally, on the
-machine you deploy from, and needs a version after 26.9.12 (config dir `depp/`, `[build.args]`).
+machine you deploy from, and needs the version pinned below: config dir `depp/`, `[build.args]`, and
+the pod's own network address, so it reaches other sites on the same host.
 
 `depp/` is depp's config dir: run depp from the project root, it reads `./depp/depp.toml` and the
 files next to it.
@@ -270,8 +271,9 @@ files next to it.
 | `depp/env.template` | All production settings; copy to `depp/.env` (gitignored, `chmod 600`) and fill in |
 
 ```bash
-# depp after 26.9.12 (config dir depp/); replace the commit with the next release tag once there is one
-python3 -m venv ~/.venvs/depp && ~/.venvs/depp/bin/python -m pip install "git+https://github.com/tombreit/depp.git@d39f0e57d791f8274f94555d09930974939983f8"
+# depp after 26.9.12; replace the commit with the next release tag once there is one.
+# Python 3.12 to 3.14: depp does not install on 3.15
+python3 -m venv ~/.venvs/depp && ~/.venvs/depp/bin/python -m pip install "git+https://github.com/tombreit/depp.git@9442cb5c7506d78892c9cf3a31ba1d5d44f30e55"
 cp depp/env.template depp/.env && chmod 600 depp/.env   # then fill in
 depp provision          # once per host, needs sudo there: podman, account, Apache vhost, certificate
 depp doctor             # checks without changing anything
