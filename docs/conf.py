@@ -33,7 +33,7 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 project = "Research Data Management"
 author = "Thomas Breitner"
-copyright = "2025, Thomas Breitner"
+copyright = "Thomas Breitner"
 language = "en"
 
 
