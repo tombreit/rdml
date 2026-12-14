@@ -49,7 +49,7 @@ html_show_sourcelink = False
 html_copy_source = False
 
 html_theme_options = {
-    "logo": {"text": "Research Data Management"},
+    "logo": {"text": "RDML"},
     "navbar_align": "left",
     "header_links_before_dropdown": 5,
     "navbar_persistent": ["search-button-field"],
