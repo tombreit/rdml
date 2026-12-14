@@ -22,6 +22,10 @@ Research Data Management has no password of its own: it uses your institute pass
 {{ '[{0}/accounts/login/]({0}/accounts/login/)'.format(base_url) }}
 :::
 
+:::{dropdown} I have an old link to the backend (…/admin/…).
+You work in *My resources* now. An old backend link asks you to log in as usual, then shows *My resources*. Open your research resource there.
+:::
+
 :::{dropdown} A person, an organization or a keyword is missing from the list.
 Ask the Research Data Management administrators. They add it. Then you can choose it.
 :::

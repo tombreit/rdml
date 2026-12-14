@@ -86,7 +86,6 @@ SECURE_CSP_REPORT_ONLY = {} if DEBUG else CSP_DIRECTIVES
 
 AUTH_USER_MODEL = "accounts.CustomUser"
 LOGIN_REDIRECT_URL = "workspace:home"
-LOGOUT_REDIRECT_URL = "/"
 
 # Application definition
 DJANGO_APPS = [

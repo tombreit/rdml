@@ -11,7 +11,7 @@ For administrators: give people access, and take it away again.
 | Who | Needs | Where |
 |---|---|---|
 | Curator | to be a curator of a research resource. No LDAP group. | *My resources* |
-| Administrator | the LDAP groups of the role | LDAP directory, then backend |
+| Administrator | the LDAP administrators' group | LDAP directory, then backend |
 
 Roles and groups: see [Permissions](permissions.md#roles).
 
@@ -37,11 +37,11 @@ Is the person also an author? Then check the person in {menuselection}`Backend -
 ## Onboard an administrator
 
 1. The person must work from an allowed network (e.g. through the VPN).
-1. Add the person to the LDAP groups of the role, or have them added. See [Roles](permissions.md#roles).
+1. Add the person to the LDAP administrators' group, or have them added. See [Roles](permissions.md#roles).
 1. The person logs in once: {{ '[{0}/accounts/login/]({0}/accounts/login/)'.format(base_url) }}
 1. Check {menuselection}`Backend --> Accounts --> Users` › the person:
    - *Active* and *Staff status* are checked.
-   - *Groups* has the expected group. Missing? Ask the operator: is the LDAP group mirrored?
+   - *Groups* has the administrators' group, e.g. `rdml-admins`. Missing? Ask the operator: is the LDAP group mirrored?
 
 Do not set *Staff status*, *Superuser status* or *Groups* by hand. RDML overwrites them from LDAP at every login.
 
@@ -61,7 +61,7 @@ Good to know:
 
 ## Remove staff status
 
-Curators need no staff status. Use this for former members of the LDAP staff group who now need only *My resources*.
+Curators need no staff status. Use this for former members of the LDAP staff group who now need only *My resources*, e.g. after the LDAP staff group changed. Without it, they lose staff status at their next login.
 
 1. Remove them from the LDAP staff group, or have them removed. Otherwise they get staff status again at every login.
 1. {menuselection}`Backend --> Accounts --> Users` › select the users › action *Remove staff status of selected users*.

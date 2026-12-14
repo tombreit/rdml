@@ -19,6 +19,7 @@ A user must pass every layer.
    - Allowed IP address ranges: {{ ip_ranges_allowed }}
    - The operator sets them.
 1. **Login**
+   - One login for everybody, also for the backend: {{ '[{0}/accounts/login/]({0}/accounts/login/)'.format(base_url) }}
    - User name: the institute email address. LDAP (the institute directory) checks the password.
    - May log in: users that RDML knows and that are *Active*.
    - Unknown users: RDML creates them at their first login only if they are in the LDAP staff or superuser group (administrators). Everybody else must first be added as a curator: see [Onboard a curator](people.md#onboard-a-curator).
@@ -32,20 +33,20 @@ A user must pass every layer.
    - You assign permissions to these groups: {menuselection}`Backend --> Accounts --> Groups`. See [Group permissions](#group-permissions).
 1. **Curators**, per research resource
    - A curator may edit this research resource in *My resources*. No permission and no staff status needed.
-   - In the backend, being a curator alone is not enough. See [Curators in the backend](#curators-in-the-backend).
+   - The backend is not for curators. See [Curators and the backend](#curators-and-the-backend).
 1. **DOI permission**
    - `doimanager | datacite resource | Can register and update DOI records`
    - The research resource must be public.
 
 ## Roles
 
-| Role | LDAP groups | Group in the backend |
+| Role | LDAP group | Group in the backend |
 |---|---|---|
 | *Curator* | none | none |
-| *Curator* with backend access | LDAP staff group, `rdml-editors` | `rdml-editors` |
-| *Administrator* | LDAP staff group, `rdml-admins` | `rdml-admins` |
+| *Administrator* | LDAP staff group, e.g. `rdml-admins` | `rdml-admins` |
 | *Superuser* | LDAP superuser group | – |
 
+- One LDAP group for the administrators. It is the LDAP staff group, and RDML mirrors it: its group in the backend carries the permissions.
 - The group names are examples. They must match the LDAP group names that RDML mirrors.
 - The operator configures the LDAP staff group, the superuser group and the mirrored groups: see [LDAP settings](../operators/configuration.md#ldap).
 
@@ -53,27 +54,18 @@ A user must pass every layer.
 
 Set up once per installation: {menuselection}`Backend --> Accounts --> Groups`.
 
-Curators who only use *My resources* need none of these permissions.
+Curators need none of these permissions.
 
-`rdml-editors`: curators with backend access
-: - research | research resource | Can view
+`rdml-admins`: administrators
+: - research | research resource | Can add, change, view
   - research | creator | Can add, change, delete, view
   - research | file information | Can add, change, delete, view
   - research | related resource | Can add, change, delete, view
-  - research | contribution position | Can view
-  - organization | organization, organizational unit | Can view
-  - organization | person | Can add, view
+  - research | contribution position | Can add, change, view
+  - organization | organization, organizational unit, person | Can add, change, view
+  - classification | all models | Can add, change, view
   - accounts | user | Can view
-  - classification | all models | Can view
-  - classification | classification keyword | Can add
   - auditlog | log entry | Can view
-
-`rdml-admins`: administrators
-: - all permissions of `rdml-editors`
-  - research | research resource | Can add, change
-  - research | contribution position | Can add, change
-  - organization | organization, organizational unit, person | Can add, change
-  - classification | all models | Can add, change
   - doimanager | datacite resource | Can view, change
   - doimanager | datacite resource | Can register and update DOI records
   - doimanager | datacite batch run | Can run DataCite batch metadata updates
@@ -99,20 +91,9 @@ Users with `research | research resource | Can change` (administrators, superuse
 
 Users with `research | research resource | Can add` see {guilabel}`New research resource`.
 
-## Curators in the backend
+## Curators and the backend
 
-A curator without further permissions:
+Curators have no staff status. They work in *My resources* only.
 
-| Without further permissions | Permission needed for more |
-|---|---|
-| Open and save their research resources, by direct address | – |
-| No other research resources | – |
-| No list of research resources | `research resource \| Can view` |
-| No creators, data files, related resources | add, change, delete on these models |
-| No search in linked fields (publisher, curators, keywords, …) | *view* on the linked model |
-| No {guilabel}`+` (add) next to linked fields | *add* on the linked model |
-| No *Audit* | `auditlog \| log entry \| Can view` |
-| Cannot add research resources | `research resource \| Can add` |
-| Cannot delete research resources | Superusers only |
-
-The header shows *Backend* only to staff users.
+- A curator who opens a backend address, e.g. an old bookmark, logs in as usual and then lands on *My resources*.
+- The header shows *Backend* only to staff users.

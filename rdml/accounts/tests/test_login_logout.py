@@ -129,3 +129,73 @@ def test_login_page_names_the_administrators_without_a_data_steward(client):
     html = client.get(LOGIN).content.decode()
 
     assert "No access yet? Ask the Research Data Management administrators to add you" in html
+
+
+# The backend has no login form of its own (rdml.admin.RDAdminSite.login).
+
+ADMIN_LOGIN = "/admin/login/"
+BACKEND_ONLY = "The backend is for administrators. Your research resources are here."
+
+
+@pytest.fixture
+def staff(django_user_model):
+    user = django_user_model.objects.create_user(email="admin@example.org", password="secret")
+    user.is_staff = True
+    user.save()
+    return user
+
+
+def old_admin_link(resource):
+    """As in old bookmarks and in the backend's own links."""
+    return f"/admin/research/researchresource/{resource.pk}/change/?_changelist_filters=curators__id__exact%3D30"
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_the_backend_login_sends_to_the_site_login(client, method):
+    response = getattr(client, method)(f"{ADMIN_LOGIN}?next=/admin/x/")
+
+    assert response.status_code == 302
+    assert response.url == f"{LOGIN}?next=/admin/x/"
+
+
+def test_the_backend_login_drops_an_unsafe_next(client):
+    assert client.get(f"{ADMIN_LOGIN}?next=https://evil.example/").url == f"{LOGIN}?next=/admin/"
+
+
+def test_an_old_backend_link_leads_to_the_site_login_and_back(client, resource):
+    link = old_admin_link(resource)
+    response = client.get(link, follow=True)
+
+    assert "accounts/login.html" in templates(response)
+    assert response.context["next"] == link
+
+
+def test_curators_logging_in_from_an_old_backend_link_land_on_my_resources(client, curator, resource):
+    credentials = {"username": curator.email, "password": "secret"}
+    response = client.post(LOGIN, {**credentials, "next": old_admin_link(resource)}, follow=True)
+
+    assert response.redirect_chain[-1] == ("/workspace/", 302)
+    assert "workspace/home.html" in templates(response)
+    assert BACKEND_ONLY in response.content.decode()
+
+
+def test_logged_in_curators_at_the_backend_login_land_on_my_resources(client, curator):
+    client.force_login(curator)
+
+    assert client.get(f"{ADMIN_LOGIN}?next=/admin/").url == "/workspace/"
+
+
+def test_logged_in_staff_at_the_backend_login_go_on_to_next(client, staff):
+    client.force_login(staff)
+
+    assert client.get(f"{ADMIN_LOGIN}?next=/admin/accounts/").url == "/admin/accounts/"
+    assert client.get(ADMIN_LOGIN).url == "/admin/"
+
+
+def test_the_backend_logout_is_the_site_logout(client, staff):
+    client.force_login(staff)
+    response = client.post("/admin/logout/")
+
+    assert response.status_code == 200
+    assert "accounts/logged_out.html" in templates(response)
+    assert "_auth_user_id" not in client.session

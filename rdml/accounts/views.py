@@ -11,8 +11,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 class LogoutView(auth_views.LogoutView):
     """Asks first, like the admin's delete pages: GET confirms, POST logs out.
 
-    After logging out it shows "Logged out", as the stock admin does, instead
-    of following LOGOUT_REDIRECT_URL (which stays for the admin's own logout).
+    After logging out it shows "Logged out", as the stock admin does. The
+    backend's logout is this view too (rdml.admin.RDAdminSite.logout).
     """
 
     http_method_names = ["get", "post", "options"]

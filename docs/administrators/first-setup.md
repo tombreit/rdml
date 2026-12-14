@@ -68,7 +68,7 @@ Permissions decide what an administrator may do in the backend. Give them to gro
 
 RDML mirrors some LDAP groups as groups in the backend. It assigns no permissions by itself.
 
-1. Ask the operator for the names of the mirrored LDAP groups, e.g. `rdml-admins`.
+1. Ask the operator for the name of the administrators' LDAP group, e.g. `rdml-admins`.
 1. {menuselection}`Backend --> Accounts --> Groups`. A group appears at the first login of one of its members. You can also add it before, with exactly the LDAP group name.
 1. Assign the permissions: see [Group permissions](permissions.md#group-permissions).
 

@@ -61,9 +61,9 @@ Some settings live in the database instead, and the administrators change them i
 | `AUTH_LDAP_BIND_DN` | yes | The read-only account RDML binds with |
 | `AUTH_LDAP_BIND_PASSWORD` | yes | Its password |
 | `AUTH_LDAP_USERS_DN` | yes | Search base for users and groups, e.g. `cn=Users,dc=example,dc=org` |
-| `AUTH_LDAP_GROUP_STAFF` | yes | DN of the group whose members get *Staff status* (administrators) |
+| `AUTH_LDAP_GROUP_STAFF` | yes | DN of the group whose members get *Staff status*: the administrators' group, e.g. `cn=rdml-admins,cn=Users,dc=example,dc=org` |
 | `AUTH_LDAP_GROUP_SUPERUSERS` | yes | DN of the group whose members get *Staff status* and *Superuser status* |
-| `AUTH_LDAP_MIRROR_GROUPS_LIST` | yes | Names (CN) of LDAP groups that RDML mirrors as groups in the backend, e.g. `rdml-admins,rdml-editors`. May be empty. |
+| `AUTH_LDAP_MIRROR_GROUPS_LIST` | yes | Names (CN) of LDAP groups that RDML mirrors as groups in the backend, e.g. `rdml-admins`. Mirror the administrators' group: its group in the backend carries their permissions. |
 
 How RDML uses LDAP:
 
@@ -72,6 +72,8 @@ How RDML uses LDAP:
 - Names and email address come from `givenName`, `sn`, `mail`.
 - Unknown users are created at their first login only if they are in the staff or superuser group. Curators are added by the administrators first, in *My resources*. LDAP only checks the password. Code: `rdml/accounts/backends.py`.
 - *Staff status*, *Superuser status* and the mirrored groups are set again at every login.
+- Group membership counts only if it is direct. RDML does not follow groups inside groups.
+- One login for everybody, also for the backend: `/accounts/login/`. Users without *Staff status* who open a backend address land on *My resources*.
 - A mirrored group is created in the backend at the first login of one of its members. The administrators assign its permissions: see [Group permissions](../administrators/permissions.md#group-permissions).
 - LDAPS: Python checks the LDAP server's certificate against the system's CA bundle. It must contain the CA of the LDAP server. In a container: see [LDAPS with an institute CA](podman.md#ldaps-with-an-institute-ca).
 
