@@ -7,7 +7,7 @@
 __pycache__/
 .parcel-cache/
 *.egg-info/
-
+*.swp
 
 # Dependency directories
 node_modules/
