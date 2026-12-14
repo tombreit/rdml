@@ -3,6 +3,14 @@
 
 {% block object-tools-items %}
     {% if original.id %}
+        {# Same people as in the frontend: change permission or curator (ResourceBaseAdmin.has_change_permission). #}
+        {% if has_change_permission %}
+            <li>
+                <a class="btn-primary" href="{% url 'workspace:resource_edit' original.pk %}">
+                    &rarr; {% translate "Edit in My resources" %}
+                </a>
+            </li>
+        {% endif %}
         <li>
         {% if original.dataciteresource.doi %}
             <a 

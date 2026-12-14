@@ -74,6 +74,36 @@ def test_non_curator_cannot_open_resource(client, staff_user, resource):
     assert client.get(change_url(resource)).status_code == HttpResponseForbidden.status_code
 
 
+def frontend_url(resource):
+    return reverse("workspace:resource_edit", args=[resource.pk])
+
+
+@pytest.mark.django_db
+def test_administrator_gets_a_link_to_my_resources(client, staff_user, resource):
+    grant(staff_user, "research.change_researchresource")
+    client.force_login(staff_user)
+
+    assert frontend_url(resource) in client.get(change_url(resource)).content.decode()
+
+
+@pytest.mark.django_db
+def test_curator_gets_a_link_to_my_resources(client, curator, resource):
+    client.force_login(curator)
+
+    assert frontend_url(resource) in client.get(change_url(resource)).content.decode()
+
+
+@pytest.mark.django_db
+def test_view_only_user_gets_no_link_to_my_resources(client, staff_user, resource):
+    """In My resources only curators and users with the change permission open the resource."""
+    grant(staff_user, "research.view_researchresource")
+    client.force_login(staff_user)
+    response = client.get(change_url(resource))
+
+    assert response.status_code == 200
+    assert frontend_url(resource) not in response.content.decode()
+
+
 @pytest.mark.django_db
 def test_curator_without_view_permission_has_no_changelist(client, curator):
     client.force_login(curator)
