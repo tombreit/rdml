@@ -6,7 +6,13 @@
 {% block content %}
 <div class="ui-auth">
   <h1 class="ui-page-title">{% translate "Log in" %}</h1>
-  <p class="ui-lead">{% blocktranslate with host=request.get_host %}Research Data Management at {{ host }}. Use your institute email address and password.{% endblocktranslate %}</p>
+  <p class="ui-lead">
+    {% if uses_directory %}
+      {% blocktranslate with host=request.get_host %}Research Data Management at {{ host }}. Use your institute email address and password.{% endblocktranslate %}
+    {% else %}
+      {% blocktranslate with host=request.get_host %}Research Data Management at {{ host }}. Use your email address and your password for Research Data Management.{% endblocktranslate %}
+    {% endif %}
+  </p>
 
   {% if form.non_field_errors %}
     <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>
@@ -25,6 +31,10 @@
     </div>
     <button type="submit" class="btn btn-primary">{% translate "Log in" %}</button>
   </form>
+  {# Without LDAP, passwords are local: rdml.accounts.urls. #}
+  {% if not uses_directory %}
+    <p class="mt-3"><a href="{% url 'accounts:password_reset' %}">{% translate "Forgot your password, or never set one?" %}</a></p>
+  {% endif %}
   {# The data steward's address: Backend › Organization › Branding. #}
   <p class="ui-lead mt-3">
     {% if branding_data_steward_email %}

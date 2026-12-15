@@ -32,7 +32,7 @@ Rules:
 
 ## Test drive
 
-While *Test drive addresses* are set, **no curator and no data steward gets an email**. Every email goes to the test drive addresses instead. Everything else works as usual: notifications are listed in *My resources* and on the edit page.
+While *Test drive addresses* are set, **no curator and no data steward gets a notification email**. Every notification email goes to the test drive addresses instead. Only account emails, with a link to set a password, still go to the person: see below. Everything else works as usual: notifications are listed in *My resources* and on the edit page.
 
 :::{warning}
 Set the test drive addresses **right after the first deployment**, before anything else. The field starts empty, and empty means: emails go to their recipients. Creating a resource, adding a curator or registering a DOI sends emails at once.
@@ -43,8 +43,9 @@ Set the test drive addresses **right after the first deployment**, before anythi
   - above the text: whom it was meant for
   - no *Reply-To*: replies never reach the data steward
   - the header `X-RDML-Original-To` holds the recipient's address
-- *Deliveries* shows such an email as *Sent to the test drive*.
+- *Deliveries* shows such an email as *Sent to the test drive*, with the text the testers got.
 - The backend start page and the settings page warn while the test drive is on.
+- Account emails are not notifications. The email with the link to set a password always goes to the person, also during a test drive: the testers never get a link to someone else's account. So, without LDAP, a curator added during a test drive gets the email about the new account, but not the email about the resource. *Account emails* lists it as *Sent*.
 
 To go live: empty the field. Emails still waiting then go to their recipients. Emails sent during the test drive are **not** sent again.
 
@@ -107,16 +108,23 @@ Every day at 04:00 UTC (05:00 CET, 06:00 CEST), RDML fetches the *Project websit
 
 - *Notifications*: every notification, its recipient and the state of its email. Filter by kind, state, date.
 - *Deliveries*: every email and every attempt to send it, with the mail server's error.
+  - Once sent, a delivery shows the email as it went out: *Subject* and *Text*. During a test drive: as the testers got it.
+  - So you can check what a curator or the data steward was told. Search by subject, too.
+  - The text is personal data: names, addresses, titles. It is deleted with the notification, after a year.
+- *Account emails*: only without LDAP. Every email with a link to set a password: for a new account, and for *Forgot your password?*.
+  - To whom, which kind, when, and its state, with the mail server's error.
+  - **Never its text.** The link in it would let the reader set the person's password.
+  - Not a notification: never in *My resources*, never switched off, never sent to the test drive.
 
-| Delivery state | Meaning |
+| State | Meaning |
 |---|---|
 | *Pending* | Waiting for the task consumer. |
 | *Sent* | The mail server accepted it. RDML does not see later bounces. |
-| *Sent to the test drive* | Sent to the test drive addresses only. The recipient got nothing. |
+| *Sent to the test drive* | Deliveries only: sent to the test drive addresses only. The recipient got nothing. |
 | *Failed* | Given up. A temporary error is tried 3 more times, 15 minutes apart. A permanent error fails at once. |
-| *Skipped* | No address to send to, e.g. no data steward address. |
+| *Skipped* | Not sent. A delivery: no address to send to, e.g. no data steward address. An account email: the person has set a password meanwhile, or is deactivated. |
 
-- Action *Send failed deliveries again*: after the cause is fixed. Recorded in the delivery's *History*.
-- The backend start page shows the latest ten notifications. It warns about deliveries that failed in the last seven days, or are pending for over an hour. Then ask the operator: is the task consumer running?
+- Actions *Send failed deliveries again* and *Send failed account emails again*: after the cause is fixed. Recorded in its *History*. An account email sent again has a new link.
+- The backend start page shows the latest ten notifications. It warns about deliveries and account emails that failed in the last seven days, or are pending for over an hour. Then ask the operator: is the task consumer running?
 
-Old notifications: RDML deletes notifications older than a year (Sundays).
+Old notifications: RDML deletes notifications and account emails older than a year (Sundays).

@@ -9,8 +9,17 @@ for a login: same server, options and user search (``AUTH_LDAP_*``).
 """
 
 import ldap
+from django.conf import settings
 
 from .backends import LDAPBackend
+
+
+def uses_directory():
+    """Whether RDML uses the institute directory (``AUTH_LDAP=True``).
+
+    Without it, every account is local, with a password of its own.
+    """
+    return settings.AUTH_LDAP
 
 
 class DirectoryUnavailable(Exception):

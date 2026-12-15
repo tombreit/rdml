@@ -31,7 +31,7 @@ All of this happens in the browser: in *My resources* and in the backend. Instal
 | Register a DOI, update its metadata | DOI manager | [DOIs](dois.md) |
 | Send all DOI metadata again | backend | [DataCite batch update](dois.md#datacite-batch-update) |
 | Configure notifications and reminders | backend | [Notifications](notifications.md) |
-| Onboard and offboard administrators | backend, LDAP directory | [People](people.md) |
+| Onboard and offboard administrators | backend; with LDAP, also the LDAP directory | [People](people.md) |
 | Look up a permission | – | [Permissions](permissions.md) |
 
 ## *My resources* or backend?

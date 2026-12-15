@@ -85,6 +85,41 @@ def test_a_curator_email(resource, curator, steward, settings, mailoutbox):
     message.message()  # serializes: headers are valid
 
 
+def test_with_ldap_curators_log_in_with_the_institute_password(resource, curator, uses_directory, mailoutbox):
+    curator.set_unusable_password()
+    curator.save()
+
+    message = sent_email("curator_added", Recipient(user=curator), resource, mailoutbox)
+
+    assert "Log in with your institute email address and password" in message.body
+    assert "/accounts/reset/" not in message.body
+    assert_plain_text(message.body)
+
+
+def test_without_ldap_an_account_without_a_password_is_pointed_to_its_account_email(
+    resource, curator, no_directory, mailoutbox
+):
+    curator.set_unusable_password()
+    curator.save()
+
+    message = sent_email("curator_added", Recipient(user=curator), resource, mailoutbox)
+
+    # Never the link itself: during a test drive, the testers get this email.
+    assert "/accounts/reset/" not in message.body
+    assert "Your account has no password yet. Set one with the link in the\nseparate email" in message.body
+    assert '"Your new account: set your password"' in message.body
+    assert f"and open\nthe resource:\nhttps://example.com/workspace/resource/{resource.pk}/\n" in message.body
+    assert_plain_text(message.body)
+
+
+def test_without_ldap_an_account_with_a_password_gets_no_link(resource, curator, no_directory, mailoutbox):
+    message = sent_email("curator_added", Recipient(user=curator), resource, mailoutbox)
+
+    assert "/accounts/reset/" not in message.body
+    assert "Log in with your email address and your password for Research\nData Management" in message.body
+    assert_plain_text(message.body)
+
+
 def test_a_data_steward_email(resource, steward, mailoutbox):
     message = sent_email("resource_created", Recipient(email="steward@example.org"), resource, mailoutbox)
 

@@ -190,13 +190,15 @@ FAILED_RECENTLY = datetime.timedelta(days=7)
 
 
 class DeliveryQuerySet(models.QuerySet):
+    """For :py:class:`Delivery` and :py:class:`AccountEmail`: both have these statuses."""
+
     def failed_recently(self, now=None):
         now = now or timezone.now()
-        return self.filter(status=Delivery.Status.FAILED, updated__gte=now - FAILED_RECENTLY)
+        return self.filter(status=self.model.Status.FAILED, updated__gte=now - FAILED_RECENTLY)
 
     def stuck(self, now=None):
         now = now or timezone.now()
-        return self.filter(status=Delivery.Status.PENDING, updated__lt=now - STUCK_AFTER)
+        return self.filter(status=self.model.Status.PENDING, updated__lt=now - STUCK_AFTER)
 
 
 class Delivery(TimeStampedBaseModel, UUIDBaseModel):
@@ -226,6 +228,10 @@ class Delivery(TimeStampedBaseModel, UUIDBaseModel):
             "test drive addresses. Append-only."
         ),
     )
+    # The email as the mail server accepted it: during a test drive, as the
+    # testers got it. Deleted with the notification (RETENTION).
+    subject = models.TextField(blank=True, help_text="As sent; empty until sent.")
+    body = models.TextField(blank=True, help_text="As sent; empty until sent.")
 
     def __str__(self):
         return f"{self.get_channel_display()} to {self.notification.recipient_label}: {self.get_status_display()}"
@@ -236,6 +242,46 @@ class Delivery(TimeStampedBaseModel, UUIDBaseModel):
         constraints = [
             models.UniqueConstraint(fields=["notification", "channel"], name="delivery_once_per_channel"),
         ]
+
+
+class AccountEmail(TimeStampedBaseModel, UUIDBaseModel):
+    """One email with a link to set a password (rdml.accounts.passwords): to whom, when, and whether it went out.
+
+    No notification: never listed in *My resources*, never switched off, and
+    never sent to the test drive addresses. Its text is not stored, because the
+    link in it would let anyone who reads it set the person's password.
+    """
+
+    class Kind(models.TextChoices):
+        NEW_ACCOUNT = "new_account", _("New account: set your password")
+        PASSWORD_RESET = "password_reset", _("Forgot password: new link")
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        SENT = "sent", _("Sent")
+        FAILED = "failed", _("Failed")
+        SKIPPED = "skipped", _("Skipped")
+
+    objects = DeliveryQuerySet.as_manager()
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="account_emails")
+    recipient_email = models.EmailField(help_text="The address it goes to: the user's, when it was last tried.")
+    kind = models.CharField(max_length=30, choices=Kind.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    sent_at = models.DateTimeField(null=True, blank=True, help_text="When the mail server accepted it.")
+    last_error = models.TextField(blank=True)
+    attempt_log = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="One entry per attempt (and per skip): when, outcome, error, SMTP code, recipient. Append-only.",
+    )
+
+    def __str__(self):
+        return f"{self.get_kind_display()} to {self.recipient_email}: {self.get_status_display()}"
+
+    class Meta:
+        ordering = ["-created"]
 
 
 class LinkCheckQuerySet(models.QuerySet):

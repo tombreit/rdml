@@ -20,16 +20,20 @@ A user must pass every layer.
    - The operator sets them.
 1. **Login**
    - One login for everybody, also for the backend: {{ '[{0}/accounts/login/]({0}/accounts/login/)'.format(base_url) }}
-   - User name: the institute email address. LDAP (the institute directory) checks the password.
+   - User name: the email address.
+   - Password: with LDAP, the institute password. LDAP (the institute directory) checks it. Without LDAP, a password of its own: the person sets it with a link that RDML emails. The operator decides whether RDML uses LDAP: see [LDAP](../operators/configuration.md#ldap).
    - May log in: users that RDML knows and that are *Active*.
-   - Unknown users: RDML creates them at their first login only if they are in the LDAP staff or superuser group (administrators). Everybody else must first be added as a curator: see [Onboard a curator](people.md#onboard-a-curator).
-1. **LDAP groups → user flags**, set at every login:
-   - LDAP staff group: *Staff status* (may open the backend)
-   - LDAP superuser group: *Staff status* and *Superuser status*
-   - neither: no flags. Curators need no LDAP group.
-   - Changes by hand are overwritten at the next login. *Active* is not: RDML manages it, see [Offboard a person](people.md#offboard-a-person).
+   - Unknown users: with LDAP, RDML creates them at their first login only if they are in the LDAP staff or superuser group (administrators). Everybody else must first be added as a curator: see [Onboard a curator](people.md#onboard-a-curator).
+1. **User flags**
+   - With LDAP, RDML sets them from LDAP groups at every login:
+     - LDAP staff group: *Staff status* (may open the backend)
+     - LDAP superuser group: *Staff status* and *Superuser status*
+     - neither: no flags. Curators need no LDAP group.
+     - Changes by hand are overwritten at the next login. *Active* is not: RDML manages it, see [Offboard a person](people.md#offboard-a-person).
+   - Without LDAP, a superuser sets *Staff status* and *Superuser status* by hand: {menuselection}`Backend --> Accounts --> Users`.
 1. **Groups → permissions**
-   - RDML mirrors some LDAP groups as groups in the backend. The operator chooses which. Membership is updated at every login.
+   - With LDAP, RDML mirrors some LDAP groups as groups in the backend. The operator chooses which. Membership is updated at every login.
+   - Without LDAP, a superuser creates the groups and adds their members by hand.
    - You assign permissions to these groups: {menuselection}`Backend --> Accounts --> Groups`. See [Group permissions](#group-permissions).
 1. **Curators**, per research resource
    - A curator may edit this research resource in *My resources*. No permission and no staff status needed.
@@ -40,15 +44,16 @@ A user must pass every layer.
 
 ## Roles
 
-| Role | LDAP group | Group in the backend |
-|---|---|---|
-| *Curator* | none | none |
-| *Administrator* | LDAP staff group, e.g. `rdml-admins` | `rdml-admins` |
-| *Superuser* | LDAP superuser group | – |
+| Role | With LDAP | Without LDAP | Group in the backend |
+|---|---|---|---|
+| *Curator* | no LDAP group | no flags | none |
+| *Administrator* | LDAP staff group, e.g. `rdml-admins` | *Staff status*, set by hand | `rdml-admins` |
+| *Superuser* | LDAP superuser group | *Superuser status*, set by hand | – |
 
-- One LDAP group for the administrators. It is the LDAP staff group, and RDML mirrors it: its group in the backend carries the permissions.
-- The group names are examples. They must match the LDAP group names that RDML mirrors.
-- The operator configures the LDAP staff group, the superuser group and the mirrored groups: see [LDAP settings](../operators/configuration.md#ldap).
+- One group in the backend for the administrators. It carries their permissions.
+- With LDAP, it is the LDAP staff group, and RDML mirrors it. The group names are examples. They must match the LDAP group names that RDML mirrors.
+- With LDAP, the operator configures the LDAP staff group, the superuser group and the mirrored groups: see [LDAP settings](../operators/configuration.md#ldap).
+- Without LDAP, a superuser creates the group, e.g. `rdml-admins`, and adds the administrators to it. See [Onboard an administrator](people.md#onboard-an-administrator).
 
 ## Group permissions
 
@@ -70,7 +75,8 @@ Curators need none of these permissions.
   - doimanager | datacite resource | Can register and update DOI records
   - doimanager | datacite batch run | Can run DataCite batch metadata updates
   - notifications | notification | Can view
-  - notifications | delivery | Can view, change (for *Send failed deliveries again*)
+  - notifications | delivery | Can view, change (for *Send failed deliveries again*). *Can view* also shows the text of every email.
+  - notifications | account email | Can view, change (for *Send failed account emails again*)
   - notifications | notification settings | Can configure notifications and recommended fields
 
 ## Curators in *My resources*

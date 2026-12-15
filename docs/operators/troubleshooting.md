@@ -41,12 +41,13 @@ The worker starts only when the database schema is current. `rdml-app` migrates 
 | Cause | Check |
 |---|---|
 | Not in an allowed network | `RDML_EDIT_ALLOWED_IP_RANGES` and `RDML_PROXY_COUNT`, see [X-Forwarded-For](reverse-proxy.md#x-forwarded-for) |
-| A curator not added yet | Only administrators are created at their first login. Curators must be added in *My resources* first. |
+| A curator not added yet | Curators must be added in *My resources* first. With LDAP, only administrators are created at their first login. |
+| Without LDAP: no password set yet | The person uses the link in their email, or *Forgot your password, or never set one?* on the login page. See [Without LDAP](configuration.md#without-ldap). |
 | *Active* unchecked | *Backend › Accounts › Users* |
 | Wrong user name | The email address, not the account name |
-| LDAP not reachable, or its certificate not trusted | The logs: django-auth-ldap logs warnings. The CA bundle must trust the LDAP server's CA, see [LDAPS with an institute CA](podman.md#ldaps-with-an-institute-ca). |
+| With LDAP: LDAP not reachable, or its certificate not trusted | The logs: django-auth-ldap logs warnings. The CA bundle must trust the LDAP server's CA, see [LDAPS with an institute CA](podman.md#ldaps-with-an-institute-ca). |
 
-The login takes several seconds? RDML asks LDAP first. A slow or unreachable LDAP server delays every login, also of local users.
+The login takes several seconds? With LDAP, RDML asks LDAP first. A slow or unreachable LDAP server delays every login, also of local users.
 
 ## Emails are not sent
 
@@ -56,9 +57,11 @@ The login takes several seconds? RDML asks LDAP first. A slow or unreachable LDA
 | `DEBUG=True` | Emails go to the console of the task consumer |
 | Test drive is on | *Backend › Notifications › Notification settings*: the backend warns |
 | No data steward address | *Backend › Organization › Branding* |
-| The mail server refuses | *Backend › Notifications › Deliveries*: the error of each attempt |
+| The mail server refuses | *Backend › Notifications › Deliveries*, and *Account emails*: the error of each attempt |
 
-After a fix, the administrators queue failed emails again: *Send failed deliveries again*.
+The same causes hold for account emails: the links to set a password, without LDAP.
+
+After a fix, the administrators queue failed emails again: *Send failed deliveries again*, *Send failed account emails again*.
 
 ## A DataCite batch run stays *Pending*
 

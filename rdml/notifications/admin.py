@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-"""The administrators' side of the notifications: settings, the log, every delivery attempt."""
+"""The administrators' side of the notifications: settings, the log, every delivery attempt, account emails."""
 
 import json
 
@@ -20,21 +20,23 @@ from django.utils.translation import ngettext
 from . import jobs, reminders, services
 from .emails import data_steward_email
 from .kinds import KINDS, kind_choices
-from .models import Delivery, LinkCheck, Notification, NotificationSettings, split_addresses
+from .models import AccountEmail, Delivery, LinkCheck, Notification, NotificationSettings, split_addresses
 
 CONFIGURE_PERMISSION = "notifications.configure_notifications"
 VIEW_PERMISSION = "notifications.view_notification"
 
 
 def _pre(data):
-    return format_html(
-        '<pre style="white-space: pre-wrap; max-height: 40em; overflow: auto;">{}</pre>',
-        json.dumps(data, indent=2, ensure_ascii=False),
-    )
+    return _pre_text(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def _pre_text(text):
+    """Plain text as it is, escaped."""
+    return format_html('<pre style="white-space: pre-wrap; max-height: 40em; overflow: auto;">{}</pre>', text)
 
 
 def delivery_warnings():
-    """Failed deliveries of the last days, and pending ones the consumer has not picked up."""
+    """Failed deliveries and account emails of the last days, and pending ones the consumer has not picked up."""
     changelist = reverse("admin:notifications_delivery_changelist")
     warnings = []
     if failed := Delivery.objects.failed_recently().count():
@@ -64,6 +66,35 @@ def delivery_warnings():
                 % {"count": stuck},
                 changelist,
                 _("Show pending deliveries"),
+            )
+        )
+    changelist = reverse("admin:notifications_accountemail_changelist")
+    if failed := AccountEmail.objects.failed_recently().count():
+        warnings.append(
+            format_html(
+                '{} <a href="{}?status__exact=failed">{}</a>',
+                ngettext(
+                    "%(count)d account email failed in the last 7 days: someone did not get their link.",
+                    "%(count)d account emails failed in the last 7 days: people did not get their link.",
+                    failed,
+                )
+                % {"count": failed},
+                changelist,
+                _("Show failed account emails"),
+            )
+        )
+    if stuck := AccountEmail.objects.stuck().count():
+        warnings.append(
+            format_html(
+                '{} <a href="{}?status__exact=pending">{}</a>',
+                ngettext(
+                    "%(count)d account email has been pending for over an hour: is the task consumer running?",
+                    "%(count)d account emails have been pending for over an hour: is the task consumer running?",
+                    stuck,
+                )
+                % {"count": stuck},
+                changelist,
+                _("Show pending account emails"),
             )
         )
     return warnings
@@ -255,10 +286,10 @@ class ReadOnlyAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
-    def _send_again(self, request, deliveries):
-        queued = services.send_again(deliveries)
-        for delivery in queued:
-            self.log_change(request, delivery, "Queued again: Send failed deliveries again.")
+    def _send_again(self, request, records):
+        queued = services.send_again(records)
+        for record in queued:
+            self.log_change(request, record, "Queued again: Send failed deliveries again.")
         count = len(queued)
         self.message_user(
             request,
@@ -326,9 +357,19 @@ class NotificationAdmin(ReadOnlyAdmin):
 
 @admin.register(Delivery)
 class DeliveryAdmin(ReadOnlyAdmin):
-    list_display = ("created", "kind", "recipient", "channel", "status", "attempts", "sent_at", "short_error")
+    list_display = (
+        "created",
+        "kind",
+        "recipient",
+        "channel",
+        "status",
+        "attempts",
+        "sent_at",
+        "subject",
+        "short_error",
+    )
     list_filter = ("status", "channel", "notification__kind", "created")
-    search_fields = ("notification__recipient_email", "notification__resource__title_en", "last_error")
+    search_fields = ("notification__recipient_email", "notification__resource__title_en", "subject", "last_error")
     fields = (
         "notification",
         "channel",
@@ -337,6 +378,8 @@ class DeliveryAdmin(ReadOnlyAdmin):
         "sent_at",
         "created",
         "updated",
+        "subject",
+        "body_formatted",
         "last_error",
         "attempt_log_formatted",
     )
@@ -359,6 +402,11 @@ class DeliveryAdmin(ReadOnlyAdmin):
     def short_error(self, obj):
         return Truncator(obj.last_error).chars(80)
 
+    @admin.display(description=_("Text"))
+    def body_formatted(self, obj):
+        """The text as sent; during a test drive, as the testers got it."""
+        return _pre_text(obj.body) if obj.body else "–"
+
     @admin.display(description=_("Attempts (log)"))
     def attempt_log_formatted(self, obj):
         return _pre(obj.attempt_log)
@@ -366,3 +414,53 @@ class DeliveryAdmin(ReadOnlyAdmin):
     @admin.action(description=_("Send failed deliveries again"), permissions=["change"])
     def send_again(self, request, queryset):
         self._send_again(request, queryset)
+
+
+@admin.register(AccountEmail)
+class AccountEmailAdmin(ReadOnlyAdmin):
+    """Emails with a link to set a password: to whom, when, whether sent. Never their text: the link opens the
+    account."""
+
+    list_display = ("created", "kind", "recipient_email", "status", "attempts", "sent_at", "short_error")
+    list_filter = ("status", "kind", "created")
+    search_fields = ("recipient_email", "last_error")
+    fields = (
+        "kind",
+        "user",
+        "recipient_email",
+        "status",
+        "attempts",
+        "sent_at",
+        "created",
+        "updated",
+        "last_error",
+        "attempt_log_formatted",
+    )
+    readonly_fields = fields
+    actions = ["send_again"]
+
+    @admin.display(description=_("Last error"))
+    def short_error(self, obj):
+        return Truncator(obj.last_error).chars(80)
+
+    @admin.display(description=_("Attempts (log)"))
+    def attempt_log_formatted(self, obj):
+        return _pre(obj.attempt_log)
+
+    @admin.action(description=_("Send failed account emails again"), permissions=["change"])
+    def send_again(self, request, queryset):
+        """With a new link: it is made when sending."""
+        queued = services.send_again(queryset)
+        for account_email in queued:
+            self.log_change(request, account_email, "Queued again: Send failed account emails again.")
+        count = len(queued)
+        self.message_user(
+            request,
+            ngettext(
+                "%(count)d failed account email queued again.",
+                "%(count)d failed account emails queued again.",
+                count,
+            )
+            % {"count": count},
+            messages.SUCCESS if count else messages.INFO,
+        )

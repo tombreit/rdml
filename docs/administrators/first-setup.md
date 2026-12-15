@@ -64,13 +64,20 @@ Only one configuration is active. Saving an active one deactivates the others. T
 
 ## 5. Groups and permissions
 
-Permissions decide what an administrator may do in the backend. Give them to groups, not to single persons: a new colleague in the LDAP group then gets them at the first login.
+Permissions decide what an administrator may do in the backend. Give them to groups, not to single persons: a new colleague then only joins the group.
 
-RDML mirrors some LDAP groups as groups in the backend. It assigns no permissions by itself.
+RDML assigns no permissions by itself.
+
+With LDAP, RDML mirrors some LDAP groups as groups in the backend:
 
 1. Ask the operator for the name of the administrators' LDAP group, e.g. `rdml-admins`.
 1. {menuselection}`Backend --> Accounts --> Groups`. A group appears at the first login of one of its members. You can also add it before, with exactly the LDAP group name.
 1. Assign the permissions: see [Group permissions](permissions.md#group-permissions).
+
+Without LDAP, you create the group yourself:
+
+1. {menuselection}`Backend --> Accounts --> Groups --> Add`: a name, e.g. `rdml-admins`, and the permissions: see [Group permissions](permissions.md#group-permissions).
+1. Add the administrators: see [Onboard an administrator](people.md#without-ldap).
 
 ## 6. Organizations, units, persons, vocabularies
 
@@ -98,4 +105,4 @@ See [Settings](notifications.md#settings).
 - [ ] Switch the DataCite configuration to `PROD`.
 - [ ] Empty *Test drive addresses*. Now emails go to their recipients.
 - [ ] Switch on reminders: see [Reminders](notifications.md#reminders).
-- [ ] Check {menuselection}`Backend --> Notifications --> Deliveries` every day for failed emails. A failed email means: a curator did not get a message.
+- [ ] Check {menuselection}`Backend --> Notifications --> Deliveries` every day for failed emails. A failed email means: a curator did not get a message. Without LDAP, check *Account emails* too: a failed one means someone did not get the link to set their password.

@@ -20,7 +20,7 @@ A web application for the metadata of research projects. Researchers maintain th
 - **DOIs** through the DataCite REST API, in [DataCite Metadata Schema 4.7](https://datacite-metadata-schema.readthedocs.io/en/4.7/): register, change the state, update the metadata, batch updates.
 - **Landing pages**: a public page for every published research resource. Its DOI points there.
 - **Notifications** by email and in the app: new curators, DOI registered, reminders, unreachable links, embargo ending.
-- **Login** against LDAP / Active Directory. Editing works only from allowed networks.
+- **Login** with local accounts, or against LDAP / Active Directory. Editing works only from allowed networks.
 - **Branding**: name, logos and contact address of the institution.
 
 ## Screenshots
@@ -60,7 +60,7 @@ flowchart LR
     caddy --> app["Django + gunicorn<br/>frontend · My resources · backend · docs"]
     app --- db[("SQLite<br/>data + task queue")]
     worker["Huey worker<br/>emails · batch runs · scheduled jobs"] --- db
-    app --> ldap[("LDAP / AD")]
+    app -.-> ldap[("LDAP / AD<br/>optional")]
     app --> datacite["DataCite REST API"]
     worker --> datacite
     worker --> smtp["SMTP"]

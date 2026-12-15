@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}You were added as a curator of a research resource in Research
+Data Management at {{ domain }}, and now have an account there.
+You log in with your email address: {{ email }}{% endblocktranslate %}
+
+{% translate "First, set your password here:" %}
+{{ protocol }}://{{ domain }}{% url "accounts:password_reset_confirm" uidb64=uid token=token %}
+
+{% blocktranslate with days=link_days %}The link works once, and for {{ days }} days. After that, use
+"Forgot your password, or never set one?" on the login page.{% endblocktranslate %}
+{% endautoescape %}

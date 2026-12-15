@@ -99,7 +99,7 @@ Then open <http://127.0.0.1:8080/accounts/login/>, and [hand over to the adminis
 
 ## LDAPS with an institute CA
 
-The image trusts the usual public CAs (Mozilla bundle). Is the LDAP server's certificate from another CA, e.g. the institute's? Then mount a CA bundle that contains it, into `rdml-app` and `rdml-worker`:
+Only with LDAP (`AUTH_LDAP=True`). The image trusts the usual public CAs (Mozilla bundle). Is the LDAP server's certificate from another CA, e.g. the institute's? Then mount a CA bundle that contains it, into `rdml-app` and `rdml-worker`:
 
 ```bash
 --volume /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro

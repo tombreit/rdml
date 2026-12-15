@@ -12,7 +12,10 @@ from django_auth_ldap.backend import _LDAPUser
 
 from rdml.accounts.backends import LDAPBackend
 
-pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("allow_localhost", "plain_static_storage")]
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("uses_directory", "allow_localhost", "plain_static_storage"),
+]
 
 BACKEND = "rdml.accounts.backends.LDAPBackend"
 

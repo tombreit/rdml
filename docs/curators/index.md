@@ -21,16 +21,21 @@ You edit your records in *My resources*. The edit page explains each section, an
 ## Get access
 
 1. Ask the Research Data Management administrators for access. Tell them which research resources you curate.
-1. They add you as a {term}`curator`, with your institute email address.
-1. Research Data Management emails you a link to your research resource.
+1. They add you as a {term}`curator`, with your email address.
+1. Research Data Management emails you a link to your research resource. It also says which password you use: see [Log in](#log-in).
 
 Research Data Management accepts logins only from the institute's network. From outside, connect through the VPN first. Allowed IP address ranges: {{ ip_ranges_allowed }}
 
 ## Log in
 
 1. Open {{ '[{0}/accounts/login/]({0}/accounts/login/)'.format(base_url) }}.
-1. Enter your institute email address and your institute password. There is no separate password for Research Data Management.
+1. Enter your email address and your password.
 1. You see *My resources*: the research resources you curate, and your notifications.
+
+Which password? The email that added you as a curator says it:
+
+- Your institute password, if Research Data Management uses the institute directory. Then the login page asks for your institute email address and password.
+- Otherwise a password of its own, for Research Data Management only. A new account gets an email with a link to set it. The link works once, and for a few days. Later, use *Forgot your password, or never set one?* on the login page.
 
 To log out: click your name in the top right corner › {guilabel}`Log out`. Research Data Management asks once more before it logs you out.
 

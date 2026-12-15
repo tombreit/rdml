@@ -8,6 +8,21 @@ The list in the app (*My resources*, the admin) is not a channel: the
 :py:class:`~rdml.notifications.models.Notification` row is the inbox.
 """
 
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Sent:
+    """What a channel sent: kept on the delivery, for the administrators.
+
+    :param redirected_to: The test drive addresses it went to instead of the
+        recipient (D20); empty if it went to the recipient.
+    """
+
+    subject: str
+    body: str
+    redirected_to: list = field(default_factory=list)
+
 
 class Channel:
     key = ""
@@ -20,8 +35,7 @@ class Channel:
     def send(self, notification):
         """Send ``notification``; raises on failure (see ``services.classify``).
 
-        :return: The test drive addresses it went to instead of the recipient
-            (D20), or an empty list if it went to the recipient.
+        :return: A :py:class:`Sent`.
         """
         raise NotImplementedError
 
@@ -29,7 +43,7 @@ class Channel:
 class EmailChannel(Channel):
     key = "email"
     label = "Email"
-    # settings.MAILERS: its own alias, with a timeout (PLANS/notifications.md, §9.2).
+    # settings.MAILERS: its own alias, errors raise (PLANS/notifications.md, §9.2).
     mailer = "notifications"
 
     def skip_reason(self, notification):
@@ -45,8 +59,9 @@ class EmailChannel(Channel):
 
         # Read when sending: a test drive started or ended applies to queued emails too.
         redirect_to = NotificationSettings.load().test_drive_recipients()
-        build_message(notification, redirect_to=redirect_to).send(using=self.mailer)
-        return redirect_to
+        message = build_message(notification, redirect_to=redirect_to)
+        message.send(using=self.mailer)
+        return Sent(subject=message.subject, body=message.body, redirected_to=redirect_to)
 
 
 CHANNELS = {channel.key: channel for channel in (EmailChannel(),)}

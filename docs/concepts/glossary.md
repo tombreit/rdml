@@ -70,7 +70,7 @@ Superuser
   A user with every permission, including deleting research resources.
 
 Test drive
-  A mode for notifications. All emails go to test addresses, not to the real recipients. See [Test drive](../administrators/notifications.md#test-drive).
+  A mode for notifications. All notification emails go to test addresses, not to the real recipients. Account emails, with a link to set a password, still go to the person. See [Test drive](../administrators/notifications.md#test-drive).
 
 Tombstone page
   Planned: a page for a DOI whose research resource is withdrawn.

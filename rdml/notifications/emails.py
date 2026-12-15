@@ -25,6 +25,8 @@ from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from ..accounts.directory import uses_directory
+
 # The standard signature delimiter: dash, dash, space. Built here, not in a
 # template, where an editor might strip the trailing space.
 SIGNATURE_DELIMITER = "-- "
@@ -83,6 +85,11 @@ def email_context(notification):
         "settings_url": absolute_url(reverse("admin:notifications_notificationsettings_changelist")),
         # As ips_allowed_all in core/middleware.py, but read when rendering.
         "network_restricted": settings.RDML_EDIT_ALLOWED_IP_RANGES != ["*"],
+        "uses_directory": uses_directory(),
+        # Without LDAP, an account without a password yet. Never a link to set
+        # one here: a test drive would hand it to the testers. The account
+        # email has it (rdml.accounts.passwords).
+        "needs_password": user is not None and not uses_directory() and not user.has_usable_password(),
     }
     if resource is not None:
         context.update(

@@ -20,15 +20,22 @@ def deliver_notification(delivery_id, task=None):
     services.deliver(delivery_id, final_attempt=task is None or task.retries == 0)
 
 
+@db_task(retries=RETRIES, retry_delay=RETRY_DELAY, context=True)
+def deliver_account_email(account_email_id, task=None):
+    """Send one account email, see :py:func:`services.deliver_account_email`."""
+    services.deliver_account_email(account_email_id, final_attempt=task is None or task.retries == 0)
+
+
 @on_startup()
 def requeue_pending_deliveries():
-    """Deliveries still pending when the consumer starts were cut off or never queued."""
+    """Deliveries and account emails still pending when the consumer starts were cut off or never queued."""
     services.requeue_pending()
 
 
 @db_periodic_task(crontab(day_of_week="0", hour="5", minute="0"))
 def purge_notifications():
-    """Weekly (Sunday 05:00 UTC): delete notifications older than a year, see :py:func:`services.purge`."""
+    """Weekly (Sunday 05:00 UTC): delete notifications and account emails older than a year, see
+    :py:func:`services.purge`."""
     services.purge()
 
 

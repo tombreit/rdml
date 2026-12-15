@@ -40,7 +40,7 @@ External services:
 
 | Service | Used for | Needed |
 |---|---|---|
-| LDAP / Active Directory | Login: password check, names, groups | for logins of institute users. Local users (`createsuperuser`) log in without it. |
+| LDAP / Active Directory | Login with the institute password; names and groups | optional, with `AUTH_LDAP=True`. Without it, every account is local, with a password of its own. See [LDAP](configuration.md#ldap). |
 | SMTP server | Notification emails, error reports to `ADMINS` | yes; the console with `DEBUG=True` |
 | DataCite REST API | Register DOIs, send metadata | for DOIs |
 | Project websites | The daily link check fetches them | – |
@@ -66,10 +66,10 @@ The other pages apply to every installation method:
 ## Requirements
 
 - Python 3.12 or later, or Podman for the container image
-- an LDAP server, a read-only bind account, and the LDAP groups for administrators
 - an SMTP server that accepts mail from RDML
 - a DataCite repository account, for the TEST or the PROD instance
 - optional: the IP address ranges that may use the login, *My resources* and the backend. Without them, all addresses may.
+- optional: an LDAP server, a read-only bind account, and the LDAP groups for administrators. Without LDAP, people log in with local accounts: see [Without LDAP](configuration.md#without-ldap).
 
 ## Hand over to the administrators
 
@@ -77,7 +77,7 @@ After the installation, give the administrators:
 
 - the address of the installation
 - the superuser login (`createsuperuser`), or their membership in the LDAP superuser group
-- the names of the mirrored LDAP groups (`AUTH_LDAP_MIRROR_GROUPS_LIST`)
+- with LDAP: the names of the mirrored LDAP groups (`AUTH_LDAP_MIRROR_GROUPS_LIST`)
 - the DataCite repository account
 
 Then they follow [First setup](../administrators/first-setup.md). **The test drive comes first**: until it is on, RDML sends emails to real recipients.

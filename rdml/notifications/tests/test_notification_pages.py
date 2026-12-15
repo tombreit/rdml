@@ -219,6 +219,29 @@ def test_the_log_is_read_only(client, staff, curator, resource):
     assert client.get(reverse("admin:notifications_delivery_changelist")).status_code == 200
 
 
+def test_a_delivery_shows_its_text_as_sent(client, staff, steward, resource):
+    grant(staff, "view_delivery")
+    client.force_login(staff)
+    resource.title_en = "Panel <b>one</b>"
+    resource.save()
+    (notification,) = services.notify(
+        "resource_created",
+        recipients=[Recipient(email="steward@example.org")],
+        key="k",
+        resource=resource,
+        context={"title": resource.title_en, "actor": "Mona Manager"},
+    )
+    delivery = services.deliver(notification.deliveries.get().pk)
+
+    changelist = client.get(reverse("admin:notifications_delivery_changelist")).content.decode()
+    detail = client.get(reverse("admin:notifications_delivery_change", args=[delivery.pk])).content.decode()
+
+    assert "Panel &lt;b&gt;one&lt;/b&gt;" in changelist  # the subject
+    assert "<pre" in detail
+    assert "Panel &lt;b&gt;one&lt;/b&gt;" in detail
+    assert "Panel <b>one</b>" not in detail  # escaped
+
+
 def test_send_again_queues_failed_deliveries_and_records_it(
     client, staff, steward, resource, monkeypatch, send_notifications, mailoutbox
 ):

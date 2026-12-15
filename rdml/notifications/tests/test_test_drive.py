@@ -92,6 +92,8 @@ def test_curators_emails_go_to_the_test_drive_only(
     assert delivery.status == Delivery.Status.REDIRECTED
     assert delivery.get_status_display() == "Sent to the test drive"
     assert delivery.sent_at is not None
+    # The text the testers got: tagged, with whom it was meant for.
+    assert (delivery.subject, delivery.body) == (message.subject, message.body)
     (entry,) = delivery.attempt_log
     assert (entry["outcome"], entry["recipient"], entry["redirected_to"]) == (
         "redirected",

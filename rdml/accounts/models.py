@@ -9,6 +9,18 @@ from django.utils.translation import gettext_lazy as _
 
 
 class CustomUserManager(BaseUserManager):
+    def get_by_natural_key(self, username):
+        """The user with this email address, in any case: the login with a local password (``ModelBackend``).
+
+        People type their address as they like; RDML stores it as it was
+        first typed. The LDAP login and the curators field ignore case, too.
+        """
+        try:
+            return self.get(email__iexact=username)
+        except self.model.MultipleObjectsReturned:
+            # Two accounts that differ only in case: only the exact one.
+            return self.get(email=username)
+
     def create_user(self, email, password=None):
         """
         Creates and saves a User with the given email, date of

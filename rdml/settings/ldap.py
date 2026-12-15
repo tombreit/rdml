@@ -2,7 +2,8 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
-# ldap/ad auth
+# ldap/ad auth, only with AUTH_LDAP=True (settings/__init__.py). Then every
+# value below is required.
 # see: http://django-auth-ldap.readthedocs.io/en/latest/index.html
 
 import logging

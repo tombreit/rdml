@@ -28,9 +28,9 @@ Needs the permission `research | research resource | Can add`.
 RDML emails the curators and the data steward. The research resource is not public.
 
 :::{figure} /_static/rdml-workspace-new.png
-:alt: The page New research resource: title, short identifier, publisher, organizational unit, and the curators field offering to add an email address from the institute directory
+:alt: The page New research resource: title, short identifier, publisher, organizational unit, and the curators field offering to add an email address as a new curator
 
-*New research resource*: a curator who has never logged in is added with their institute email address.
+*New research resource*: a curator without an account is added with their email address.
 :::
 
 ## Publish a research resource

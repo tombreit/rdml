@@ -55,17 +55,23 @@ Some settings live in the database instead, and the administrators change them i
 
 ### LDAP
 
+LDAP is optional:
+
+- With LDAP, people log in with their institute email address and password.
+- Without LDAP, every account is local, with a password of its own. See [Without LDAP](#without-ldap).
+
 | Variable | Required | Meaning |
 |---|---|---|
-| `AUTH_LDAP_SERVER_URI` | yes | e.g. `ldaps://dc.example.org` |
-| `AUTH_LDAP_BIND_DN` | yes | The read-only account RDML binds with |
-| `AUTH_LDAP_BIND_PASSWORD` | yes | Its password |
-| `AUTH_LDAP_USERS_DN` | yes | Search base for users and groups, e.g. `cn=Users,dc=example,dc=org` |
-| `AUTH_LDAP_GROUP_STAFF` | yes | DN of the group whose members get *Staff status*: the administrators' group, e.g. `cn=rdml-admins,cn=Users,dc=example,dc=org` |
-| `AUTH_LDAP_GROUP_SUPERUSERS` | yes | DN of the group whose members get *Staff status* and *Superuser status* |
-| `AUTH_LDAP_MIRROR_GROUPS_LIST` | yes | Names (CN) of LDAP groups that RDML mirrors as groups in the backend, e.g. `rdml-admins`. Mirror the administrators' group: its group in the backend carries their permissions. |
+| `AUTH_LDAP` | no | `True`: logins against LDAP / Active Directory. Default `False`: local accounts. RDML reads the variables below only with `True`. |
+| `AUTH_LDAP_SERVER_URI` | with LDAP | e.g. `ldaps://dc.example.org` |
+| `AUTH_LDAP_BIND_DN` | with LDAP | The read-only account RDML binds with |
+| `AUTH_LDAP_BIND_PASSWORD` | with LDAP | Its password |
+| `AUTH_LDAP_USERS_DN` | with LDAP | Search base for users and groups, e.g. `cn=Users,dc=example,dc=org` |
+| `AUTH_LDAP_GROUP_STAFF` | with LDAP | DN of the group whose members get *Staff status*: the administrators' group, e.g. `cn=rdml-admins,cn=Users,dc=example,dc=org` |
+| `AUTH_LDAP_GROUP_SUPERUSERS` | with LDAP | DN of the group whose members get *Staff status* and *Superuser status* |
+| `AUTH_LDAP_MIRROR_GROUPS_LIST` | with LDAP | Names (CN) of LDAP groups that RDML mirrors as groups in the backend, e.g. `rdml-admins`. Mirror the administrators' group: its group in the backend carries their permissions. |
 
-How RDML uses LDAP:
+How RDML uses LDAP, with `AUTH_LDAP=True`:
 
 - The directory is Active Directory: groups are `objectClass=group`, members in `member`.
 - User name at login: the email address. RDML searches `(mail=<email address>)` under `AUTH_LDAP_USERS_DN`.
@@ -76,6 +82,27 @@ How RDML uses LDAP:
 - One login for everybody, also for the backend: `/accounts/login/`. Users without *Staff status* who open a backend address land on *My resources*.
 - A mirrored group is created in the backend at the first login of one of its members. The administrators assign its permissions: see [Group permissions](../administrators/permissions.md#group-permissions).
 - LDAPS: Python checks the LDAP server's certificate against the system's CA bundle. It must contain the CA of the LDAP server. In a container: see [LDAPS with an institute CA](podman.md#ldaps-with-an-institute-ca).
+
+### Without LDAP
+
+With `AUTH_LDAP=False`, the default:
+
+- Every account is local: an email address and a password of its own. RDML stores only a hash of the password.
+- Curators: an administrator adds them with their email address, in *My resources*. RDML creates the account, and emails the person a link to set their password. This is an email of its own, not the notification about the research resource.
+- Administrators: their accounts are created in the backend, with *Staff status* and the administrators' group set by hand. See [Onboard an administrator](../administrators/people.md#onboard-an-administrator).
+- A forgotten password, or a link that no longer works: the login page has the link *Forgot your password, or never set one?*. RDML then emails a new link.
+  - At most one such email per person every 5 minutes. Further requests meanwhile send nothing, so a script cannot flood a mailbox.
+  - The page looks the same, whether the address has an account or not.
+- A link works once, and for 3 days (Django's `PASSWORD_RESET_TIMEOUT`).
+- The email address at the login is not case-sensitive.
+- The task consumer sends these account emails (for a new account, and for *Forgot your password?*), like the notifications:
+  - A temporary error is tried 3 more times, 15 minutes apart. If all fail, RDML logs an error, mailed to `ADMINS`.
+  - The page does not wait for the mail server.
+  - The administrators see them in {menuselection}`Backend --> Notifications --> Account emails`: to whom, when, and whether they were sent. Never their text: the link in it would open the account.
+- Account emails always go to the person, also during a test drive of the notifications. The test drive addresses never get a link to set a password.
+- Like the login, these pages work only from the allowed networks: `RDML_EDIT_ALLOWED_IP_RANGES`.
+- With LDAP, these pages do not exist. A local password would otherwise let in an account that the directory has disabled.
+- Switching to LDAP later (`AUTH_LDAP=True`): passwords set until then keep working. With LDAP, RDML checks the directory first, then local passwords. So someone the directory has disabled could still log in with their old local password. Deactivate people who leave in RDML as well: see [Offboard a person](../administrators/people.md#offboard-a-person).
 
 ### Development and special cases
 
@@ -93,7 +120,7 @@ How RDML uses LDAP:
 
 - prints emails to the console (of the task consumer, or of the web process with `HUEY_IMMEDIATE=True`) instead of sending them
 - adds the Django debug toolbar
-- logs every LDAP lookup
+- with LDAP: logs every LDAP lookup
 - switches off the HTTPS redirect by default
 
 ## Build arguments

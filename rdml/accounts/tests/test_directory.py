@@ -17,6 +17,8 @@ ADA = (
 )
 REFERRAL = (None, ["ldap://elsewhere.example.org/DC=example,DC=org"])
 
+pytestmark = pytest.mark.usefixtures("uses_directory")
+
 
 class FakeConnection:
     def __init__(self, results=(), bind_error=None):

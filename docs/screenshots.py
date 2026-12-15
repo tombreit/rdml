@@ -51,7 +51,8 @@ from rdml.research.models import ContributionPosition, CreatorPerson, FileInfo, 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 
 pytest_plugins = ["rdml.conftest"]
-pytestmark = pytest.mark.usefixtures("allow_localhost", "plain_static_storage", "without_ldap")
+# Without LDAP, the default: users come from the database only.
+pytestmark = pytest.mark.usefixtures("allow_localhost", "plain_static_storage", "no_directory")
 
 STATIC = Path(__file__).parent / "_static"
 WIDTH = 1280
@@ -75,12 +76,6 @@ def plain_http():
     once, when the (session-scoped) live server starts."""
     with override_settings(SECURE_SSL_REDIRECT=False):
         yield
-
-
-@pytest.fixture
-def without_ldap(settings):
-    """Users come from the database only: no directory."""
-    settings.AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
 
 
 @pytest.fixture(scope="session")
@@ -517,7 +512,7 @@ def test_history(camera, acme):
 
 
 def test_new_resource(camera, acme):
-    """An administrator adds a curator who has never logged in, by their address."""
+    """An administrator adds a curator without an account, by their address."""
 
     def fill_in(page):
         page.fill("#id_title_en", "Neighbourhood Ties Panel")

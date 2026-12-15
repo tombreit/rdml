@@ -11,7 +11,7 @@ For operators: install and run RDML with Python's standard tools: venv, pip and 
 ## Requirements
 
 - Python 3.12 or later, with `venv`
-- a C compiler and the LDAP/SASL headers: pip compiles python-ldap during the install. Debian, Ubuntu:
+- a C compiler and the LDAP/SASL headers: pip compiles python-ldap during the install, also when you do not use LDAP. Debian, Ubuntu:
 
   ```bash
   sudo apt install python3-venv python3-dev gcc libldap2-dev libsasl2-dev
@@ -99,7 +99,7 @@ Task consumer, exactly one:
 
 Then log in at `/accounts/login/` with the superuser's email address.
 
-- RDML asks LDAP first, also for local users. With placeholder LDAP values, a login takes a few seconds.
+- With `AUTH_LDAP=True`, RDML asks LDAP first, also for local users. An LDAP server that cannot be reached delays every login by a few seconds.
 - With `DEBUG=True`, emails appear in the console of the task consumer.
 - Without a task consumer: `HUEY_IMMEDIATE=True` runs the tasks in the web process. Scheduled jobs then do not run, and long DataCite batch runs hit request timeouts.
 

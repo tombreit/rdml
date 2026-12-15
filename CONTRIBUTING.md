@@ -104,7 +104,7 @@ Or `podman build` with your own build args: see [Rootless Podman](https://tombre
 | Path | What |
 |---|---|
 | `rdml/settings/` | Settings, read from the environment |
-| `rdml/accounts/` | Users, LDAP login (`backends.py`) |
+| `rdml/accounts/` | Users, login: local passwords (`passwords.py`) or LDAP (`backends.py`) |
 | `rdml/research/` | Research resources, creators, data files |
 | `rdml/organization/` | Organizations, units, persons, branding |
 | `rdml/classification/` | Controlled vocabularies and their import commands |

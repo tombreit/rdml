@@ -8,10 +8,14 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.utils.functional import lazy
 from django.utils.text import format_lazy
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from rdml.accounts.directory import DirectoryUnavailable, find_in_directory
+from rdml.accounts.directory import DirectoryUnavailable, find_in_directory, uses_directory
+from rdml.notifications.models import AccountEmail
+from rdml.notifications.services import queue_account_email
 from rdml.research.forms import LinkCheckMixin
 from rdml.research.models import CreatorPerson, FileInfo, ResearchResource
 from rdml.ui.forms import EditForm, edit_inlineformset_factory
@@ -162,13 +166,21 @@ def user_label(user):
 
 
 class CuratorsField(forms.ModelMultipleChoiceField):
-    """Curators: users picked in the lookup, or institute email addresses.
+    """Curators: users picked in the lookup, or email addresses.
 
-    An address of an active user stands for that user. Any other address is
-    looked up in the institute directory: found, it becomes an unsaved user
-    (names from the directory, no password: they log in with the directory),
-    or a deactivated user activated again. :py:class:`CuratorsFormMixin`
-    saves them with the form, so nothing is created while the form is invalid.
+    An address of an active user stands for that user. Any other address
+    becomes an unsaved user, or a deactivated user activated again: as a
+    curator only, without staff or superuser status, groups or permissions
+    from an earlier role. A new user has no password:
+
+    - With LDAP (``AUTH_LDAP=True``) the address must be in the institute
+      directory. The names come from there; the person logs in with the
+      directory's password.
+    - Without LDAP, any address will do. The person sets a password with the
+      link in an account email of its own (rdml.accounts.passwords).
+
+    :py:class:`CuratorsFormMixin` saves them with the form, so nothing is
+    created while the form is invalid.
     """
 
     widget = EmailLookupSelectMultiple
@@ -204,6 +216,24 @@ class CuratorsField(forms.ModelMultipleChoiceField):
         user = get_user_model().objects.filter(email__iexact=email).first()
         if user is not None and user.is_active:
             return user
+        found = self.find_in_directory(email) if uses_directory() else None
+        if user is None:
+            user = get_user_model()(email=email)
+            user.set_unusable_password()
+        else:
+            # Back as a curator, not as a former administrator. Without LDAP
+            # nothing else would take these rights away; with LDAP the next
+            # login sets them again from the directory.
+            user.is_staff = user.is_superuser = False
+            user.clear_rights = True
+        if found is not None:
+            user.first_name = found.get("first_name", "")
+            user.last_name = found.get("last_name", "")
+        user.is_active = True
+        user.to_save = True
+        return user
+
+    def find_in_directory(self, email):
         try:
             found = find_in_directory(email)
         except DirectoryUnavailable:
@@ -214,39 +244,52 @@ class CuratorsField(forms.ModelMultipleChoiceField):
             raise ValidationError(
                 _("%(email)s is not in the institute directory."), code="not_in_directory", params={"email": email}
             )
-        if user is None:
-            user = get_user_model()(email=email)
-            user.set_unusable_password()
-        user.first_name = found.get("first_name", "")
-        user.last_name = found.get("last_name", "")
-        user.is_active = True
-        user.from_directory = True
-        return user
+        return found
 
 
 class CuratorsFormMixin:
-    """Saves the users :py:class:`CuratorsField` brought from the directory, then the curators."""
+    """Saves the users :py:class:`CuratorsField` added or activated again, then the curators.
+
+    Without LDAP, an account without a password gets an account email with the
+    link to set one: queued now, sent once the transaction is committed.
+    """
 
     def _save_m2m(self):
         users = get_user_model().objects
         curators = []
         for user in self.cleaned_data["curators"]:
-            if getattr(user, "from_directory", False):
+            if getattr(user, "to_save", False):
                 # Added by someone else since the form was checked: take theirs.
                 if user.pk is None and (existing := users.filter(email__iexact=user.email).first()):
                     user = existing
                 else:
                     user.save()
+                    if getattr(user, "clear_rights", False):
+                        user.groups.clear()
+                        user.user_permissions.clear()
+                    if not uses_directory() and not user.has_usable_password():
+                        queue_account_email(user, AccountEmail.Kind.NEW_ACCOUNT)
             curators.append(user)
         self.cleaned_data["curators"] = curators
         super()._save_m2m()
 
 
-CURATORS_HELP_TEXT = _(
-    "The people who edit this record in <em>My resources</em>. Type a name to search, or the institute "
-    "email address of someone who has not logged in yet: they are looked up in the institute directory when "
-    "you save, and can log in afterwards."
-)
+def curators_help_text():
+    if uses_directory():
+        return gettext(
+            "The people who edit this record in <em>My resources</em>. Type a name to search, or the institute "
+            "email address of someone who has not logged in yet: they are looked up in the institute directory "
+            "when you save, and can log in afterwards."
+        )
+    return gettext(
+        "The people who edit this record in <em>My resources</em>. Type a name to search, or the email address "
+        "of someone who has no account yet: they get an account when you save, and an email with a link to set "
+        "their password."
+    )
+
+
+# Read when the form is shown: whether RDML uses LDAP is a setting.
+CURATORS_HELP_TEXT = lazy(curators_help_text, str)()
 SLUG_HELP_TEXT = _(
     "Part of the landing page address: /resource/&lt;identifier&gt;/. "
     "Lowercase letters, digits and hyphens, e.g. civic-panel."

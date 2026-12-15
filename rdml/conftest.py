@@ -5,6 +5,8 @@
 """Fixtures shared by the tests of several apps."""
 
 import datetime
+import importlib
+import os
 from itertools import count
 
 import pytest
@@ -75,8 +77,45 @@ def steward(db):
     return Branding.objects.create(organization_name="ACME Institute", data_steward_email="steward@example.org")
 
 
+# For settings/ldap.py when the local .env has no LDAP values: no test may
+# reach a directory.
+LDAP_PLACEHOLDERS = {
+    "AUTH_LDAP_SERVER_URI": "ldaps://dc.example.org",
+    "AUTH_LDAP_BIND_DN": "cn=reader,cn=Users,dc=example,dc=org",
+    "AUTH_LDAP_BIND_PASSWORD": "secret",
+    "AUTH_LDAP_USERS_DN": "cn=Users,dc=example,dc=org",
+    "AUTH_LDAP_GROUP_SUPERUSERS": "cn=superusers,cn=Users,dc=example,dc=org",
+    "AUTH_LDAP_GROUP_STAFF": "cn=rdml-admins,cn=Users,dc=example,dc=org",
+    "AUTH_LDAP_MIRROR_GROUPS_LIST": "rdml-admins",
+}
+
+
 @pytest.fixture
-def directory(monkeypatch):
+def uses_directory(settings, monkeypatch):
+    """With LDAP (``AUTH_LDAP=True``): the settings of settings/ldap.py, whatever the local ``.env`` says.
+
+    Values the environment does not have are placeholders.
+    """
+    for name, value in LDAP_PLACEHOLDERS.items():
+        if name not in os.environ:
+            monkeypatch.setenv(name, value)
+    # Read once, at the first import: as at startup.
+    ldap_settings = importlib.import_module("rdml.settings.ldap")
+    for name in dir(ldap_settings):
+        if name.isupper():
+            setattr(settings, name, getattr(ldap_settings, name))
+    settings.AUTH_LDAP = True
+
+
+@pytest.fixture
+def no_directory(settings):
+    """Without LDAP (``AUTH_LDAP=False``): local accounts, whatever the local ``.env`` says."""
+    settings.AUTH_LDAP = False
+    settings.AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+
+
+@pytest.fixture
+def directory(monkeypatch, uses_directory):
     """The institute directory for the curators field: add ``{email: fields}`` to it.
 
     Nobody else is found. No LDAP in tests.

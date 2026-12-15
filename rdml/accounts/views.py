@@ -2,10 +2,31 @@
 #
 # SPDX-License-Identifier: EUPL-1.2
 
+from functools import wraps
+
 from django.contrib.auth import views as auth_views
+from django.http import Http404
 from django.shortcuts import resolve_url
 from django.template.response import TemplateResponse
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from .directory import uses_directory
+
+
+def without_directory(view_func):
+    """Not found with LDAP: the views that set local passwords.
+
+    With LDAP, a local password would let in an account that the directory
+    has disabled: the second backend, ModelBackend, accepts it.
+    """
+
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if uses_directory():
+            raise Http404
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
 
 
 class LogoutView(auth_views.LogoutView):

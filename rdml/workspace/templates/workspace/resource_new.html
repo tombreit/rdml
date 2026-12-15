@@ -42,7 +42,11 @@
       <h2 class="ui-aside__title">{% translate "Next steps" %}</h2>
       <ol>
         <li>{% translate "Create the resource. Its edit page opens: add more now, or leave it to the curators." %}</li>
-        <li>{% translate "The curators get an email with a link to the resource. They log in with their institute email address and password, and find it in My resources." %}</li>
+        {% if uses_directory %}
+          <li>{% translate "The curators get an email with a link to the resource. They log in with their institute email address and password, and find it in My resources." %}</li>
+        {% else %}
+          <li>{% translate "The curators get an email with a link to the resource. New accounts also get an email with a link to set their password. They find the resource in My resources." %}</li>
+        {% endif %}
         <li>{% translate "Once the record is complete: publish it and register a DOI." %}</li>
       </ol>
     </div>

@@ -43,6 +43,21 @@ def test_login_is_restricted_to_the_allowed_ips(client, deny_all_ips):
     assert client.get(LOGIN).status_code == 403
 
 
+def test_the_email_address_is_not_case_sensitive(client, curator):
+    response = client.post(LOGIN, {"username": "Curator@Example.ORG", "password": "secret"})
+
+    assert response.status_code == 302
+    assert int(client.session["_auth_user_id"]) == curator.pk
+
+
+def test_of_two_addresses_that_differ_only_in_case_the_exact_one_logs_in(client, curator, django_user_model):
+    other = django_user_model.objects.create_user(email="CURATOR@example.org", password="other-secret")
+
+    client.post(LOGIN, {"username": "CURATOR@example.org", "password": "other-secret"})
+
+    assert int(client.session["_auth_user_id"]) == other.pk
+
+
 def test_login_leads_to_my_resources(client, curator):
     response = client.post(LOGIN, {"username": curator.email, "password": "secret"})
 

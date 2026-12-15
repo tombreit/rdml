@@ -125,6 +125,17 @@ def test_deliver_sends_the_email_and_logs_the_attempt(resource, steward, mailout
     assert [message.to for message in mailoutbox] == [["steward@example.org"]]
 
 
+def test_a_sent_delivery_keeps_the_text_it_was_sent_with(resource, steward, mailoutbox):
+    (notification,) = notify(resource=resource)
+
+    delivery = services.deliver(delivery_of(notification).pk)
+
+    (message,) = notification_mails(mailoutbox)
+    delivery.refresh_from_db()
+    assert (delivery.subject, delivery.body) == (message.subject, message.body)
+    assert "Civic panel" in delivery.body
+
+
 def test_a_delivery_queued_twice_is_sent_once(resource, steward, mailoutbox):
     (notification,) = notify(resource=resource)
 
@@ -158,6 +169,7 @@ def test_the_last_attempt_fails_and_logs_an_error_for_the_admins(resource, smtp_
 
     assert delivery.status == Delivery.Status.FAILED
     assert delivery.attempt_log[-1]["outcome"] == services.TRANSIENT
+    assert (delivery.subject, delivery.body) == ("", "")  # never sent
     assert [record.levelname for record in caplog.records] == ["ERROR"]
     (error_mail,) = mailoutbox
     assert error_mail.to == ["it@example.org"]

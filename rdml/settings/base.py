@@ -87,6 +87,11 @@ SECURE_CSP_REPORT_ONLY = {} if DEBUG else CSP_DIRECTIVES
 AUTH_USER_MODEL = "accounts.CustomUser"
 LOGIN_REDIRECT_URL = "workspace:home"
 
+# True: logins against LDAP / Active Directory, settings in settings/ldap.py.
+# False: local accounts with their own passwords, set with a link by email
+# (rdml.accounts.urls); Django's default backend (ModelBackend).
+AUTH_LDAP = env.bool("AUTH_LDAP", default=False)
+
 # Application definition
 DJANGO_APPS = [
     # 'django.contrib.admin',
@@ -153,6 +158,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "rdml.organization.context_processors.branding",
                 "rdml.doimanager.context_processors.doimanager",
+                "rdml.accounts.context_processors.accounts",
             ],
         },
     },
@@ -233,28 +239,21 @@ MEDIA_ROOT = DATA_DIR / "media"
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/
 # Sent via SMTP; with DEBUG=True printed to the console instead (end of this file).
+# Every mailer has a timeout (seconds, per network operation). Without one, a
+# mail server that stops answering blocks the sender for good: a gunicorn
+# worker, or the task consumer's single worker.
+SMTP_OPTIONS = {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT", default=25), "timeout": 30}
 MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT", default=25)},
-    },
+    "default": {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": SMTP_OPTIONS},
     # Error mails to ADMINS (LOGGING handler "mail_admins"): a mail server
     # outage must not turn a logged error into an exception.
     "admin-logging": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": {
-            "host": env.str("EMAIL_HOST"),
-            "port": env.int("EMAIL_PORT", default=25),
-            "fail_silently": True,
-        },
+        "OPTIONS": {**SMTP_OPTIONS, "fail_silently": True},
     },
-    # Notification emails (rdml.notifications), sent by the task consumer.
-    # Errors must raise: every attempt is audited. Without a timeout, SMTP
-    # would wait forever and block the consumer's single worker.
-    "notifications": {
-        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": {"host": env.str("EMAIL_HOST"), "port": env.int("EMAIL_PORT", default=25), "timeout": 30},
-    },
+    # Notification and account emails (rdml.notifications), sent by the task
+    # consumer. Errors must raise: every attempt is audited.
+    "notifications": {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": SMTP_OPTIONS},
 }
 EMAIL_SUBJECT_PREFIX = env("EMAIL_SUBJECT_PREFIX")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")

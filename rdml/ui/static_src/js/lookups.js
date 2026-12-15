@@ -71,12 +71,12 @@ const emailSettings = () => ({
   },
   render: {
     option_create: (data, escapeHtml) =>
-      `<div class="create">Add <strong>${escapeHtml(data.input.trim())}</strong> from the institute directory</div>`,
+      `<div class="create">Add <strong>${escapeHtml(data.input.trim())}</strong> as a new curator</div>`,
     // An address gets the create option instead. Empty: Tom Select renders nothing.
     no_results: (data) =>
       EMAIL.test(data.input.trim())
         ? ''
-        : '<div class="no-results">No match. Type an institute email address to add someone.</div>',
+        : '<div class="no-results">No match. Type an email address to add someone.</div>',
   },
 });
 

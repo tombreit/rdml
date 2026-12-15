@@ -10,12 +10,14 @@ For curators: common questions.
 
 :::{dropdown} I cannot log in. My password is correct.
 - Work from an allowed network, e.g. through the VPN. Allowed IP address ranges: {{ ip_ranges_allowed }}
-- Use your institute **email address**, not your user name.
+- Use your **email address**, not your user name.
 - An administrator must add you as a curator first. Until then, login is refused. See [Get access](index.md#get-access).
 :::
 
 :::{dropdown} I forgot my password.
-Research Data Management has no password of its own: it uses your institute password. Reset that password as usual at your institute.
+- Does the login page ask for your institute email address and password? Then Research Data Management uses your institute password. Reset that password as usual at your institute.
+- Otherwise: on the login page, click *Forgot your password, or never set one?*. Enter your email address. You get an email with a link to set a new password.
+- No email? Check your spam folder. A new link comes at most every 5 minutes.
 :::
 
 :::{dropdown} Where is the login?
@@ -51,5 +53,5 @@ Fill in the recommended fields: the reminders then stop. There are only a few re
 :::
 
 :::{dropdown} Can I add another curator?
-No. Ask the Research Data Management administrators. Tell them the person's institute email address.
+No. Ask the Research Data Management administrators. Tell them the person's email address.
 :::

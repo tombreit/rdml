@@ -28,6 +28,20 @@ def test_email_is_configured_with_mailers():
     assert settings.LOGGING["handlers"]["mail_admins"]["using"] == "admin-logging"
 
 
+def test_every_smtp_mailer_has_a_timeout(settings):
+    """A mail server that stops answering must not block a worker for good.
+
+    With DEBUG=True the mailers print to the console instead: then only the
+    shared SMTP options are checked.
+    """
+    from rdml.settings.base import SMTP_OPTIONS
+
+    assert SMTP_OPTIONS["timeout"] == 30
+    for alias, mailer in settings.MAILERS.items():
+        if mailer["BACKEND"] == "django.core.mail.backends.smtp.EmailBackend":
+            assert mailer["OPTIONS"]["timeout"] == 30, alias
+
+
 def test_logged_errors_are_mailed_to_admins(settings, mailoutbox):
     import logging
 

@@ -5,9 +5,25 @@ in Research Data Management:
   Resource:  {{ context.title }}
 
 As a curator you keep its record up to date: what the study is
-about, its creators, data files and access. Log in with your
-institute email address and password, then open the resource:
+about, its creators, data files and access.
+{% if uses_directory %}
+Log in with your institute email address and password, then open
+the resource:
 {{ edit_url }}
+{% elif needs_password %}
+Your account has no password yet. Set one with the link in the
+separate email "Your new account: set your password". No such
+email, or the link no longer works? On the login page, use
+"Forgot your password, or never set one?".
+
+Then log in with your email address and your password, and open
+the resource:
+{{ edit_url }}
+{% else %}
+Log in with your email address and your password for Research
+Data Management, then open the resource:
+{{ edit_url }}
+{% endif %}
 
 My resources lists every research resource you curate. The links
 to it and to the guide for curators are at the end of this email.
